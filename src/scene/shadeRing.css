@@ -1,0 +1,33 @@
+/* The eyedropper's ring: one pale line with a faint dark edge, as every line on the photo (the divider's widths);
+   the chip beside it is the colour the circle has, on a dark rim so it reads against any tooth. */
+.sd-shade-ring {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sd-shade-ring circle {
+  fill: none;
+}
+
+.sd-shade-ring .sd-shade-ring-casing {
+  stroke: var(--sd-overlay-casing);
+  stroke-width: 2.4;
+  stroke-opacity: 0.5;
+}
+
+.sd-shade-ring .sd-shade-ring-stroke {
+  stroke: var(--sd-text);
+  stroke-width: 1.2;
+}
+
+.sd-shade-ring .sd-shade-ring-rim {
+  fill: var(--sd-overlay-casing);
+}
+
+.sd-shade-ring .sd-shade-ring-swatch {
+  stroke: var(--sd-text);
+  stroke-width: 1;
+}

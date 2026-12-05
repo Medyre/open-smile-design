@@ -1,0 +1,59 @@
+/* The module's own drawing. Pale line on transparent; draws itself once. */
+
+.sd-smile-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sd-smile-mark path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sd-smile-mark-curve {
+  stroke: var(--sd-face-line);
+}
+
+.sd-smile-mark-tooth {
+  stroke: var(--sd-tooth-line);
+}
+
+.sd-smile-mark.is-drawing path {
+  /* A dash a little longer than the path, so no seam stays where it closes. */
+  stroke-dasharray: 1.02 1.1;
+  stroke-dashoffset: 1.02;
+  animation: sd-smile-mark-draw 300ms var(--sd-ease, ease-out) both;
+}
+
+.sd-smile-mark.is-drawing .sd-smile-mark-curve {
+  animation-duration: 420ms;
+}
+
+.sd-smile-mark.is-drawing .sd-smile-mark-tooth {
+  animation-delay: calc(240ms + var(--sd-mark-i, 0) * 95ms);
+}
+
+@keyframes sd-smile-mark-draw {
+  from {
+    stroke-dashoffset: 1.02;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-smile-mark.is-drawing path {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}

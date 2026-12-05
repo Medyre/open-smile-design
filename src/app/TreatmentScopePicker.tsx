@@ -1,0 +1,193 @@
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { CHART_TEETH, CHART_VIEWBOX } from "./treatmentChartShapes";
+import "./treatmentScopePicker.css";
+
+const ARCHES = [
+  { jaw: "upper", label: "Upper arch", word: "Upper", fdis: [17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27] },
+  { jaw: "lower", label: "Lower arch", word: "Lower", fdis: [47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37] },
+] as const;
+const CHART_ORDER: readonly number[] = ARCHES.flatMap((arch) => [...arch.fdis]);
+/**
+ * A new design: the front six (13–23). The person's own premolars and molars stay on the picture, untouched,
+ * until the dentist marks them (as most smile design programs do, the design ends
+ * at the canines).
+ */
+export const DEFAULT_TREATMENT_SCOPE: readonly number[] = ARCHES[0].fdis.filter((id) => id % 10 <= 3);
+const PRESETS = [
+  { label: "3–3", last: 3 },
+  { label: "5–5", last: 5 },
+] as const;
+
+type Props = {
+  readonly value: readonly number[];
+  readonly onChange: (fdis: number[]) => void;
+  /** If supplied, coverage of the chosen collection. An existing selection can always be cleared. */
+  readonly availableFdis?: readonly number[];
+};
+
+function inChartOrder(selected: Set<number>) {
+  return [...CHART_ORDER.filter((id) => selected.has(id)), ...[...selected].filter((id) => !CHART_ORDER.includes(id))];
+}
+
+export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) {
+  const scroll = useRef<HTMLDivElement>(null);
+  const anchor = useRef<number | null>(null);
+  // A press on a tooth and a drag over others paints them all the way the first one went:
+  // started on a free tooth it marks, started on a marked one it clears.
+  const stroke = useRef<{ mark: boolean; last: number; teeth: Set<number> } | null>(null);
+  const selected = new Set(value);
+  const available = new Set(availableFdis ?? CHART_ORDER);
+
+  function toggle(id: number, arch: readonly number[], range: boolean) {
+    const next = new Set(selected);
+    if (range && anchor.current !== null && arch.includes(anchor.current)) {
+      const from = arch.indexOf(anchor.current), to = arch.indexOf(id);
+      for (const fdi of arch.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+        if (available.has(fdi)) next.add(fdi);
+      }
+    } else if (next.has(id)) next.delete(id);
+    else next.add(id);
+    anchor.current = id;
+    onChange(inChartOrder(next));
+  }
+
+  function paintTo(id: number) {
+    const drag = stroke.current;
+    if (!drag || id === drag.last) return;
+    const arch = ARCHES.find((a) => (a.fdis as readonly number[]).includes(id))!.fdis as readonly number[];
+    // a quick move skips teeth: those between the last tooth and this one in the same arch go too
+    const from = arch.indexOf(drag.last);
+    const ids = from < 0 ? [id] : arch.slice(Math.min(from, arch.indexOf(id)), Math.max(from, arch.indexOf(id)) + 1);
+    for (const fdi of ids) {
+      if (!drag.mark) drag.teeth.delete(fdi);
+      else if (available.has(fdi)) drag.teeth.add(fdi);
+    }
+    drag.last = id;
+    anchor.current = id;
+    onChange(inChartOrder(drag.teeth));
+  }
+
+  function startStroke(event: ReactPointerEvent, id: number, arch: readonly number[]) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    if (event.shiftKey) { toggle(id, arch, true); return; }
+    const mark = !selected.has(id);
+    const teeth = new Set(value);
+    if (mark) teeth.add(id); else teeth.delete(id);
+    stroke.current = { mark, last: id, teeth };
+    anchor.current = id;
+    onChange(inChartOrder(teeth));
+  }
+
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      if (!stroke.current) return;
+      const tooth = document.elementFromPoint(event.clientX, event.clientY)?.closest<SVGGElement>(".sd-treatment-scope__tooth[data-fdi]");
+      if (tooth && tooth.getAttribute("aria-disabled") !== "true") paintTo(Number(tooth.dataset.fdi));
+    };
+    const end = () => { stroke.current = null; };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+  });
+
+  function replaceArch(arch: readonly number[], ids: readonly number[]) {
+    anchor.current = null;
+    const next = new Set(value.filter((id) => !arch.includes(id)));
+    for (const id of ids) next.add(id);
+    onChange(inChartOrder(next));
+  }
+
+  return (
+    <div className="sd-treatment-scope" role="group" aria-label="Teeth to design">
+      {/* On a narrow screen the chart scrolls; these bring one side of the person's mouth into view. */}
+      <div className="sd-treatment-scope__sides" role="group" aria-label="Show chart side">
+        <button type="button" className="sd-step-chip" title="The person's right: 11 to 18" onClick={() => scroll.current?.scrollTo({ left: 0 })}>
+          Right side
+        </button>
+        <button
+          type="button"
+          className="sd-step-chip"
+          title="The person's left: 21 to 28"
+          onClick={() => scroll.current?.scrollTo({ left: scroll.current.scrollWidth })}
+        >
+          Left side
+        </button>
+      </div>
+      <div className="sd-treatment-scope__scroll" ref={scroll}>
+        <div className="sd-treatment-scope__chart">
+          {ARCHES.map(({ jaw, label, word, fdis }) => {
+            const presets = (
+              <div className="sd-treatment-scope__presets">
+                <span className="sd-treatment-scope__jaw" aria-hidden="true">{word}</span>
+                {PRESETS.map(({ label: preset, last }) => {
+                  const ids = fdis.filter((id) => id % 10 <= last);
+                  const supported = ids.every((id) => available.has(id));
+                  const current = fdis.every((id) => selected.has(id) === ids.includes(id));
+                  return (
+                    <button
+                      type="button"
+                      className="sd-step-chip"
+                      key={preset}
+                      aria-pressed={current}
+                      disabled={!supported && !current}
+                      // A lit set is put off by the same press: no separate Clear beside it.
+                      onClick={() => replaceArch(fdis, current ? [] : ids)}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+            // Both arches are drawn in one place, one layer each: the upper and lower teeth are
+            // seen from the front in occlusion. A press lands on the visible outline of a tooth.
+            const teeth = (
+              <svg className="sd-treatment-scope__drawing" viewBox={CHART_VIEWBOX}>
+                {CHART_TEETH.filter((tooth) => (tooth.fdi < 30) === (jaw === "upper")).map((tooth) => {
+                  const on = selected.has(tooth.fdi);
+                  const disabled = !on && !available.has(tooth.fdi);
+                  const press = (range: boolean) => { if (!disabled) toggle(tooth.fdi, fdis, range); };
+                  return (
+                    <g
+                      key={tooth.fdi}
+                      role="button"
+                      tabIndex={disabled ? -1 : 0}
+                      className="sd-treatment-scope__tooth"
+                      aria-label={`Include FDI ${tooth.fdi}`}
+                      aria-pressed={on}
+                      aria-disabled={disabled || undefined}
+                      data-fdi={tooth.fdi}
+                      onPointerDown={(event) => { if (!disabled) startStroke(event, tooth.fdi, fdis); }}
+                      onKeyDown={(event: KeyboardEvent) => {
+                        if (event.key !== " " && event.key !== "Enter") return;
+                        event.preventDefault();
+                        press(event.shiftKey);
+                      }}
+                    >
+                      <title>{`FDI ${tooth.fdi}`}</title>
+                      <path d={tooth.d} vectorEffect="non-scaling-stroke" />
+                      <text x={tooth.label[0]} y={tooth.label[1]} className="sd-treatment-scope__number">
+                        {tooth.fdi}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            );
+            return (
+              <div key={label} role="group" aria-label={label} className="sd-treatment-scope__arch" data-jaw={jaw}>
+                {jaw === "upper" ? <>{presets}{teeth}</> : <>{teeth}{presets}</>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

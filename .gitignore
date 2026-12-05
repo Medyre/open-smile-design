@@ -1,0 +1,10 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.vite/
+*.local
+# One person's or agent's own Playwright settings (the shared one is playwright.config.ts)
+playwright.*.config.ts
+# Pictures of results for a handoff: made locally, not kept in the repository
+evidence/

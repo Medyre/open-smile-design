@@ -1,0 +1,105 @@
+/*
+ * The one palette, type scale and layout contract of the module.
+ * Every name is prefixed --sd-, so a host application can override any of
+ * them on the mount element without colliding with its own.
+ *
+ * The look: one room painted deep burgundy with violet undertones, matt, like
+ * paint in a tin; nothing in it glows. The photo is the only bright thing.
+ * Accent is burgundy (the next step, focus, what is switched on); what is off
+ * is grey; an error is burnt vermilion. Overlays drawn on a face are pale and
+ * cased in dark so they read on skin, lips and enamel alike.
+ */
+@import "@fontsource-variable/dm-sans";
+
+:root,
+.sd-root {
+  /* Room */
+  --sd-scene: oklch(24.5% 0.046 350); /* deep burgundy, violet in the shadows */
+  --sd-scene-edge: oklch(35% 0.05 348);
+  --sd-frame-top: oklch(18.5% 0.036 350);
+  --sd-frame-foot: oklch(15% 0.03 318);
+  --sd-frame-left: oklch(22% 0.052 358); /* burgundy side */
+  --sd-frame-right: oklch(21% 0.046 322); /* plum side */
+  --sd-frame-well: oklch(93% 0.008 340 / 6%);
+  --sd-frame-hover: oklch(93% 0.008 340 / 10%);
+
+  /* Windows and panels over the scene */
+  --sd-surface: oklch(20.5% 0.034 342);
+  --sd-surface-raised: oklch(24% 0.036 342);
+  --sd-surface-hover: oklch(27.5% 0.038 342);
+  --sd-surface-sunk: oklch(18% 0.03 340);
+  --sd-line: oklch(35% 0.036 342);
+
+  /* Ink */
+  --sd-text: oklch(93% 0.01 20);
+  --sd-muted: oklch(73% 0.022 350);
+  --sd-off: oklch(54% 0.026 345);
+
+  /* Accent, state */
+  --sd-accent: oklch(41% 0.105 4); /* burgundy: matt, never neon */
+  --sd-accent-hover: oklch(45% 0.112 4);
+  --sd-accent-press: oklch(37% 0.095 2);
+  --sd-accent-edge: oklch(52% 0.09 4);
+  --sd-accent-text: oklch(79% 0.06 8); /* dusty rose */
+  --sd-accent-quiet: oklch(30% 0.058 354);
+  /* the two arches, where they have to be told apart: burgundy above, plum below */
+  --sd-arch-upper: oklch(43% 0.105 4);
+  --sd-arch-upper-line: oklch(80% 0.062 8);
+  --sd-arch-lower: oklch(40% 0.085 302);
+  --sd-arch-lower-line: oklch(80% 0.06 300);
+  --sd-focus-ring: oklch(78% 0.04 8);
+  --sd-danger: oklch(61% 0.15 35); /* burnt vermilion */
+  /* The two traces the home arch parts into. They mark an edge; they never fill a surface. */
+  --sd-trace-teal: #79b9c2;
+  --sd-trace-rose: #c774a4;
+
+  /* Drawn on the photo */
+  --sd-overlay-casing: oklch(15% 0.02 334 / 70%);
+  --sd-face-line: oklch(95% 0.014 80);
+  --sd-tooth-line: oklch(91% 0.028 228); /* ice, barely blue */
+  --sd-tooth-fill: oklch(96% 0.012 92); /* the "after" enamel, before shading */
+  --sd-handle: oklch(97% 0.004 340);
+  --sd-handle-hot: var(--sd-accent-text);
+  --sd-photo-black: oklch(9% 0.01 334);
+
+  /* Type: one family. Figures are tabular wherever a number can change. */
+  --sd-font: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --sd-text-xs: 0.7rem;
+  --sd-text-sm: 0.79rem;
+  --sd-text-md: 0.875rem;
+  --sd-text-lg: 1rem;
+  --sd-text-xl: 1.25rem;
+  --sd-text-2xl: 1.6rem;
+  --sd-text-display: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem);
+
+  /* Layout contract: bar, rails, scene between them. One shape at any size. */
+  --sd-bar-top: 2.75rem;
+  --sd-rail-side: 4rem;
+  --sd-rail-bottom: 3.75rem;
+  --sd-gap: 0.375rem;
+  --sd-panel-width: 21rem;
+  /* The width of a stage's window docked over the scene, and the room the picture leaves it (window + its offsets):
+     the scene reads --sd-stage-window-room for its fit, so the photograph never lies under a window. */
+  --sd-stage-window-width: 18rem;
+  --sd-stage-window-room: calc(var(--sd-stage-window-width) + 1.3rem);
+
+  --sd-radius-xs: 0.25rem;
+  --sd-radius-sm: 0.4375rem;
+  --sd-radius-md: 0.625rem;
+  --sd-radius-lg: 0.875rem;
+  --sd-radius-pill: 62.4375rem;
+
+  --sd-shadow-window: 0 1.125rem 3.125rem oklch(5% 0.01 334 / 55%), 0 2px 0.375rem oklch(5% 0.01 334 / 40%);
+
+  --sd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sd-quick: 120ms;
+  --sd-calm: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .sd-root {
+    --sd-quick: 0ms;
+    --sd-calm: 0ms;
+  }
+}

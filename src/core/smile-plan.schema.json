@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Smile plan version 1",
+  "description": "A local Smile design document with record references, design edits and undo/redo history.",
+  "type": "object",
+  "required": ["schema", "records", "frames", "face", "teeth", "history"],
+  "properties": {
+    "schema": { "const": "smile-plan/1" },
+    "records": { "$ref": "#/$defs/records" },
+    "frames": { "$ref": "#/$defs/frames" },
+    "face": { "$ref": "#/$defs/face" },
+    "teeth": { "$ref": "#/$defs/teeth" },
+    "aestheticTargets": { "$ref": "#/$defs/aestheticTargets" },
+    "treatmentFdis": { "$ref": "#/$defs/treatmentFdis" },
+    "functionalParameters": { "$ref": "#/$defs/functionalParameters" },
+    "crownFamily": { "$ref": "#/$defs/crownFamily" },
+    "registration": { "$ref": "#/$defs/registration" },
+    "waxupRegistration": { "$ref": "#/$defs/waxupRegistration" },
+    "history": { "$ref": "#/$defs/history" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "treatmentFdis": { "type": "array", "maxItems": 52, "uniqueItems": true, "items": { "type": "integer", "minimum": 11, "maximum": 85 } },
+    "aestheticTargets": {
+      "type": "object",
+      "required": ["frame", "midlineSource", "midlineOffsetPx", "edgeOffsetPx", "widthHeightRatio", "widthProfile", "redRatio", "lateralToCentral", "canineToLateral"],
+      "properties": {
+        "frame": { "const": "upright-eye-axes" },
+        "horizonReference": { "enum": ["interpupillary", "commissural", "bisector", "frame"] },
+        "cantOffsetDeg": { "type": "number", "minimum": -15, "maximum": 15 },
+        "midlineSource": { "enum": ["facial", "dental"] },
+        "midlineOffsetPx": { "type": "number" },
+        "edgeOffsetPx": { "type": "number" },
+        "useWidthHeightRatio": { "type": "boolean" },
+        "widthHeightRatio": { "type": "number", "minimum": 0.5, "maximum": 1.2 },
+        "widthProfile": { "enum": ["current", "red", "golden", "two-thirds", "quarters", "custom", "measured", "preston", "snow"] },
+        "rowScale": { "type": "number", "minimum": 0.5, "maximum": 2 },
+        "redRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.5 },
+        "lateralToCentral": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 },
+        "canineToLateral": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 },
+        "measuredWidthsPx": {
+          "type": "object", "required": ["central", "lateral", "canine"],
+          "properties": {
+            "central": { "type": "number", "exclusiveMinimum": 0 }, "lateral": { "type": "number", "exclusiveMinimum": 0 },
+            "canine": { "type": "number", "exclusiveMinimum": 0 }
+          }, "additionalProperties": false
+        }
+      }, "additionalProperties": false
+    },
+    "functionalParameters": { "type": "object", "additionalProperties": { "$ref": "#/$defs/parameterValue" } },
+    "parameterValue": {
+      "anyOf": [
+        { "type": "null" }, { "type": "boolean" }, { "type": "number" }, { "type": "string" },
+        { "type": "array", "items": { "$ref": "#/$defs/parameterValue" } },
+        { "$ref": "#/$defs/functionalParameters" }
+      ]
+    },
+    "filename": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}$)(?=.*\\S)[^/\\\\:\\u0000-\\u001f\\u007f]+$"
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "positiveInteger": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "photo": {
+      "type": "object",
+      "required": ["name", "sha256", "widthPx", "heightPx", "exifOrientation"],
+      "properties": {
+        "name": { "$ref": "#/$defs/filename" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "widthPx": { "$ref": "#/$defs/positiveInteger" },
+        "heightPx": { "$ref": "#/$defs/positiveInteger" },
+        "exifOrientation": { "type": "integer", "minimum": 1, "maximum": 8 }
+      },
+      "additionalProperties": false
+    },
+    "scan": {
+      "type": "object",
+      "required": ["name", "sha256", "unit", "jaw"],
+      "properties": {
+        "name": { "$ref": "#/$defs/filename" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "unit": { "const": "mm" },
+        "jaw": { "enum": ["upper", "lower"] }
+      },
+      "additionalProperties": false
+    },
+    "records": {
+      "type": "object",
+      "required": ["photo"],
+      "properties": {
+        "photo": { "$ref": "#/$defs/photo" },
+        "scan": { "$ref": "#/$defs/scan" },
+        "opposingScan": { "$ref": "#/$defs/scan" },
+        "waxup": { "$ref": "#/$defs/scan" }
+      },
+      "additionalProperties": false
+    },
+    "matrix3": {
+      "description": "Row-major 3×3 matrix acting on column vectors.",
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": { "type": "number" }
+    },
+    "matrix4": {
+      "description": "Row-major 4×4 matrix acting on column vectors.",
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 16,
+      "items": { "type": "number" }
+    },
+    "camera": {
+      "type": "object",
+      "required": ["intrinsics", "extrinsics", "residual"],
+      "properties": {
+        "intrinsics": { "$ref": "#/$defs/matrix3" },
+        "extrinsics": {
+          "type": "object",
+          "required": ["camera<-source"],
+          "properties": { "camera<-source": { "$ref": "#/$defs/matrix4" } },
+          "additionalProperties": false
+        },
+        "residual": {
+          "type": "object",
+          "required": ["px", "mm"],
+          "properties": {
+            "px": { "type": "number", "minimum": 0 },
+            "mm": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "scale": {
+      "type": "object",
+      "required": ["mmPerPx", "basis", "approximate"],
+      "properties": {
+        "mmPerPx": { "type": "number", "exclusiveMinimum": 0 },
+        "basis": { "enum": ["entered", "scan"] },
+        "approximate": { "type": "boolean" },
+        "calibrated": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "frames": {
+      "type": "object",
+      "required": ["upright<-photo", "face<-photo", "scale"],
+      "properties": {
+        "upright<-photo": { "$ref": "#/$defs/matrix3" },
+        "face<-photo": { "anyOf": [{ "$ref": "#/$defs/matrix3" }, { "type": "null" }] },
+        "photo<-source": { "$ref": "#/$defs/camera" },
+        "source<-waxup": { "$ref": "#/$defs/matrix4" },
+        "scale": { "anyOf": [{ "$ref": "#/$defs/scale" }, { "type": "null" }] }
+      },
+      "additionalProperties": false
+    },
+    "point2": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "point3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "registration": {
+      "type": "object",
+      "required": ["pairs", "focalSource"],
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "required": ["photo", "source"],
+            "properties": {
+              "photo": { "$ref": "#/$defs/point2" },
+              "source": { "$ref": "#/$defs/point3" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "focalSource": { "enum": ["provided", "estimated", "assumed"] }
+      },
+      "additionalProperties": false
+    },
+    "waxupPairs": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "required": ["source", "waxup"],
+        "properties": {
+          "source": { "$ref": "#/$defs/point3" },
+          "waxup": { "$ref": "#/$defs/point3" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "waxupRegistration": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["pairs"],
+          "properties": { "pairs": { "$ref": "#/$defs/waxupPairs" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["pairs", "kind"],
+          "properties": {
+            "pairs": { "$ref": "#/$defs/waxupPairs" },
+            "kind": { "const": "same-frame" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["pairs", "kind", "residual"],
+          "properties": {
+            "pairs": { "$ref": "#/$defs/waxupPairs" },
+            "kind": { "const": "rigid" },
+            "residual": {
+              "type": "object",
+              "required": ["rmsMm", "maxMm"],
+              "properties": {
+                "rmsMm": { "type": "number", "minimum": 0 },
+                "maxMm": { "type": "number", "minimum": 0 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "crownFamily": { "enum": ["ovoid", "square", "tapered"] },
+    "annotationOrigin": { "enum": ["detected", "hand"] },
+    "lineOrigin": { "enum": ["proposed", "detected", "hand"] },
+    "landmark": {
+      "type": "object",
+      "required": ["id", "frame", "point", "origin"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "frame": { "const": "photo" },
+        "point": { "$ref": "#/$defs/point2" },
+        "origin": { "$ref": "#/$defs/annotationOrigin" }
+      },
+      "additionalProperties": false
+    },
+    "line": {
+      "type": "object",
+      "required": ["frame", "points", "origin"],
+      "properties": {
+        "frame": { "const": "photo" },
+        "points": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point2" } },
+        "origin": { "$ref": "#/$defs/lineOrigin" }
+      },
+      "additionalProperties": false
+    },
+    "mouthOpening": {
+      "type": "object",
+      "required": ["frame", "points", "origin"],
+      "properties": {
+        "frame": { "const": "photo" },
+        "points": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/point2" } },
+        "origin": { "$ref": "#/$defs/lineOrigin" }
+      },
+      "additionalProperties": false
+    },
+    "face": {
+      "type": "object",
+      "required": ["landmarks", "lines", "mouthOpening"],
+      "properties": {
+        "headYawRad": { "type": "number", "minimum": -1.571, "maximum": 1.571 },
+        "landmarks": { "type": "array", "items": { "$ref": "#/$defs/landmark" } },
+        "lines": {
+          "type": "object",
+          "properties": {
+            "midline": { "$ref": "#/$defs/line" },
+            "interpupillary": { "$ref": "#/$defs/line" },
+            "commissural": { "$ref": "#/$defs/line" },
+            "smileCurve": { "$ref": "#/$defs/line" },
+            "upperLip": { "$ref": "#/$defs/line" },
+            "gingival": { "$ref": "#/$defs/line" }
+          },
+          "additionalProperties": false
+        },
+        "mouthOpening": { "anyOf": [{ "$ref": "#/$defs/mouthOpening" }, { "type": "null" }] }
+      },
+      "additionalProperties": false
+    },
+    "outline2d": {
+      "type": "object",
+      "required": ["frame", "points"],
+      "properties": {
+        "frame": { "const": "face" },
+        "points": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/point2" } }
+      },
+      "additionalProperties": false
+    },
+    "form": {
+      "type": "object",
+      "required": ["id", "version", "params"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "version": { "$ref": "#/$defs/positiveInteger" },
+        "params": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/identifier" },
+          "additionalProperties": { "type": "number" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "tooth": {
+      "type": "object",
+      "required": ["state", "outline2d", "shade", "origin"],
+      "properties": {
+        "state": { "enum": ["kept", "designed", "missing"] },
+        "locked": { "type": "boolean" },
+        "outline2d": { "anyOf": [{ "$ref": "#/$defs/outline2d" }, { "type": "null" }] },
+        "form": { "$ref": "#/$defs/form" },
+        "pose3d": {
+          "type": "object",
+          "required": ["source<-tooth"],
+          "properties": {
+            "source<-tooth": { "$ref": "#/$defs/matrix4" },
+            "origin": { "enum": ["proposed", "hand"] }
+          },
+          "additionalProperties": false
+        },
+        "shade": {
+          "anyOf": [
+            { "type": "string", "pattern": "^[a-zA-Z0-9#][a-zA-Z0-9 .#_-]*$" },
+            { "type": "null" }
+          ]
+        },
+        "origin": { "enum": ["proposed", "hand"] }
+      },
+      "additionalProperties": false
+    },
+    "teeth": {
+      "type": "object",
+      "propertyNames": { "pattern": "^(?:[1-4][1-8]|[5-8][1-5])$" },
+      "additionalProperties": { "$ref": "#/$defs/tooth" }
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["records", "frames", "face", "teeth"],
+      "properties": {
+        "records": { "$ref": "#/$defs/records" },
+        "frames": { "$ref": "#/$defs/frames" },
+        "face": { "$ref": "#/$defs/face" },
+        "teeth": { "$ref": "#/$defs/teeth" },
+        "aestheticTargets": { "$ref": "#/$defs/aestheticTargets" },
+        "treatmentFdis": { "$ref": "#/$defs/treatmentFdis" },
+        "functionalParameters": { "$ref": "#/$defs/functionalParameters" },
+        "crownFamily": { "$ref": "#/$defs/crownFamily" },
+        "registration": { "$ref": "#/$defs/registration" },
+        "waxupRegistration": { "$ref": "#/$defs/waxupRegistration" }
+      },
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "object",
+      "required": ["past", "future"],
+      "properties": {
+        "past": { "type": "array", "items": { "$ref": "#/$defs/snapshot" } },
+        "future": { "type": "array", "items": { "$ref": "#/$defs/snapshot" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

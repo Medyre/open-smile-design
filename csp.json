@@ -1,0 +1,4 @@
+{
+  "comment": "The page's one network rule: it may load and read only its own files and its own blobs. Written into every built page as a meta tag (vite.config.ts; the Medyre site reads this file too). Not applied in dev, where Vite needs its own socket and inline scripts.",
+  "policy": "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'"
+}

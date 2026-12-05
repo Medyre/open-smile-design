@@ -1,0 +1,21 @@
+.sd-paired-workspace {position:relative;height:100%;display:grid;grid-template-rows:minmax(0,1fr);}
+.sd-paired-panes {min-height:0;position:relative;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:2px;background:var(--sd-line);}
+.sd-photo-pane {position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--sd-scene);}
+.sd-photo-pane[data-hidden] {position:absolute;inset:0;visibility:hidden;pointer-events:none;}
+.sd-match-jaw {position:absolute;z-index:1;left:.65rem;top:.5rem;border-radius:.4rem;background:var(--sd-surface);border:1px solid var(--sd-line);color:var(--sd-text);font-size:.69rem;padding:.25rem .5rem;}
+/* One quiet corner of a pane: this photo alone, or the pair again. */
+.sd-pane-alone {position:absolute;z-index:1;right:.45rem;top:.45rem;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:.4rem;color:var(--sd-muted);opacity:.55;transition:opacity var(--sd-quick) var(--sd-ease),background-color var(--sd-quick) var(--sd-ease);}
+.sd-pane-alone svg {width:1.05rem;height:1.05rem;}
+.sd-photo-pane:hover .sd-pane-alone,.sd-pane-alone:focus-visible,.sd-pane-alone[aria-pressed="true"] {opacity:1;}
+.sd-pane-alone:hover:not(:disabled) {color:var(--sd-text);background:var(--sd-surface);}
+.sd-pane-alone:disabled {display:none;}
+/* The photograph a stage does not work on: a thumbnail in the corner that swaps in on a press. */
+.sd-pane-thumb {position:absolute;z-index:2;left:.65rem;bottom:.65rem;display:block;padding:0;overflow:hidden;border-radius:var(--sd-radius-md);background:var(--sd-scene);box-shadow:0 0 0 1px var(--sd-frame-well),0 .3rem 1rem rgb(8 4 8 / .45);transition:box-shadow var(--sd-quick) var(--sd-ease);}
+.sd-pane-thumb img {display:block;max-width:8.5rem;max-height:6rem;width:auto;height:auto;}
+.sd-pane-thumb[data-photo="portrait"] img {max-height:7rem;}
+.sd-pane-thumb[data-mirror] img {scale:-1 1;}
+.sd-pane-thumb:hover,.sd-pane-thumb:focus-visible {box-shadow:0 0 0 2px var(--sd-accent-edge),0 .3rem 1rem rgb(8 4 8 / .45);}
+@media(max-width:48rem) {
+  .sd-paired-panes {grid-auto-columns:auto;grid-auto-flow:row;grid-auto-rows:minmax(0,1fr);}
+}
+.sd-window.sd-photo-analysis-window {left:auto;right:.65rem;top:1rem;translate:none;max-block-size:calc(100% - 2rem);width:min(24rem,95%);}

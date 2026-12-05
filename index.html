@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#170f19" />
+    <title>Open Smile Design</title>
+    <meta name="description" content="A free smile design page for learning and research in smile aesthetics: a proposed smile on your own photograph of the teeth, before and after. Runs in the browser; the photographs never leave your computer." />
+    <style>
+      /* One shape at any window: the whole screen grows with the window's width,
+         1 at 1280 px, 1.5 from 1920 px (a 13-inch laptop at its native width). */
+      html { font-size: clamp(16px, 1.25vw, 24px); }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #170f19;
+        overscroll-behavior: none;
+      }
+      #root {
+        height: 100vh;
+        height: 100dvh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

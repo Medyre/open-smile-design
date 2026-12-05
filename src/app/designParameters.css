@@ -1,0 +1,143 @@
+.sd-params { display: grid; gap: 0.6rem; }
+.sd-params > .sd-field .sd-segmented { flex-wrap: wrap; }
+.sd-param-group { display: grid; gap: 0.5rem; }
+.sd-gingiva-panel { gap: 0.875rem; }
+.sd-gingiva-preset-field { display: grid; gap: 0.375rem; }
+.sd-gingiva-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+.sd-gingiva-preset {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  min-block-size: 3.5rem;
+  padding: 0.35rem 0.2rem;
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-frame-well);
+  color: var(--sd-text);
+  font-size: var(--sd-text-xs);
+  text-align: center;
+}
+@media (hover: hover) {
+  .sd-gingiva-preset:hover { background: var(--sd-frame-hover); }
+}
+.sd-gingiva-preset:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 1px; }
+.sd-gingiva-preset[aria-pressed="true"] { background: var(--sd-accent); border-color: var(--sd-accent-edge); }
+.sd-gingiva-preset[data-preview] { border: 1px dashed var(--sd-focus-ring); }
+.sd-gingiva-preset .sd-gum-drawing { max-inline-size: 100%; }
+.sd-gingiva-preset-check { position: absolute; inset-block-start: 0.2rem; inset-inline-end: 0.2rem; }
+.sd-gingiva-preview {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--sd-danger);
+  border-radius: var(--sd-radius-sm);
+  font-size: var(--sd-text-sm);
+}
+.sd-gingiva-preview p { margin: 0; }
+.sd-gingiva-preview-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.sd-gingiva-preview-actions .sd-button { padding-inline: 0.5rem; }
+.sd-gingiva-reference {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.55rem;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-frame-well);
+  color: var(--sd-text);
+  font-size: var(--sd-text-sm);
+  text-align: start;
+}
+.sd-gingiva-reference[aria-pressed="true"] { border-color: var(--sd-focus-ring); }
+.sd-gingiva-reference-sample { border-block-start: 2px dashed oklch(87% 0.09 171); }
+/* The zenith chosen on the photo: one way back to the photograph's margin. */
+.sd-gingiva-tooth { display: grid; margin: 0; }
+.sd-gingiva-tooth .sd-button { min-block-size: 2.25rem; }
+.sd-gingiva-reference:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 1px; }
+@media (hover: hover) {
+  .sd-gingiva-reference:hover { background: var(--sd-frame-hover); }
+}
+@media (max-width: 780px) {
+  .sd-app > main.sd-scene > .sd-window.sd-aesthetic-window.sd-gingiva-window {
+    inset-block: auto 0.65rem;
+    inset-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+    inline-size: auto;
+    max-block-size: 45%;
+    translate: none;
+  }
+}
+@media (max-width: 35rem) {
+  .sd-app > main.sd-scene > .sd-window.sd-aesthetic-window.sd-gingiva-window {
+    inset-block-end: max(var(--sd-rail-bottom), env(safe-area-inset-bottom));
+  }
+}
+.sd-param-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--sd-line);
+  font-size: var(--sd-text-sm);
+}
+.sd-param-name { color: var(--sd-text); }
+.sd-param-value { color: var(--sd-muted); font-variant-numeric: tabular-nums; }
+.sd-param-source { color: var(--sd-off); font-size: var(--sd-text-xs); min-width: 3.6rem; text-align: right; }
+.sd-param-source[data-source="found"] { color: var(--sd-muted); }
+.sd-param-source[data-source="hand"] { color: var(--sd-accent-text); }
+.sd-param-control { grid-column: 1 / -1; }
+.sd-shade-ladder { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+.sd-shade-step {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-frame-well);
+  color: var(--sd-muted);
+  font: inherit;
+  font-size: var(--sd-text-xs);
+  cursor: pointer;
+}
+.sd-shade-step:hover { background: var(--sd-frame-hover); }
+.sd-shade-step[aria-checked="true"] {
+  background: color-mix(in oklch, var(--sd-frame-well), var(--sd-accent) 28%);
+  box-shadow: inset 0 0 0 1.5px var(--sd-accent-edge);
+  color: var(--sd-text);
+}
+.sd-shade-step:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 1px; }
+.sd-shade-swatch { width: 1.4rem; height: 2rem; border-radius: 0.55rem 0.55rem 0.4rem 0.4rem; }
+.sd-param-lch { display: grid; gap: 0.3rem; }
+.sd-param-slider {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--sd-text-sm);
+  color: var(--sd-muted);
+}
+.sd-param-slider input { accent-color: var(--sd-accent); width: 100%; }
+.sd-param-slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--sd-text); }
+
+/* The chosen tooth's values, each on its track. */
+.sd-tooth-values { display: grid; gap: 0.5rem; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+/* The step a colour that is no step stands nearest to: its edge, not its fill. */
+/* The step nearest a colour taken from the photo: not chosen (that is filled and edged), only marked as about it. */
+.sd-shade-step[data-near] { color: var(--sd-text); }
+.sd-shade-step[data-near] > span:last-child::before { content: "≈ "; }
+/* A colour slider's end: the tooth colour it leads to. */
+.sd-tooth-dot { display: block; width: 0.75rem; height: 0.95rem; border-radius: 0.45rem 0.45rem 0.35rem 0.35rem; box-shadow: inset 0 0 0 1px oklch(0% 0 0 / 25%); }
+/* In the narrow stage window the seven steps share its width: their names a little smaller, never running into each other. */
+.sd-window .sd-shade-ladder { gap: 0.15rem; }
+.sd-window .sd-shade-step { padding-inline: 0; min-inline-size: 0; }
+.sd-window .sd-shade-step > span:last-child { font-size: 0.56rem; letter-spacing: -0.01em; max-inline-size: 100%; overflow: hidden; text-align: center; }
+/* Teeth › Form: the age's ends are its words; the finer numbers stand in parts parted by a hairline. */
+.sd-form-age .sd-slider-end { width: auto; padding-inline: 0.2rem; }
+.sd-form-end-word { color: var(--sd-muted); font-size: var(--sd-text-xs); }
+.sd-form-part { display: grid; gap: 0.5rem; margin: 0; padding: 0 0 0.6rem; border: 0; border-block-end: 1px solid var(--sd-line); min-inline-size: 0; }
+.sd-form-part:last-of-type { border-block-end: 0; padding-block-end: 0; }

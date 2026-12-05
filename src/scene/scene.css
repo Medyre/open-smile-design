@@ -1,0 +1,352 @@
+/* The scene: the photo on the cherry room, and what is drawn on it. */
+
+.sd-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--sd-scene);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  outline: none;
+  contain: strict;
+}
+
+.sd-scene:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--sd-focus-ring);
+}
+
+.sd-scene-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.sd-scene[data-mirror="true"] .sd-scene-stage {
+  transform: scaleX(-1);
+}
+
+.sd-scene[data-monochrome="true"] .sd-scene-canvas {
+  filter: grayscale(1);
+}
+
+/* A mirrored picture keeps the length beside a drag readable. */
+.sd-scene[data-mirror="true"] .sd-scene-measure > span {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+.sd-scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sd-scene-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Every line on the face: a dark casing under a pale stroke. */
+.sd-scene-overlay path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sd-scene-casing {
+  stroke: var(--sd-overlay-casing);
+  stroke-width: 4;
+}
+
+.sd-scene-stroke {
+  stroke-width: 1.6;
+}
+
+.sd-scene-face-line .sd-scene-stroke {
+  stroke: var(--sd-face-line);
+}
+
+/* Reference lines across the whole photo are quieter than the curves on the mouth. */
+.sd-scene-face-line.is-reference .sd-scene-stroke {
+  stroke-width: 1;
+  stroke-opacity: 0.85;
+}
+
+/* One thin line: the casing is a faint edge that keeps it readable on skin
+   and enamel, not a second line beside it. */
+.sd-scene-face-line.is-reference .sd-scene-casing {
+  stroke-width: 1.8;
+  stroke-opacity: 0.4;
+}
+
+.sd-scene-face-line .sd-scene-stroke { stroke-width: 1.2; }
+.sd-scene-face-line .sd-scene-casing { stroke-width: 2.4; stroke-opacity: 0.6; }
+
+.sd-scene-mouth .sd-scene-stroke {
+  stroke: var(--sd-face-line);
+  stroke-dasharray: 5 4;
+}
+
+.sd-scene-tooth .sd-scene-stroke {
+  stroke: var(--sd-tooth-line);
+  stroke-width: 1.1;
+}
+
+.sd-scene-tooth .sd-scene-casing {
+  stroke-width: 2.8;
+}
+
+.sd-scene-tooth.is-kept .sd-scene-casing,
+.sd-scene-tooth.is-kept .sd-scene-stroke {
+  stroke-dasharray: 3 3;
+}
+
+.sd-scene-tooth.is-hot .sd-scene-stroke,
+.sd-scene-face-line.is-hot .sd-scene-stroke,
+.sd-scene-mouth.is-hot .sd-scene-stroke {
+  stroke-width: 2.2;
+  stroke-opacity: 1;
+}
+
+/* The teeth that follow the one under the hand, visible before it is pressed. */
+.sd-scene-tooth.is-shape-target .sd-scene-stroke {
+  stroke: var(--sd-handle-hot);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 3;
+}
+.sd-scene-tooth.is-locked .sd-scene-stroke {
+  stroke-dasharray: 2 4;
+}
+.sd-scene-tooth.is-selected .sd-scene-stroke {
+  stroke: var(--sd-handle-hot);
+  stroke-width: 1.8;
+}
+
+.sd-scene-tooth.is-selected .sd-scene-casing {
+  stroke-width: 3.8;
+}
+
+/* Handles: neutral, accent under the pointer and while held. */
+.sd-scene-handle {
+  outline: none;
+}
+
+.sd-scene-handle-casing {
+  fill: var(--sd-overlay-casing);
+}
+
+.sd-scene-dot {
+  fill: var(--sd-handle);
+}
+
+.sd-scene-ring {
+  fill: none;
+  stroke: var(--sd-handle);
+  stroke-width: 2;
+}
+
+.sd-scene-bar-casing {
+  stroke: var(--sd-overlay-casing);
+  stroke-width: 7.5;
+}
+
+.sd-scene-bar {
+  stroke: var(--sd-handle);
+  stroke-width: 4;
+}
+
+.sd-scene-handle.is-hot .sd-scene-dot {
+  fill: var(--sd-handle-hot);
+}
+
+.sd-scene-handle.is-hot .sd-scene-ring,
+.sd-scene-handle.is-hot .sd-scene-bar {
+  stroke: var(--sd-handle-hot);
+}
+
+.sd-scene-focus {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2;
+}
+
+.sd-scene-handle:focus-visible .sd-scene-focus,
+.sd-scene-divider:focus-visible .sd-scene-focus {
+  stroke: var(--sd-focus-ring);
+}
+
+/* Before / after divider. */
+.sd-scene-divider {
+  outline: none;
+}
+
+.sd-scene-divider .sd-scene-stroke {
+  stroke: var(--sd-handle);
+  stroke-width: 1.6;
+}
+
+.sd-scene-knob {
+  fill: var(--sd-surface);
+  stroke: var(--sd-handle);
+  stroke-width: 1.6;
+}
+
+.sd-scene-chevrons {
+  stroke: var(--sd-handle);
+  stroke-width: 1.8;
+}
+
+.sd-scene-divider.is-hot .sd-scene-knob {
+  fill: var(--sd-accent);
+  stroke: var(--sd-accent-edge);
+}
+
+/* The length beside a drag. */
+.sd-scene-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.1875rem 0.4375rem 0.1875rem;
+  border-radius: var(--sd-radius-xs);
+  background: color-mix(in oklch, var(--sd-surface) 90%, transparent);
+  color: var(--sd-text);
+  font-family: var(--sd-font);
+  font-size: var(--sd-text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sd-scene-overlay .sd-registration-wire {
+  stroke: var(--sd-focus-ring);
+  stroke-opacity: 0.6;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.sd-registration-mark circle {
+  fill: var(--sd-scene);
+  stroke: var(--sd-focus-ring);
+  stroke-width: 2;
+}
+
+.sd-registration-mark text {
+  fill: var(--sd-text);
+  paint-order: stroke;
+  stroke: var(--sd-scene);
+  stroke-width: 3;
+  font-size: 13px;
+}
+
+.sd-photo-gum-reference { pointer-events: none; }
+.sd-photo-gum-reference polyline {
+  fill: none;
+  stroke-dasharray: 5 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sd-photo-gum-casing { stroke: var(--sd-scene); stroke-width: 3; }
+.sd-photo-gum-stroke { stroke: oklch(87% 0.09 171); stroke-width: 1.6; }
+@media (forced-colors: active) {
+  .sd-photo-gum-casing { stroke: Canvas; }
+  .sd-photo-gum-stroke { stroke: CanvasText; }
+}
+
+.sd-registration-crosshair {
+  stroke: var(--sd-text);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 2px var(--sd-scene));
+}
+
+/* The divider is one thin line too; its grip is what the hand finds. */
+.sd-scene-divider .sd-scene-stroke { stroke-width: 1.2; }
+.sd-scene-divider .sd-scene-casing { stroke-width: 2.4; stroke-opacity: 0.5; }
+
+/* The part of the chosen tooth a drag will take: lit before the press, in the handles' accent. */
+.sd-scene-zone-casing {
+  fill: none;
+  stroke: var(--sd-overlay-casing, rgba(20, 10, 16, 0.6));
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sd-scene-zone-stroke {
+  fill: none;
+  stroke: var(--sd-handle-hot);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sd-scene-zone-track {
+  stroke: var(--sd-handle);
+  stroke-width: 1.5;
+}
+/* The outline taken anywhere: the whole outline lit thin, the place taken a dot on it. */
+.sd-scene-zone-outline .sd-scene-zone-casing { stroke-width: 3.5; }
+.sd-scene-zone-outline .sd-scene-zone-stroke { stroke-width: 1.6; }
+.sd-scene-zone-grab {
+  fill: var(--sd-handle-hot);
+  stroke: var(--sd-overlay-casing, rgba(20, 10, 16, 0.6));
+  stroke-width: 1.5;
+}
+
+/* The frame about several chosen teeth (its handles are the scene's usual dots) and the frame drawn to choose them. */
+.sd-scene-group-frame .sd-scene-stroke { stroke: var(--sd-handle); stroke-width: 1; }
+.sd-scene-group-frame .sd-scene-casing { stroke-width: 2.6; }
+.sd-scene-marquee {
+  fill: color-mix(in oklch, var(--sd-handle) 12%, transparent);
+  stroke: var(--sd-handle);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+/* Measures: the design's proportions on the photo, thin, pale, cased; their words small and plain. */
+.sd-scene-measures .sd-scene-casing { stroke-width: 2.2; stroke-opacity: 0.5; }
+.sd-scene-measures .sd-scene-stroke { stroke: var(--sd-face-line); stroke-width: 1; }
+.sd-scene-measures .sd-measure-guide { stroke-dasharray: 4 3; stroke-opacity: 0.85; }
+.sd-scene-measures .sd-scene-casing.sd-measure-guide { stroke-opacity: 0.35; }
+.sd-scene-measures text {
+  fill: var(--sd-text);
+  paint-order: stroke;
+  stroke: rgba(16, 9, 23, 0.82);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  font-family: var(--sd-font);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.sd-scene[data-mirror="true"] .sd-scene-measures text {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleX(-1);
+}
+
+/* The light over what an edit of the form or the colour changed: over the picture, under the lines, fading. */
+.sd-scene-flash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+.sd-scene-flash[data-on] { animation: sd-change-flash 2s ease-out forwards; }
+@keyframes sd-change-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  45% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-scene-flash { display: none; }
+}

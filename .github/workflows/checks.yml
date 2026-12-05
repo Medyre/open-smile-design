@@ -1,0 +1,35 @@
+# The checks of every push and pull request, in Playwright's Linux image: types and unit tests, then the browser tests
+# in Chromium and in WebKit side by side, one test at a time each (two at once on two cores starved both). (The image's Firefox has no WebGL and cannot find a face; run it on a
+# computer: `pnpm e2e --project=firefox`.)
+name: checks
+on: [push, pull_request]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+  browsers:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm e2e --project=${{ matrix.browser }} --reporter=line
+        env:
+          HOME: /root

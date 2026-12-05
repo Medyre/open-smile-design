@@ -1,0 +1,21 @@
+{
+ "sources": [
+  {
+   "title": "3D multimodal dental dataset based on CBCT and oral scan",
+   "author": "Xiang Li",
+   "url": "https://doi.org/10.6084/m9.figshare.26965903.v3",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "used": "incisor crowns of one intraoral scan (case 002)"
+  },
+  {
+   "title": "Permanent dentition tooth models",
+   "author": "University of Dundee, School of Dentistry",
+   "url": "https://sketchfab.com/DundeeDental",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "used": "anatomy of the parts of each incisor the scan does not show; the whole crowns of the canines, premolars and molars"
+  }
+ ],
+ "changes": "Changed: the incisors are single crowns taken from one intraoral scan and mirrored about the midline; the gum-line margin trimmed; the part of every crown under the gum and between the teeth completed with the Dundee tooth of the same kind, warped onto the scanned crown; cut at the cemento-enamel junction, closed, smoothed and reduced in polygon count. The canines, premolars and molars (FDI 13-17, 23-27, 33-37, 43-47) are the Dundee teeth themselves: scaled to millimetres, cut at the cemento-enamel junction painted in the published textures, closed, reduced in polygon count, stood upright on this set's arch and scaled by one factor per jaw to this set's incisors (scripts/build-side-teeth.mjs)."
+}

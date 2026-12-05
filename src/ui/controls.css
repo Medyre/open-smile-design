@@ -1,0 +1,687 @@
+/* The one set of controls. Flat selectors; state through data attributes. */
+
+/* Tooltip ---------------------------------------------------------------- */
+
+.sd-tip-anchor {
+  display: inline-flex;
+}
+
+.sd-tip {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  padding: 0.3125rem 0.5625rem;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-surface-raised);
+  color: var(--sd-text);
+  box-shadow: var(--sd-shadow-window);
+  font-size: var(--sd-text-sm);
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: sd-fade-in var(--sd-quick) var(--sd-ease);
+}
+
+.sd-tip-hint {
+  color: var(--sd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Icon button ------------------------------------------------------------ */
+
+.sd-icon-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--sd-radius-md);
+  color: var(--sd-muted);
+  font-size: 1.5rem;
+  transition:
+    background-color var(--sd-quick) var(--sd-ease),
+    color var(--sd-quick) var(--sd-ease);
+}
+
+.sd-icon-button[data-size="sm"] {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.25rem;
+}
+
+.sd-icon-button:hover:not(:disabled) {
+  background: var(--sd-frame-hover);
+  color: var(--sd-text);
+}
+
+.sd-icon-button[data-active] {
+  background: var(--sd-accent);
+  color: var(--sd-text);
+}
+
+.sd-icon-button[data-active]:hover:not(:disabled) {
+  background: var(--sd-accent-hover);
+}
+
+.sd-icon-button:disabled {
+  color: var(--sd-off);
+  opacity: 0.6;
+}
+
+/* Rails ------------------------------------------------------------------ */
+
+.sd-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 0;
+}
+
+.sd-rail[data-side="bottom"] {
+  flex-direction: row;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.sd-tool-output {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: inherit;
+  gap: inherit;
+}
+
+.sd-rail-gap {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1px;
+  margin: 0.5rem 0;
+  background: var(--sd-frame-well);
+}
+
+/* Bottom switch ---------------------------------------------------------- */
+
+.sd-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  min-width: 3.875rem;
+  height: 3.125rem;
+  padding: 0 0.5rem;
+  border-radius: var(--sd-radius-md);
+  color: var(--sd-muted);
+  transition:
+    background-color var(--sd-quick) var(--sd-ease),
+    color var(--sd-quick) var(--sd-ease);
+}
+
+.sd-switch-icon {
+  display: grid;
+  font-size: 1.375rem;
+}
+
+.sd-switch-word {
+  font-size: var(--sd-text-xs);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.sd-switch:hover:not(:disabled) {
+  background: var(--sd-frame-hover);
+  color: var(--sd-text);
+}
+
+.sd-switch[data-on] {
+  color: var(--sd-accent-text);
+}
+
+.sd-switch[data-on]:hover:not(:disabled) {
+  color: var(--sd-accent-text);
+}
+
+.sd-switch:disabled {
+  color: var(--sd-off);
+  opacity: 0.6;
+}
+
+/* Buttons with words ----------------------------------------------------- */
+
+.sd-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.125rem;
+  padding: 0 1rem;
+  border-radius: var(--sd-radius-md);
+  color: var(--sd-text);
+  font-size: var(--sd-text-md);
+  font-weight: 560;
+  white-space: nowrap;
+  transition: background-color var(--sd-quick) var(--sd-ease);
+}
+
+.sd-button[data-size="lg"] {
+  height: 2.875rem;
+  padding: 0 1.5rem;
+  font-size: var(--sd-text-lg);
+}
+
+.sd-button[data-tone="accent"] {
+  background: var(--sd-accent);
+}
+
+.sd-button[data-tone="accent"]:hover {
+  background: var(--sd-accent-hover);
+}
+
+.sd-button[data-tone="accent"]:active {
+  background: var(--sd-accent-press);
+}
+
+.sd-button[data-tone="quiet"]:hover {
+  background: var(--sd-surface-hover);
+}
+
+/* Window ----------------------------------------------------------------- */
+
+.sd-mobile-panel-bar { display: none; }
+
+.sd-window {
+  position: absolute;
+  z-index: 30;
+  top: 50%;
+  left: 50%;
+  width: min(var(--sd-panel-width), calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  overflow: auto;
+  padding: 1rem 1.125rem;
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-surface);
+  box-shadow: var(--sd-shadow-window);
+  translate: -50% -50%;
+  animation: sd-window-in var(--sd-calm) var(--sd-ease);
+}
+
+.sd-window:focus-visible {
+  outline: none;
+}
+
+/* Done / Cancel ---------------------------------------------------------- */
+
+.sd-done-cancel {
+  position: absolute;
+  z-index: 20;
+  bottom: 1rem;
+  left: 50%;
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-surface);
+  box-shadow: var(--sd-shadow-window);
+  translate: -50% 0;
+  animation: sd-fade-in var(--sd-calm) var(--sd-ease);
+}
+
+.sd-done-cancel .sd-button {
+  min-width: 5.25rem;
+}
+
+/* Work card -------------------------------------------------------------- */
+
+.sd-work-card {
+  position: absolute;
+  z-index: 25;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-surface);
+  box-shadow: var(--sd-shadow-window);
+  font-size: var(--sd-text-md);
+  white-space: nowrap;
+  translate: -50% -50%;
+  animation: sd-fade-in var(--sd-calm) var(--sd-ease);
+}
+
+.sd-wheel {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--sd-line);
+  border-top-color: var(--sd-accent-text);
+  border-radius: 50%;
+  animation: sd-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-wheel {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Fields ----------------------------------------------------------------- */
+
+.sd-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.25rem;
+  color: var(--sd-text);
+  font-size: var(--sd-text-md);
+}
+
+.sd-field[data-disabled] {
+  color: var(--sd-off);
+}
+
+.sd-field-box {
+  display: inline-flex;
+  align-items: baseline;
+  height: 2.125rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-surface-sunk);
+  line-height: 2rem;
+  transition: border-color var(--sd-quick) var(--sd-ease);
+}
+
+.sd-field-box:focus-within {
+  border-color: var(--sd-accent-edge);
+  box-shadow: 0 0 0 2px var(--sd-accent-quiet);
+}
+
+.sd-field-input {
+  width: 4.2ch;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-field-input:focus-visible {
+  outline: none;
+}
+
+.sd-field-unit {
+  margin-left: 0.3125rem;
+  color: var(--sd-muted);
+  font-size: var(--sd-text-sm);
+}
+
+/* Segmented -------------------------------------------------------------- */
+
+.sd-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-surface-sunk);
+}
+
+.sd-segment {
+  height: 1.75rem;
+  padding: 0 0.6875rem;
+  border-radius: var(--sd-radius-xs);
+  color: var(--sd-muted);
+  font-size: var(--sd-text-sm);
+}
+
+.sd-segment:hover {
+  color: var(--sd-text);
+}
+
+.sd-segment[aria-checked="true"] {
+  background: var(--sd-accent);
+  color: var(--sd-text);
+}
+
+/* Slider ----------------------------------------------------------------- */
+
+.sd-slider {
+  --sd-thumb: 1rem;
+  /* Name and value on one line, the track on its own line the window's full width: a long track is a fine hand. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label value" "track track";
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0;
+  color: var(--sd-text);
+  font-size: var(--sd-text-md);
+}
+
+.sd-slider[data-disabled] {
+  color: var(--sd-off);
+}
+
+.sd-slider-label {
+  grid-area: label;
+  line-height: 1.2;
+}
+
+.sd-slider-value,
+.sd-slider-type {
+  grid-area: value;
+  justify-self: end;
+  min-width: 4rem;
+  height: 1.625rem;
+  padding: 0 0.375rem;
+  border-radius: var(--sd-radius-xs);
+  color: var(--sd-text);
+  font-size: var(--sd-text-md);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sd-slider-value:hover:not(:disabled) {
+  background: var(--sd-surface-hover);
+}
+
+.sd-slider-type {
+  width: 4.5rem;
+  border: 1px solid var(--sd-accent-edge);
+  background: var(--sd-surface-sunk);
+}
+
+.sd-slider-type:focus-visible {
+  outline: none;
+}
+
+.sd-slider-unit {
+  margin-left: 0.25rem;
+  color: var(--sd-muted);
+  font-size: var(--sd-text-sm);
+}
+
+.sd-slider-track-row {
+  grid-area: track;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.sd-slider-end {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--sd-radius-xs);
+  color: var(--sd-muted);
+}
+
+.sd-direction-sign {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.sd-slider-track {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.75rem;
+}
+
+/* The native range draws nothing itself: its rail and fill are one gradient, its knob a disc. */
+.sd-slider-input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sd-slider-input:disabled {
+  cursor: default;
+}
+
+.sd-slider-input::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: var(--sd-radius-pill);
+  background: linear-gradient(to right,
+    var(--sd-line) calc(var(--sd-lo) * 100%),
+    var(--sd-accent-text) calc(var(--sd-lo) * 100%),
+    var(--sd-accent-text) calc(var(--sd-hi) * 100%),
+    var(--sd-line) calc(var(--sd-hi) * 100%));
+}
+
+.sd-slider-input::-moz-range-track {
+  height: 0.25rem;
+  border-radius: var(--sd-radius-pill);
+  background: linear-gradient(to right,
+    var(--sd-line) calc(var(--sd-lo) * 100%),
+    var(--sd-accent-text) calc(var(--sd-lo) * 100%),
+    var(--sd-accent-text) calc(var(--sd-hi) * 100%),
+    var(--sd-line) calc(var(--sd-hi) * 100%));
+}
+
+.sd-slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--sd-thumb);
+  height: var(--sd-thumb);
+  margin-top: calc((0.25rem - var(--sd-thumb)) / 2);
+  border: 2px solid var(--sd-surface);
+  border-radius: 50%;
+  background: var(--sd-handle);
+  box-shadow: 0 1px 0.25rem oklch(5% 0.01 334 / 50%);
+  transition: background-color var(--sd-quick) var(--sd-ease);
+}
+
+.sd-slider-input::-moz-range-thumb {
+  width: var(--sd-thumb);
+  height: var(--sd-thumb);
+  border: 2px solid var(--sd-surface);
+  border-radius: 50%;
+  background: var(--sd-handle);
+  box-shadow: 0 1px 0.25rem oklch(5% 0.01 334 / 50%);
+}
+
+.sd-slider-input:hover:not(:disabled)::-webkit-slider-thumb,
+.sd-slider-input:active::-webkit-slider-thumb {
+  background: var(--sd-handle-hot);
+}
+
+.sd-slider-input:hover:not(:disabled)::-moz-range-thumb {
+  background: var(--sd-handle-hot);
+}
+
+.sd-slider[data-disabled] .sd-slider-input::-webkit-slider-thumb { background: var(--sd-off); }
+.sd-slider[data-disabled] .sd-slider-input::-moz-range-thumb { background: var(--sd-off); }
+
+button.sd-slider-end:hover:not(:disabled) { color: var(--sd-text); background: var(--sd-surface-hover); }
+button.sd-slider-end:active:not(:disabled) { color: var(--sd-accent-text); }
+
+/* The range reported for the value: a band under the rail (the value's own fill is drawn over it). */
+.sd-slider-band {
+  position: absolute;
+  top: calc(50% - 0.375rem);
+  left: calc(var(--sd-thumb) / 2 + var(--sd-band-lo) * (100% - var(--sd-thumb)));
+  width: calc((var(--sd-band-hi) - var(--sd-band-lo)) * (100% - var(--sd-thumb)));
+  height: 0.75rem;
+  border-radius: 0.375rem;
+  background: color-mix(in oklch, var(--sd-trace-teal) 55%, transparent);
+  pointer-events: none;
+}
+
+/* Zero of a centred slider: a short tick across the rail. */
+.sd-slider[data-centred] .sd-slider-track::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.375rem);
+  left: calc(var(--sd-thumb) / 2 + var(--sd-zero) * (100% - var(--sd-thumb)));
+  width: 1px;
+  height: 0.75rem;
+  background: var(--sd-muted);
+  pointer-events: none;
+}
+
+/* The program's proposal: a small notch under the rail; a press on it goes back there. */
+.sd-slider-mark {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--sd-thumb) / 2 + var(--sd-at) * (100% - var(--sd-thumb)));
+  width: 0.875rem;
+  height: 0.5rem;
+  translate: -50% 0;
+  border-radius: 0;
+  background: var(--sd-muted);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  opacity: 0.8;
+}
+
+.sd-slider-mark:hover:not(:disabled) {
+  background: var(--sd-accent-text);
+  opacity: 1;
+}
+
+
+/* Detailed settings ------------------------------------------------------ */
+
+.sd-detailed {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--sd-line);
+}
+
+.sd-detailed-head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.25rem;
+  color: var(--sd-muted);
+  font-size: var(--sd-text-sm);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.sd-detailed-head::-webkit-details-marker {
+  display: none;
+}
+
+.sd-detailed-head:hover {
+  color: var(--sd-text);
+}
+
+.sd-detailed-sign {
+  width: 0.875rem;
+  height: 0.875rem;
+  transition: rotate var(--sd-quick) var(--sd-ease);
+}
+
+.sd-detailed[open] > .sd-detailed-head .sd-detailed-sign {
+  rotate: 90deg;
+}
+
+.sd-detailed-body {
+  display: grid;
+  gap: 0.625rem;
+  padding-bottom: 0.25rem;
+}
+
+/* Action on the photograph ----------------------------------------------- */
+
+.sd-action {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0 0.875rem 0 0.625rem;
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-surface-raised);
+  color: var(--sd-text);
+  font-size: var(--sd-text-md);
+  font-weight: 520;
+  text-align: left;
+  transition:
+    background-color var(--sd-quick) var(--sd-ease),
+    border-color var(--sd-quick) var(--sd-ease);
+}
+
+.sd-action:hover:not(:disabled) {
+  border-color: var(--sd-accent-edge);
+  background: var(--sd-surface-hover);
+}
+
+.sd-action:active:not(:disabled) {
+  background: var(--sd-accent-quiet);
+}
+
+.sd-action[data-active] {
+  border-color: var(--sd-accent-edge);
+  background: var(--sd-accent);
+}
+
+.sd-action:disabled {
+  color: var(--sd-off);
+  opacity: 0.7;
+}
+
+.sd-action-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--sd-accent-text);
+  font-size: 1.25rem;
+}
+
+.sd-action[data-active] .sd-action-sign {
+  color: var(--sd-text);
+}
+
+/* Motion ----------------------------------------------------------------- */
+
+@keyframes sd-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sd-window-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+@keyframes sd-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.sd-tools .sd-icon-button:has(.sd-tool-caption) {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  inline-size:calc(var(--sd-rail-side) - .3rem); block-size:3.15rem;
+  gap:.23rem; font-size:1.31rem;
+}
+.sd-tool-caption { font-size:.64rem; line-height:1; font-weight:510; letter-spacing:.004em; }
+
+/* A stage window is narrow (--sd-stage-window-width): nothing in it may be wider than it; a choice of words
+ * stands under its name, its words sharing the width. */
+.sd-window :is(.sd-params, .sd-param-group, .sd-arrange, .sd-tooth-inspector, .sd-aesthetic-targets) { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+.sd-window .sd-field:has(> .sd-segmented) { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+.sd-window .sd-field > .sd-segmented { display: flex; }
+.sd-window .sd-field > .sd-segmented > .sd-segment { flex: 1 1 0; min-inline-size: 0; padding-inline: 0.25rem; }

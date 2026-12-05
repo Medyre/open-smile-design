@@ -1,0 +1,96 @@
+/*
+ * The base of everything the module draws. Scoped under .sd-root so a host
+ * application keeps its own styles; selectors stay one class deep.
+ */
+.sd-root {
+  box-sizing: border-box;
+  margin: 0;
+  color: var(--sd-text);
+  background: var(--sd-frame-foot);
+  font-family: var(--sd-font);
+  font-size: var(--sd-text-md);
+  line-height: 1.4;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-color: var(--sd-line) transparent;
+  scrollbar-width: thin;
+}
+
+.sd-root *,
+.sd-root *::before,
+.sd-root *::after {
+  box-sizing: inherit;
+}
+
+.sd-root :where(h1, h2, h3, p, ul, ol, li, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+.sd-root :where(ul, ol) {
+  list-style: none;
+}
+
+.sd-root :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+.sd-root :where(button) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.sd-root :where(button:disabled) {
+  cursor: default;
+}
+
+.sd-root :where(img, svg) {
+  display: block;
+  max-width: 100%;
+}
+
+.sd-root :where(:focus) {
+  outline: none;
+}
+
+.sd-root :where(:focus-visible) {
+  outline: 2px solid var(--sd-focus-ring);
+  outline-offset: 2px;
+}
+
+.sd-root ::selection {
+  background: var(--sd-accent-quiet);
+  color: var(--sd-text);
+}
+
+.sd-root ::-webkit-scrollbar {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.sd-root ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--sd-radius-pill);
+  background: var(--sd-line) padding-box;
+}
+
+.sd-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

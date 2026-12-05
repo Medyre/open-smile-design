@@ -1,0 +1,294 @@
+.sd-record-align {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
+  color: var(--sd-text);
+}
+.sd-record-heading,
+.sd-record-tools,
+.sd-record-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.sd-record-heading {
+  justify-content: space-between;
+}
+.sd-record-heading h2 {
+  margin: 0;
+  font-weight: 550;
+}
+.sd-record-selectors,
+.sd-record-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.sd-record-selectors label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: var(--sd-text-sm);
+  color: var(--sd-muted);
+}
+.sd-record-selectors select {
+  min-width: 0;
+  width: 100%;
+  padding: 0.4rem;
+  color: var(--sd-text);
+  background: var(--sd-surface-raised);
+  border: 1px solid var(--sd-line);
+  border-radius: 0.35rem;
+}
+.sd-record-pane {
+  /* The panes are the work: they take what the window has left. */
+  height: clamp(12rem, calc(100svh - 25rem), 60rem);
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: var(--sd-surface-sunk);
+}
+.sd-record-photo,
+.sd-record-photo > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.sd-record-photo svg {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.sd-record-photo svg[data-marking] { cursor: crosshair; }
+.sd-record-photo svg[data-panning],
+.sd-record-photo svg[data-panning] .sd-record-pin { cursor: grabbing; }
+.sd-record-photo svg:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: -2px; }
+.sd-record-zoom {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  display: flex;
+  gap: 0.2rem;
+}
+.sd-record-zoom button {
+  padding-inline: 0.5rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  border-radius: 0.3rem;
+  color: var(--sd-text);
+  background: var(--sd-surface-raised);
+}
+.sd-record-zoom button:disabled {
+  color: var(--sd-off);
+}
+.sd-record-pin { cursor: grab; }
+.sd-record-pin-hit { fill: transparent; stroke: none; }
+.sd-record-pin-ring { fill: none; stroke: none; }
+.sd-record-pin-dot {
+  fill: white;
+  stroke: #2a1624;
+  stroke-width: 1.4;
+}
+.sd-record-pin:hover .sd-record-pin-ring,
+.sd-record-pin.is-hot .sd-record-pin-ring { stroke: #ffffffd0; stroke-width: 1.4; }
+/* The chosen point, in both panes: a colour that neither enamel nor gum has, larger, in a ring. */
+.sd-record-pin.is-selected .sd-record-pin-dot { fill: #58d6e0; r: 5.5px; }
+.sd-record-pin.is-selected .sd-record-pin-ring { stroke: #58d6e0; stroke-width: 2; r: 10px; }
+.sd-record-pin.is-selected text { fill: #9cecf2; font-size: 15px; }
+/* A point waiting for its match in the other photograph. */
+.sd-record-pin.is-pending .sd-record-pin-dot { fill: #58d6e0; }
+.sd-record-pin.is-pending .sd-record-pin-ring { stroke: #58d6e0; stroke-width: 1.6; stroke-dasharray: 3 2.5; }
+.sd-record-pin.is-pending text { fill: #9cecf2; }
+/* The pair just made, in both photographs: here is where its match was put. */
+.sd-record-pin.is-fresh .sd-record-pin-ring { stroke: #58d6e0; stroke-width: 1.6; }
+/* The pair the others contradict: the colour of an error, also while it is the chosen one (its ring then stays teal). */
+.sd-record-pin.is-odd .sd-record-pin-dot { fill: var(--sd-danger, #d9603c); }
+.sd-record-pin.is-odd:not(.is-selected) .sd-record-pin-ring { stroke: var(--sd-danger, #d9603c); stroke-width: 1.6; }
+.sd-record-pin text {
+  fill: white;
+  stroke: #2a1624;
+  stroke-width: 2;
+  paint-order: stroke;
+  font: 600 13px sans-serif;
+}
+/* The pane that waits for the match of the point just marked in the other one. */
+.sd-record-pane[data-awaited]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px #58d6e0;
+  pointer-events: none;
+}
+/* The loupe: the place a press would mark, nearer; it never takes the pointer. */
+.sd-record-loupe {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000;
+  box-shadow: 0 0 0 1.5px #ffffffd9, 0 0 0 3px #2a1624b0, 0 0.5rem 1.5rem #0009;
+}
+.sd-record-loupe svg { width: 100%; height: 100%; display: block; }
+.sd-record-loupe-cross { fill: none; stroke: #58d6e0; stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+.sd-record-loupe-pin { fill: white; stroke: #2a1624; stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* The places to mark, drawn on the front teeth, and the name of the one asked for. */
+.sd-record-guide { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.sd-record-guide svg { height: 2.2rem; width: auto; flex: none; overflow: visible; }
+.sd-record-guide-tooth { fill: none; stroke: currentColor; stroke-width: 0.35; opacity: 0.75; }
+.sd-record-guide-dot { cursor: pointer; outline: none; }
+.sd-record-guide-hit { fill: transparent; }
+.sd-record-guide-mark { fill: var(--sd-surface, #24121f); stroke: currentColor; stroke-width: 0.35; }
+.sd-record-guide-dot[data-state="done"] .sd-record-guide-mark { fill: currentColor; }
+.sd-record-guide-dot[data-state="asked"] .sd-record-guide-mark { fill: #58d6e0; stroke: none; }
+.sd-record-guide-halo { fill: none; stroke: #58d6e0; stroke-width: 0.4; opacity: 0.8; }
+.sd-record-guide-dot:hover .sd-record-guide-mark,
+.sd-record-guide-dot:focus-visible .sd-record-guide-mark { stroke: #58d6e0; stroke-width: 0.6; }
+.sd-record-guide-name { color: var(--sd-text); }
+@media (prefers-reduced-motion: no-preference) {
+  .sd-record-guide-halo { animation: sd-record-ask 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+}
+@keyframes sd-record-ask {
+  50% { opacity: 0.25; scale: 1.35; }
+}
+.sd-record-cursor {
+  visibility: hidden;
+  fill: none;
+  stroke: white;
+  vector-effect: non-scaling-stroke;
+}
+.sd-record-photo svg:focus-visible .sd-record-cursor {
+  visibility: visible;
+}
+.sd-record-tools output,
+.sd-record-instruction {
+  color: var(--sd-muted);
+  font-size: var(--sd-text-sm);
+  margin: 0;
+}
+/* What is asked stands beside the title, in a place that is there whether or not anything is asked. */
+.sd-record-ask {
+  flex: 1 1 12rem;
+  min-width: 0;
+  height: 2.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sd-record-ask .sd-record-instruction { display: flex; align-items: center; min-width: 0; }
+.sd-record-unmatched { margin-right: 0.6em; white-space: nowrap; opacity: 0.8; }
+/* How much of the laid-over photograph shows: beside the overlay's switch, under the photographs, never on them. */
+.sd-record-opacity {
+  width: 8rem;
+  height: 2.125rem;
+  margin: 0;
+  accent-color: var(--sd-trace-rose);
+  cursor: pointer;
+}
+.sd-record-opacity:disabled { cursor: default; opacity: 0.4; }
+/* While a match the program stands by goes on by itself, the screen under the wait card is the room, not the points. */
+.sd-record-veil { position: fixed; inset: 0; z-index: 14; background: linear-gradient(106deg, #2f1025 0%, #200d20 44%, #100917 100%); }
+.sd-record-tools .sd-record-opacity-value { min-inline-size: 3.2em; color: var(--sd-muted); font-variant-numeric: tabular-nums; font-size: var(--sd-text-sm); }
+.sd-record-opacity-value[data-disabled] { opacity: 0.4; }
+/* Mark by hand, Overlay off, Back: buttons look pressable, not like words beside the photographs. */
+:is(.sd-record-tools, .sd-record-heading) .sd-button:not([data-tone="accent"]):not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--sd-line); }
+.sd-record-opacity:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 2px; border-radius: 0.3rem; }
+/* What goes on follows the photographs; what is decided stands at the far end, with what stands in its way. */
+.sd-record-tools > .sd-button[data-tone="accent"] { margin-inline-start: auto; }
+.sd-record-tools > .sd-record-error { margin-inline-start: auto; font-size: var(--sd-text-sm); }
+.sd-record-tools > .sd-record-error + .sd-button[data-tone="accent"] { margin-inline-start: 0; }
+/* The way on without a match stands beside Continue, at the far end. */
+.sd-record-tools > .sd-record-alone { margin-inline-start: auto; }
+.sd-record-tools > .sd-record-alone + .sd-button[data-tone="accent"] { margin-inline-start: 0; }
+.sd-record-error {
+  color: var(--sd-text);
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .sd-record-pane {
+    height: clamp(9rem, 28vh, 15rem);
+  }
+  .sd-record-selectors select {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 440px) {
+  .sd-record-panes {
+    grid-template-columns: 1fr;
+  }
+  .sd-record-pane {
+    height: clamp(9rem, 22vh, 14rem);
+  }
+}
+.sd-record-align {
+  padding: clamp(1rem, 3.5vw, 3rem);
+  box-sizing: border-box;
+  max-width: 76rem;
+  margin: 0 auto;
+}
+/* Overlay on reads as on at a glance: filled and edged in the rose trace, beside buttons that only have a hairline. */
+.sd-record-tools .sd-button[aria-pressed="true"] {
+  background: color-mix(in oklch, var(--sd-trace-rose) 34%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--sd-trace-rose);
+}
+.sd-record-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.sd-record-selector select {
+  background: var(--sd-surface-raised);
+  color: var(--sd-text);
+  padding: 0.35rem;
+  max-width: 100%;
+}
+.sd-record-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  color: var(--sd-muted);
+}
+.sd-record-layers label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.sd-record-assembly {
+  height: clamp(18rem, 55vh, 42rem);
+}
+.sd-record-wire {
+  fill: none;
+  stroke: var(--record-color, #fff);
+  stroke-width: 0.65;
+  opacity: 0.75;
+}
+.sd-record-key {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 100%;
+  background: var(--record-color, var(--sd-muted));
+}
+.sd-wire-face-scan {
+  --record-color: #93ceea;
+}
+.sd-wire-upper-scan {
+  --record-color: #ffe0ab;
+}
+.sd-wire-lower-scan {
+  --record-color: #a7ebbc;
+}
+.sd-record-tools select {
+  background: var(--sd-surface-raised);
+  color: var(--sd-text);
+  padding: 0.3rem;
+  border: 1px solid var(--sd-line);
+  border-radius: 0.25rem;
+}
+
+/* Matching as a step shows only the two photographs: they take the window. */
+.sd-record-align[data-step] .sd-record-pane { height: clamp(12rem, calc(100svh - 15.75rem), 70rem); }

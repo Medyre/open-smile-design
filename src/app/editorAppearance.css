@@ -1,0 +1,414 @@
+/* The editor uses the home screen's type and plum surfaces. Scene markup
+   retains its own photograph, enamel and annotation colours. */
+.sd-app {
+  --sd-font: Geist, "DM Sans Variable", system-ui, sans-serif;
+  --sd-scene: #211c23;
+  --sd-surface: #291e2a;
+  --sd-surface-raised: #382a37;
+  --sd-surface-sunk: #211821;
+  --sd-surface-hover: #44323f;
+  --sd-line: #4d3b49;
+  --sd-text: #f4edf2;
+  --sd-muted: #c5b4c1;
+  --sd-off: #a18e9c;
+  --sd-accent: #693e57;
+  --sd-accent-hover: #7c4967;
+  --sd-accent-edge: #ac7999;
+  --sd-accent-text: #f0ccde;
+  --sd-bar-top: 3rem;
+  font-family: var(--sd-font);
+  background: linear-gradient(110deg, #261622, #19141c 64%, #241a25);
+}
+
+.sd-app .sd-bar {
+  padding-inline: clamp(.65rem, 1.6vw, 1.65rem);
+  /* A host page may stand its own name at the start of this bar: `--sd-host-lead` is the width it needs. */
+  padding-inline-start: calc(clamp(.65rem, 1.6vw, 1.65rem) + var(--sd-host-lead, 0px));
+  border-block-end: 1px solid var(--sd-line);
+  background: #221722;
+}
+.sd-app .sd-design-heading { min-inline-size: 0; }
+.sd-app .sd-records-return {
+  flex: none;
+  min-block-size: 2.3rem;
+  color: var(--sd-muted);
+}
+.sd-app .sd-records-return + .sd-name {
+  padding-inline-start: .9rem;
+  border-inline-start: 1px solid var(--sd-line);
+}
+.sd-app .sd-name {
+  font-size: var(--sd-text-lg);
+  font-weight: 560;
+  letter-spacing: -.025em;
+  text-shadow: -.03em 0 #80a4aa, .04em 0 #985975;
+}
+.sd-app .sd-bar-actions { align-items: center; }
+.sd-app .sd-bar-actions .sd-icon-button[data-size="sm"] {
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
+}
+
+.sd-app > .sd-scene {
+  border-radius: .45rem;
+  border: 1px solid #423340;
+}
+.sd-app .sd-objects,
+.sd-app .sd-tools {
+  align-self: start;
+  max-block-size: calc(100% - .75rem);
+  margin: .375rem .18rem;
+  padding: .2rem 0;
+  gap: .1rem;
+  border-radius: .65rem;
+  background: #302230;
+}
+.sd-app :is(.sd-objects, .sd-tools) .sd-tip-anchor {
+  justify-content: center;
+  flex: none;
+  inline-size: 100%;
+}
+.sd-app :is(.sd-objects, .sd-tools) .sd-icon-button:has(.sd-tool-caption) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  inline-size: calc(100% - .3rem);
+  block-size: 3.05rem;
+  gap: .24rem;
+  border-radius: .4rem;
+  font-size: 1.3rem;
+}
+.sd-app .sd-tool-caption {
+  font-size: var(--sd-text-xs);
+  font-weight: 520;
+  letter-spacing: -.01em;
+}
+.sd-app .sd-rail-gap {
+  inline-size: 52%;
+  margin-block: .32rem;
+  background: var(--sd-line);
+}
+.sd-app .sd-teeth {
+  gap: .1rem;
+  margin-block: .35rem .15rem;
+}
+.sd-app .sd-tooth {
+  min-block-size: 1.8rem;
+  color: var(--sd-muted);
+  font-size: var(--sd-text-sm);
+  font-weight: 520;
+}
+.sd-app :is(.sd-tooth[aria-pressed="true"], .sd-icon-button[data-active], .sd-switch[data-on]) {
+  color: var(--sd-text);
+  background: var(--sd-accent);
+  box-shadow: inset 0 0 0 1px var(--sd-accent-edge);
+}
+.sd-app .sd-rail button:focus-visible { outline-offset: -2px; }
+.sd-app .sd-switch[data-on]:hover:not(:disabled) { color: var(--sd-text); }
+.sd-app .sd-icon-button:disabled,
+.sd-app .sd-switch:disabled { opacity: .55; }
+.sd-app .sd-display {
+  grid-column: 1 / -1;
+  justify-self: center;
+  justify-content: safe center;
+  max-inline-size: calc(100% - .7rem);
+  overflow-x: auto;
+  padding: .2rem;
+  gap: .15rem;
+  border: 1px solid var(--sd-line);
+  border-radius: .65rem;
+  background: var(--sd-surface);
+}
+.sd-app .sd-display .sd-switch {
+  flex: none;
+  flex-direction: row;
+  min-inline-size: 0;
+  max-inline-size: none;
+  block-size: 2.38rem;
+  padding-inline: .65rem;
+  gap: .38rem;
+  border-radius: .38rem;
+}
+.sd-app .sd-switch-word { font-size: var(--sd-text-sm); font-weight: 530; }
+.sd-app .sd-switch-icon { font-size: 1.15rem; }
+
+.sd-app .sd-window {
+  border: 1px solid var(--sd-line);
+  border-radius: .75rem;
+  background: var(--sd-surface);
+}
+.sd-app .sd-mobile-panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  position: sticky;
+  inset-block-start: -1rem;
+  z-index: 3;
+  margin: -1rem -1.125rem .85rem;
+  padding: .55rem 1.125rem;
+  background: var(--sd-surface);
+  border-block-end: 1px solid var(--sd-line);
+}
+.sd-app .sd-mobile-panel-bar strong {
+  font-family: var(--sd-font);
+  font-size: var(--sd-text-lg);
+  font-weight: 570;
+  letter-spacing: -.025em;
+}
+.sd-app .sd-mobile-panel-bar button {
+  display: grid;
+  place-items: center;
+  block-size: 2.25rem;
+  inline-size: 2.25rem;
+  border-radius: .4rem;
+  color: var(--sd-muted);
+}
+.sd-app .sd-mobile-panel-bar button:is(:hover, :focus-visible) { background: var(--sd-surface-raised); }
+.sd-app .sd-window .sd-segmented { padding: .18rem; }
+.sd-app .sd-window .sd-segment { min-height: 1.95rem; }
+.sd-app .sd-window .sd-button[data-tone="accent"],
+.sd-app .sd-done-cancel .sd-button[data-tone="accent"] {
+  color: #2b1b27;
+  background: #ead4e0;
+  border-radius: .4rem;
+}
+.sd-app .sd-window .sd-button[data-tone="accent"]:hover,
+.sd-app .sd-done-cancel .sd-button[data-tone="accent"]:hover { background: #f2e6ed; }
+
+@media (max-width: 48rem) {
+  .sd-app .sd-display .sd-switch {
+    flex-direction: column;
+    min-inline-size: 2.45rem;
+    block-size: 2.65rem;
+    gap: .13rem;
+    padding-inline: .32rem;
+  }
+  .sd-app .sd-switch-word { font-size: .68rem; }
+}
+@media (max-width: 35rem) {
+  .sd-app { --sd-bar-top: 2.65rem; }
+  .sd-app .sd-name { font-size: var(--sd-text-md); }
+  .sd-app .sd-records-return + .sd-name { padding-inline-start: .48rem; }
+  .sd-app .sd-display { justify-self: stretch; margin-inline: auto; }
+  /* On a phone held upright the switches are their signs alone, so the bar fits; the word stays their name. */
+  .sd-app .sd-display .sd-switch { position: relative; min-inline-size: 2rem; block-size: 2.3rem; padding-inline: .2rem; }
+  .sd-app .sd-display .sd-rail-gap { display: none; }
+  .sd-app .sd-display .sd-choice-word { padding-inline: .42rem; }
+  .sd-app .sd-display .sd-switch-word {
+    position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .sd-app .sd-tools, .sd-app .sd-objects { margin-inline: .06rem; }
+}
+
+/* What is shown: one choice of three words, lit like a switch. */
+.sd-app .sd-choice {
+  display: flex;
+  flex: none;
+  gap: .1rem;
+  padding: .14rem;
+  border-radius: .5rem;
+  background: var(--sd-frame-well);
+}
+.sd-app .sd-choice-word {
+  block-size: 2.1rem;
+  padding-inline: .8rem;
+  border-radius: .36rem;
+  color: var(--sd-muted);
+  font-size: var(--sd-text-sm);
+  font-weight: 530;
+  transition: background-color var(--sd-quick) var(--sd-ease), color var(--sd-quick) var(--sd-ease);
+}
+.sd-app .sd-choice-word:hover:not(:disabled) { color: var(--sd-text); background: var(--sd-frame-hover); }
+.sd-app .sd-choice-word[data-on] {
+  color: var(--sd-text);
+  box-shadow: inset 0 0 0 1px var(--sd-accent-edge);
+  background: linear-gradient(110deg, #261622, #19141c 64%, #241a25);
+}
+.sd-app .sd-choice-word:disabled { opacity: .55; }
+.sd-app .sd-display .sd-rail-gap {
+  align-self: center;
+  inline-size: 1px;
+  block-size: 1.5rem;
+  margin: 0 .3rem;
+}
+
+.sd-app .sd-window.sd-view-window {
+  z-index: 31;
+  inset: auto 0.65rem 0.65rem auto;
+  width: min(16rem, calc(100% - 1.3rem));
+  translate: none;
+}
+.sd-view-options { display: grid; gap: 0.25rem; }
+.sd-app .sd-view-options .sd-switch {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  max-inline-size: none;
+  padding-inline: 0.65rem;
+}
+@media (max-width: 35rem) {
+  .sd-app > main.sd-scene > .sd-window.sd-view-window {
+    inset-block-end: max(calc(var(--sd-rail-bottom) + 0.2rem), env(safe-area-inset-bottom));
+    inset-inline: auto max(0.5rem, env(safe-area-inset-right));
+    width: min(16rem, calc(100% - 1rem));
+  }
+}
+
+/* Export: one word in the top bar, its ways in one short window. */
+.sd-app .sd-bar-export {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  block-size: 2.2rem;
+  margin-inline-end: .5rem;
+  padding-inline: .7rem .8rem;
+  border-radius: .4rem;
+  color: var(--sd-text);
+  font-size: var(--sd-text-sm);
+  font-weight: 540;
+  box-shadow: inset 0 0 0 1px var(--sd-line);
+  transition: background-color var(--sd-quick) var(--sd-ease);
+}
+.sd-app .sd-bar-export svg { font-size: 1.1rem; }
+.sd-app .sd-bar-export:hover { background: var(--sd-frame-hover); }
+.sd-app .sd-bar-export[data-active] { box-shadow: inset 0 0 0 1px var(--sd-accent-edge); }
+/* The Export window and the two it leads to (presentation, video) stand in the same strip on the right as the
+   stages' windows, under the word Export, and the photographs move over: none of them lies on a photograph.
+   On a narrow screen they are ordinary windows. */
+@media (max-width: 780px) { .sd-app .sd-window.sd-export-window { width: min(19rem, calc(100% - 1.5rem)); } }
+.sd-export-list { display: grid; gap: .2rem; margin-block-start: .5rem; }
+.sd-export-list button {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr auto;
+  align-items: center;
+  gap: .7rem;
+  min-block-size: 2.9rem;
+  padding-inline: .7rem;
+  border-radius: .4rem;
+  color: var(--sd-text);
+  font-size: var(--sd-text-md);
+  font-weight: 520;
+  text-align: start;
+}
+.sd-export-list button svg { font-size: 1.3rem; color: var(--sd-muted); }
+.sd-export-list button small { color: var(--sd-muted); font-size: var(--sd-text-xs); }
+.sd-export-list button:hover:not(:disabled) { background: var(--sd-frame-hover); }
+.sd-export-list button:disabled { opacity: .55; }
+
+/* A window that changes the teeth stands beside them, over the scene at its right; the picture is placed so that the
+   designed row stays clear of it and never moves for it (Scene.tsx measures --sd-stage-window-room: the window's width,
+   --sd-stage-window-width in tokens.css, with its .65rem offsets). The Export windows stand there too. */
+@media (min-width: 781px) {
+  /* Every window of a stage has one place and one width, so the picture does
+     not move when the stage goes from one of its parts to another. */
+  .sd-app .sd-window:is(.sd-aesthetic-window, .sd-library-window, .sd-tooth-window, .sd-photo-analysis-window, .sd-scope-stage-window, .sd-export-window, .sd-share-window) {
+    top: .65rem;
+    right: .65rem;
+    left: auto;
+    translate: none;
+    width: min(var(--sd-stage-window-width, 18rem), calc(100% - 5.5rem));
+    max-height: none;
+    max-block-size: calc(100% - 1.3rem);
+  }
+  /* A window lies over the scene beside the teeth; the scene keeps its size, so the picture never moves for it. */
+  .sd-app > .sd-scene:has(> .sd-window:is(.sd-aesthetic-window, .sd-library-window, .sd-tooth-window, .sd-photo-analysis-window, .sd-scope-stage-window, .sd-export-window, .sd-share-window)) > .sd-done-cancel { left: calc((100% - var(--sd-stage-window-room, 19.3rem)) / 2); }
+}
+
+/* The chart of teeth as the Select part of the Teeth stage: drawn to the width of the stage's window. */
+.sd-app .sd-scope-stage-window .sd-treatment-scope__chart { min-inline-size: 0; }
+.sd-app .sd-scope-stage-window .sd-treatment-scope__sides { display: none; }
+
+/* The Teeth stage at the head of each of its windows: its parts in one row,
+   the teeth of the design in the next. */
+.sd-stage-strip {
+  position: sticky;
+  top: -1rem;
+  z-index: 2;
+  display: grid;
+  gap: .45rem;
+  margin: -.2rem 0 .8rem;
+  padding-block: .2rem .55rem;
+  border-block-end: 1px solid var(--sd-line);
+  background: var(--sd-surface);
+}
+.sd-app .sd-window .sd-stage-strip { background: inherit; }
+.sd-stage-parts { display: flex; gap: .1rem; padding: .14rem; border-radius: .5rem; background: var(--sd-frame-well); }
+.sd-stage-parts button {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: 1.95rem;
+  border-radius: .36rem;
+  color: var(--sd-muted);
+  font-size: var(--sd-text-xs);
+  font-weight: 540;
+  white-space: nowrap;
+}
+.sd-stage-parts button:hover:not(:disabled) { color: var(--sd-text); background: var(--sd-frame-hover); }
+.sd-stage-parts button[aria-pressed="true"] {
+  color: var(--sd-text);
+  box-shadow: inset 0 0 0 1px var(--sd-accent-edge);
+  background: linear-gradient(110deg, #261622, #19141c 64%, #241a25);
+}
+.sd-stage-parts button:disabled { opacity: .4; }
+.sd-app .sd-stage-strip .sd-teeth {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .1rem;
+  margin: 0;
+}
+.sd-app .sd-stage-strip .sd-teeth-item { flex-direction: row; }
+.sd-app .sd-stage-strip .sd-teeth { flex-wrap: nowrap; }
+.sd-app .sd-stage-strip .sd-teeth:has(> :nth-child(13)) { flex-wrap: wrap; }
+.sd-app .sd-stage-strip .sd-teeth-item { flex: 0 1 1.85rem; min-inline-size: 0; }
+.sd-app .sd-stage-strip .sd-tooth { inline-size: 100%; min-inline-size: 1.35rem; block-size: 1.6rem; min-block-size: 0; border-radius: .3rem; }
+.sd-app .sd-stage-strip .sd-teeth-mid { inline-size: 1px; block-size: 1rem; margin: 0 .3rem; opacity: 1; background: var(--sd-line); }
+
+/* The few numbers a smile is judged by. */
+.sd-measures { display: grid; margin: 0; }
+.sd-measures > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .5rem; border-block-end: 1px solid var(--sd-line); }
+.sd-measures dt { color: var(--sd-text); font-size: var(--sd-text-sm); }
+.sd-measures dd { margin: 0; font-size: var(--sd-text-sm); font-variant-numeric: tabular-nums; color: var(--sd-text); }
+/* What is needed rarely stays one press away: the source points, the credits. */
+.sd-credits { margin-block-start: .9rem; font-size: var(--sd-text-sm); color: var(--sd-muted); }
+.sd-credits > summary { cursor: pointer; padding-block: .3rem; list-style: none; }
+.sd-credits > summary::-webkit-details-marker { display: none; }
+.sd-credits > summary::after { content: " +"; }
+.sd-credits[open] > summary::after { content: " −"; }
+
+.sd-scope-result[hidden] { display: none; }
+.sd-params[data-group="landmarks"] .sd-aesthetic-targets { border: 0; margin: 0; padding: 0; }
+
+/* Placing the row by three presses: the diagram, the place to mark, and the two actions. */
+.sd-place-row .sd-row-guide { block-size: 2.2rem; inline-size: auto; flex: none; overflow: visible; color: var(--sd-text); }
+.sd-place-row > span { font-size: var(--sd-text-sm); color: var(--sd-text); }
+.sd-place-row-buttons { display: flex; align-items: center; gap: .25rem; margin-inline-start: auto; }
+
+.sd-tooth-scope-quick {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: .65rem;
+  inset-inline-end: .65rem;
+  padding: .15rem;
+  border: 1px solid var(--sd-line);
+  border-radius: .5rem;
+  background: var(--sd-surface);
+}
+/* With the tooth's window open, Single | Pair stands beside it, over the picture. */
+.sd-tooth-scope-quick[data-beside] { inset-inline-end: calc(var(--sd-stage-window-room, 19.3rem) + .65rem); }
+.sd-tooth-scope-quick .sd-field { display: block; }
+.sd-tooth-scope-quick .sd-field-label { display: none; }
+.sd-tooth-scope-quick .sd-segment { min-block-size: 1.9rem; font-size: var(--sd-text-xs); }
+
+/* How a tooth is shaped by hand: two words, small, under the parts of the stage. */
+.sd-tooth-way { display: inline-flex; gap: .1rem; padding: .12rem; border-radius: .45rem; background: var(--sd-frame-well); align-self: flex-start; }
+.sd-tooth-way button {
+  font: inherit; font-size: .75rem; color: var(--sd-text-muted, var(--sd-text)); background: transparent;
+  border: 0; border-radius: .35rem; padding: .18rem .55rem; cursor: pointer;
+}
+.sd-tooth-way button:hover { color: var(--sd-text); background: var(--sd-frame-hover); }
+.sd-tooth-way button[aria-pressed="true"] { color: var(--sd-text); background: var(--sd-accent); }
+.sd-tooth-way button:focus-visible { outline: 2px solid var(--sd-accent-edge); outline-offset: 1px; }

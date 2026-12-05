@@ -1,0 +1,230 @@
+{
+ "id": "natural-3",
+ "title": "Natural 3",
+ "frame": "millimetres; x to the patient's left, y posterior, z up; origin between the incisal edges of the upper central incisors; both arches as scanned",
+ "sides": "files are the teeth of the patient's left side (FDI 21-27, 31-37); a right tooth (FDI minus 10 above, plus 10 below) is the mirror about the plane x = midline_x of its jaw, with face winding reversed",
+ "midline_x": {
+  "upper": 0,
+  "lower": 0
+ },
+ "cut": "incisors end at the cemento-enamel junction of the anatomical tooth laid on the scanned crown; canines, premolars and molars at the anatomical tooth's own cemento-enamel junction; every cut is closed",
+ "credit": "Crowns from: 3D multimodal dental dataset based on CBCT and oral scan, Xiang Li, figshare, https://doi.org/10.6084/m9.figshare.26965903.v3, CC BY 4.0. Completed with: Tooth models by the University of Dundee, School of Dentistry (https://sketchfab.com/DundeeDental), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: the incisors are single crowns taken from one intraoral scan and mirrored about the midline; the gum-line margin trimmed; the part of every crown under the gum and between the teeth completed with the Dundee tooth of the same kind, warped onto the scanned crown; cut at the cemento-enamel junction, closed, smoothed and reduced in polygon count. The canines, premolars and molars (FDI 13-17, 23-27, 33-37, 43-47) are the Dundee teeth themselves: scaled to millimetres, cut at the cemento-enamel junction painted in the published textures, closed, reduced in polygon count, stood upright on this set's arch and scaled by one factor per jaw to this set's incisors (scripts/build-side-teeth.mjs).",
+ "teeth": {
+  "21": {
+   "file": "21.stl",
+   "name": "upper central",
+   "crown_height_mm": 9.53,
+   "crown_width_mm": 8.28,
+   "centre_mm": [
+    4.118,
+    3.043,
+    4.764
+   ],
+   "long_axis_to_occlusal": [
+    0.2376,
+    -0.5133,
+    -0.8247
+   ],
+   "faces": 6000,
+   "scan_fit_p95_mm": 0.034
+  },
+  "22": {
+   "file": "22.stl",
+   "name": "upper lateral",
+   "crown_height_mm": 8.44,
+   "crown_width_mm": 6.91,
+   "centre_mm": [
+    11.113,
+    4.605,
+    4.636
+   ],
+   "long_axis_to_occlusal": [
+    0.2256,
+    -0.4234,
+    -0.8774
+   ],
+   "faces": 6000,
+   "scan_fit_p95_mm": 0.029
+  },
+  "23": {
+   "file": "23.stl",
+   "name": "upper canine",
+   "crown_height_mm": 9.3,
+   "crown_width_mm": 6.95,
+   "centre_mm": [
+    16.219,
+    9.146,
+    5.437
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    -1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  },
+  "24": {
+   "file": "24.stl",
+   "name": "upper first premolar",
+   "crown_height_mm": 7.73,
+   "crown_width_mm": 7.3,
+   "centre_mm": [
+    19.813,
+    15.927,
+    4.116
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    -1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  },
+  "25": {
+   "file": "25.stl",
+   "name": "upper second premolar",
+   "crown_height_mm": 7.17,
+   "crown_width_mm": 6.16,
+   "centre_mm": [
+    22.45,
+    22.127,
+    4.635
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    -1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  },
+  "26": {
+   "file": "26.stl",
+   "name": "upper first molar",
+   "crown_height_mm": 7.57,
+   "crown_width_mm": 9.56,
+   "centre_mm": [
+    24.551,
+    30.872,
+    5.378
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    -1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  },
+  "31": {
+   "file": "31.stl",
+   "name": "lower central",
+   "crown_height_mm": 8.61,
+   "crown_width_mm": 5.21,
+   "centre_mm": [
+    2.66,
+    5.366,
+    -2.058
+   ],
+   "long_axis_to_occlusal": [
+    0.2148,
+    -0.2237,
+    0.9507
+   ],
+   "faces": 6000,
+   "scan_fit_p95_mm": 0.027
+  },
+  "32": {
+   "file": "32.stl",
+   "name": "lower lateral",
+   "crown_height_mm": 9.86,
+   "crown_width_mm": 5.84,
+   "centre_mm": [
+    7.882,
+    6.433,
+    -2.7
+   ],
+   "long_axis_to_occlusal": [
+    -0.0152,
+    -0.2103,
+    0.9775
+   ],
+   "faces": 6000,
+   "scan_fit_p95_mm": 0.029
+  },
+  "33": {
+   "file": "33.stl",
+   "name": "lower canine",
+   "crown_height_mm": 8.63,
+   "crown_width_mm": 6.21,
+   "centre_mm": [
+    12.736,
+    9.964,
+    -2.565
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  },
+  "34": {
+   "file": "34.stl",
+   "name": "lower first premolar",
+   "crown_height_mm": 7.63,
+   "crown_width_mm": 6.54,
+   "centre_mm": [
+    17.299,
+    15.112,
+    -1.817
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  },
+  "35": {
+   "file": "35.stl",
+   "name": "lower second premolar",
+   "crown_height_mm": 6.6,
+   "crown_width_mm": 6.55,
+   "centre_mm": [
+    19.846,
+    22.05,
+    -1.59
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  },
+  "36": {
+   "file": "36.stl",
+   "name": "lower first molar",
+   "crown_height_mm": 7.95,
+   "crown_width_mm": 10.15,
+   "centre_mm": [
+    23.275,
+    31.522,
+    -1.167
+   ],
+   "long_axis_to_occlusal": [
+    0,
+    0,
+    1
+   ],
+   "faces": 5000,
+   "source": "dundee"
+  }
+ }
+}

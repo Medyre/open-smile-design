@@ -1,0 +1,208 @@
+.sd-scan-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  contain: strict;
+  overflow: hidden;
+  background: var(--sd-scene);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sd-scan-scene[hidden] {
+  display: none;
+}
+
+.sd-scan-scene[data-renderer="ready"] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.sd-scan-scene.sd-scan-scene-pick[data-renderer="ready"] {
+  cursor: crosshair;
+}
+
+.sd-scan-scene[data-renderer="ready"][data-dragging] {
+  cursor: grabbing;
+}
+
+.sd-scan-scene:focus-visible {
+  outline: 2px solid var(--sd-focus-ring);
+  outline-offset: -2px;
+}
+
+.sd-scan-canvas,
+.sd-scan-markers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sd-scan-markers {
+  pointer-events: none;
+}
+
+.sd-scan-scene:not([data-renderer="ready"]) .sd-scan-markers,
+.sd-scan-markers g:not([transform]) {
+  visibility: hidden;
+}
+
+.sd-scan-markers circle {
+  fill: var(--sd-handle-hot);
+  stroke: var(--sd-photo-black);
+  stroke-width: 2px;
+}
+
+.sd-scan-markers text {
+  fill: var(--sd-face-line);
+  stroke: var(--sd-photo-black);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 600 var(--sd-text-sm) var(--sd-font);
+}
+
+.sd-scan-crosshair {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.sd-scan-scene:focus-visible .sd-scan-crosshair {
+  visibility: visible;
+}
+
+.sd-scan-crosshair::before,
+.sd-scan-crosshair::after {
+  position: absolute;
+  display: block;
+  content: "";
+  background: var(--sd-handle);
+  box-shadow: 0 0 0 1px var(--sd-photo-black);
+}
+
+.sd-scan-crosshair::before {
+  inset: 7px 0;
+}
+
+.sd-scan-crosshair::after {
+  inset: 0 7px;
+}
+
+.sd-scan-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+  color: var(--sd-text);
+  font-size: var(--sd-text-md);
+  text-align: center;
+  pointer-events: none;
+}
+
+.sd-section-card {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 6;
+  width: min(14.5rem, calc(100% - 1.5rem));
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--sd-radius-md);
+  background: color-mix(in oklch, var(--sd-surface), transparent 12%);
+  box-shadow: var(--sd-shadow-window);
+  color: var(--sd-text);
+  cursor: default;
+}
+
+.sd-section-head,
+.sd-section-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sd-muted);
+}
+
+.sd-section-head span:first-child {
+  color: var(--sd-text);
+  font-weight: 560;
+}
+
+.sd-section-svg {
+  display: block;
+  width: 100%;
+  height: 7.75rem;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-scene);
+}
+
+.sd-section-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sd-section-scan { stroke: #f2ebe7; }
+.sd-section-opposing { stroke: #b8c0e6; }
+.sd-section-crowns { stroke: #8fd2ff; }
+.sd-section-waxup { stroke: #8be0b0; }
+
+.sd-section-scale {
+  stroke: var(--sd-muted);
+  stroke-linecap: round;
+}
+
+.sd-section-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.sd-section-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sd-section-key[data-empty] {
+  opacity: 0.45;
+}
+
+.sd-section-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+}
+
+.sd-section-dot-scan { background: #f2ebe7; }
+.sd-section-dot-opposing { background: #b8c0e6; }
+.sd-section-dot-crowns { background: #8fd2ff; }
+.sd-section-dot-waxup { background: #8be0b0; }
+
+.sd-section-scale-label {
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .sd-scan-scene:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .sd-scan-crosshair::before,
+  .sd-scan-crosshair::after {
+    background: Highlight;
+  }
+}

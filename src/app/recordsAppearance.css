@@ -1,0 +1,253 @@
+/* Project files: the same room as the home screen. The photos are what the
+   screen is for, so they are large; everything else stays out of their way. */
+.sd-case-records {
+  font-family: Geist, var(--sd-font);
+  background: linear-gradient(106deg, #2f1025 0%, #200d20 44%, #100917 100%);
+}
+.sd-studio .sd-case-records-content {
+  max-width: 74rem;
+  padding-block: clamp(1rem, 2.6vw, 2.2rem);
+}
+.sd-case-records .sd-case-back {
+  gap: .45rem;
+  padding-inline: .1rem .55rem;
+}
+.sd-case-records .sd-case-heading {
+  align-items: center;
+  margin-block: .6rem 1.5rem;
+  gap: .55rem .75rem;
+}
+.sd-case-records .sd-case-title { flex: 1 1 16rem; }
+.sd-case-records .sd-case-title h1 {
+  line-height: 1.1;
+  font-weight: 480;
+  letter-spacing: -.045em;
+}
+.sd-case-records :is(.sd-case-primary, .sd-case-secondary) {
+  min-height: 2.65rem;
+  border-radius: .4rem;
+}
+.sd-case-records .sd-case-primary {
+  padding-inline: 1.1rem;
+  color: #301b2b;
+  background: #e5c8d7;
+  border-color: transparent;
+  box-shadow: none;
+}
+.sd-case-records .sd-case-primary:not(:disabled):hover { background: #f0dce7; }
+.sd-case-records .sd-case-save { color: var(--sd-text); }
+
+/* Photos take the width; the optional scans are a narrow column beside them. */
+.sd-case-records .sd-case-groups {
+  grid-template-columns: minmax(0, 2.25fr) minmax(15rem, 1fr);
+  gap: clamp(1.25rem, 3vw, 3rem);
+}
+.sd-case-records .sd-case-groups[data-photos-only] { grid-template-columns: minmax(0, 1fr); }
+.sd-studio .sd-case-records .sd-case-record-group { border: 0; }
+.sd-case-records .sd-case-record-group > header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  min-block-size: 2.35rem;
+  margin-block-end: .7rem;
+}
+.sd-case-records .sd-case-record-group h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 520;
+  letter-spacing: -.035em;
+}
+.sd-case-records .sd-case-record-group > header p {
+  min-height: 0;
+  margin: 0;
+  font-size: var(--sd-text-sm);
+}
+.sd-case-records .sd-capture-toggle {
+  min-height: 2rem;
+  padding: .3rem .5rem;
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+}
+/* Align and Capture guide are both there to be pressed: the same light, not the grey of a switched-off control. */
+.sd-case-records .sd-capture-toggle { color: var(--sd-text); }
+.sd-photos-actions { display: inline-flex; gap: .2rem; margin-inline-start: auto; }
+
+.sd-case-records .sd-case-slot { border: 0; padding: 0; }
+.sd-photo-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: clamp(.75rem, 1.6vw, 1.4rem);
+}
+.sd-photo-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  /* The whole screen stands in the window: the frames take the height that is left. */
+  max-block-size: max(9rem, calc(100svh - 24.5rem));
+  inline-size: 100%;
+  overflow: hidden;
+  background: #ffffff09;
+  transition: background-color var(--sd-quick) var(--sd-ease);
+}
+label.sd-photo-frame { cursor: pointer; }
+label.sd-photo-frame:hover { background: #ffffff12; }
+.sd-photo-frame:focus-within { outline: 2px solid var(--sd-focus-ring); outline-offset: 2px; }
+.sd-photo-frame input, .sd-scan-add input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.sd-photo-frame img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  /* The whole photo, whatever its shape: the smile must not be cut off. */
+  object-fit: contain;
+}
+.sd-photo-slot[data-filled] .sd-photo-frame { background: #0c0710; }
+.sd-photo-guide { inline-size: 2.4rem; block-size: 2.4rem; color: #e1c4d580; }
+/* Four short corners, as in a viewfinder. */
+.sd-photo-frame > i {
+  position: absolute;
+  inline-size: .95rem;
+  block-size: .95rem;
+  border: 0 solid #f1dfe9b0;
+  pointer-events: none;
+}
+.sd-photo-frame > i:nth-of-type(1) { inset: 0 auto auto 0; border-width: 1px 0 0 1px; }
+.sd-photo-frame > i:nth-of-type(2) { inset: 0 0 auto auto; border-width: 1px 1px 0 0; }
+.sd-photo-frame > i:nth-of-type(3) { inset: auto auto 0 0; border-width: 0 0 1px 1px; }
+.sd-photo-frame > i:nth-of-type(4) { inset: auto 0 0 auto; border-width: 0 1px 1px 0; }
+.sd-photo-slot[data-filled] .sd-photo-frame > i { border-color: #ffffffd0; }
+.sd-photo-caption {
+  display: flex;
+  align-items: baseline;
+  gap: .7rem;
+  margin-block: .7rem .25rem;
+  font-size: var(--sd-text-md);
+}
+.sd-photo-caption strong { font-weight: 540; }
+.sd-photo-caption span { color: var(--sd-muted); font-size: var(--sd-text-sm); }
+
+.sd-case-records .sd-case-files { gap: .15rem; padding: 0; }
+.sd-case-records .sd-case-file {
+  min-height: 2rem;
+  padding: 0;
+  gap: .55rem;
+  background: transparent;
+  color: var(--sd-muted);
+}
+.sd-case-records .sd-case-file img { width: 2.6rem; height: 2rem; }
+
+/* Scans: one narrow row each; the whole row takes the file. */
+.sd-scan-slots { display: grid; }
+.sd-case-records .sd-scan-slot { border-block-start: 1px solid var(--sd-line); padding-block: .3rem; }
+.sd-case-records .sd-scan-slot:last-child { border-block-end: 1px solid var(--sd-line); }
+.sd-scan-add {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-block-size: 3rem;
+  padding-inline: .35rem .55rem;
+  border-radius: .35rem;
+  font-size: var(--sd-text-md);
+  font-weight: 520;
+  cursor: pointer;
+  transition: background-color var(--sd-quick) var(--sd-ease);
+}
+.sd-scan-add:hover { background: #ffffff10; }
+.sd-scan-add:focus-within { outline: 2px solid var(--sd-focus-ring); }
+.sd-scan-add > svg { inline-size: 1.05rem; block-size: 1.05rem; margin-inline-start: auto; color: var(--sd-muted); }
+.sd-case-records .sd-case-role-icon { flex-shrink: 0; width: 1.6rem; background: transparent; }
+.sd-case-records .sd-case-role-icon svg { width: 1.3rem; height: 1.3rem; }
+.sd-case-records .sd-scan-slot .sd-case-files { padding-inline-start: 2.7rem; }
+
+.sd-case-records :is(.sd-photo-slot, .sd-scan-slot)[data-drop="true"] :is(.sd-photo-frame, .sd-scan-add) {
+  background: var(--sd-accent-quiet);
+  outline: 2px dashed var(--sd-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The longer instructions, when asked for: a window in the centre over the files, which keep their place. */
+.sd-case-records .sd-capture-guide {
+  inline-size: min(52rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-surface);
+  color: var(--sd-text);
+  box-shadow: var(--sd-shadow-window);
+  font-size: var(--sd-text-sm);
+}
+.sd-case-records .sd-capture-guide::backdrop { background: #0c071099; }
+/* A modal window is centred whatever the base sheet resets. */
+.sd-case-records :is(.sd-capture-guide, .sd-which-photo) { margin: auto; }
+/* Which photo is it: the two slots side by side, the photograph in each; the pressed one takes it. */
+.sd-case-records .sd-which-photo {
+  inline-size: min(44rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--sd-line);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-surface);
+  color: var(--sd-text);
+  box-shadow: var(--sd-shadow-window);
+}
+.sd-case-records .sd-which-photo::backdrop { background: #0c071099; }
+.sd-which-photo-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; padding: 1.4rem; }
+.sd-which-slot { display: grid; gap: .2rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.sd-which-slot .sd-photo-frame { background: #0c0710; }
+.sd-which-slot:hover .sd-photo-frame > i, .sd-which-slot:focus-visible .sd-photo-frame > i { border-color: var(--sd-trace-teal); inline-size: 1.6rem; block-size: 1.6rem; }
+.sd-which-slot:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 3px; }
+/* Photographs dragged over the files: the room takes them. */
+.sd-case-records[data-drop] { box-shadow: inset 0 0 0 2px var(--sd-focus-ring); }
+.sd-capture-guide-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.75rem, 1.6vw, 1.4rem);
+  padding: 1.4rem 3rem 1.4rem 1.4rem;
+}
+.sd-capture-close { position: absolute; inset: .6rem .6rem auto auto; }
+.sd-case-records .sd-capture-guide strong { font-weight: 540; }
+.sd-case-records .sd-case-record-group .sd-capture-guide p {
+  min-height: 0;
+  margin: .4rem 0 0;
+  max-inline-size: 46ch;
+  color: var(--sd-text);
+  font-size: var(--sd-text-sm);
+  line-height: 1.5;
+}
+.sd-case-records .sd-capture-guide cite { margin-block-start: .35rem; }
+
+.sd-case-records .sd-case-record-group .sd-case-design-photo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-block: .7rem;
+}
+.sd-case-records .sd-case-design-photo select { width: 100%; max-width: none; }
+.sd-case-records .sd-case-footer { align-items: end; }
+@media (max-width: 52rem) {
+  .sd-case-records .sd-case-groups { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 35rem) {
+  .sd-case-records .sd-case-title { flex-basis: 100%; }
+  .sd-case-records .sd-case-save { margin-inline-start: 0; }
+  .sd-case-records .sd-case-heading { justify-content: flex-start; margin-block: .6rem 1.2rem; }
+  .sd-capture-guide-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The retracted photo's slot when a face photo is there without it: the next step, lit in the accent. */
+.sd-case-records .sd-photo-slot[data-next] .sd-photo-frame {
+  outline: 2px solid var(--sd-focus-ring);
+  outline-offset: 2px;
+}
+.sd-case-records .sd-photo-slot[data-next] .sd-photo-caption strong { color: var(--sd-accent-strong, var(--sd-focus-ring)); }
