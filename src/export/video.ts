@@ -57,7 +57,14 @@ async function trackSamples(video: HTMLVideoElement, w: number, h: number, signa
   }
 }
 
-function encodeVideo(
+/**
+ * The clip recorded frame by frame: every frame of the output is first sought in the clip and painted, at whatever
+ * pace the computer paints, and kept as a picture; the pictures are then laid on the recorded canvas at the clip's
+ * own rate. Painted while the clip played in real time instead, a computer slower than the clip left the file a few
+ * frames far apart (at worst one). (A recorder paused while each frame is painted would need no pictures kept, but
+ * Firefox then records older frames again.)
+ */
+async function encodeVideo(
   video: HTMLVideoElement,
   canvas: HTMLCanvasElement,
   paint: (time: number) => void,
@@ -65,6 +72,19 @@ function encodeVideo(
 ): Promise<Blob> {
   const mime = ["video/mp4", "video/webm;codecs=vp8", "video/webm"].find((kind) => MediaRecorder.isTypeSupported(kind));
   if (!mime) throw new Error("This browser cannot record a comparison video.");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("The browser could not open a video canvas.");
+  const count = Math.max(1, Math.round(video.duration * OUTPUT_FPS));
+  const pictures: Blob[] = [];
+  for (let i = 0; i < count; i++) {
+    signal.throwIfAborted();
+    const time = Math.min(i / OUTPUT_FPS, video.duration);
+    await seek(video, time, signal);
+    paint(time);
+    pictures.push(await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("The comparison video could not be encoded."))), "image/jpeg", 0.95)));
+  }
+
   const stream = canvas.captureStream(OUTPUT_FPS);
   let recorder: MediaRecorder;
   try {
@@ -73,74 +93,39 @@ function encodeVideo(
     stream.getTracks().forEach((track) => track.stop());
     throw error;
   }
-
-  return new Promise((resolve, reject) => {
-    let raf = 0;
-    let last = -1;
-    let done = false;
-    const parts: Blob[] = [];
-    const clean = () => {
-      if (done) return;
-      done = true;
-      cancelAnimationFrame(raf);
-      video.pause();
-      video.removeEventListener("ended", finish);
-      video.removeEventListener("error", fail);
-      signal.removeEventListener("abort", abort);
-      clearTimeout(deadline);
-      stream.getTracks().forEach((track) => track.stop());
-    };
-    const error = (reason: unknown) => {
-      if (done) return;
-      clean();
-      if (recorder.state !== "inactive") recorder.stop();
-      reject(reason);
-    };
-    const fail = () => error(new Error("The comparison video could not be encoded."));
-    const abort = () => error(signal.reason);
-    const finish = () => {
-      if (recorder.state !== "inactive") recorder.stop();
-    };
-    const frame = () => {
-      if (done || video.ended) return;
-      try {
-        if (video.readyState >= 2 && video.currentTime - last >= 1 / (OUTPUT_FPS + 2)) {
-          paint(video.currentTime);
-          last = video.currentTime;
-        }
-      } catch {
-        fail();
-        return;
-      }
-      raf = requestAnimationFrame(frame);
-    };
-    const deadline = window.setTimeout(fail, 1000 * (video.duration + 10));
-    video.addEventListener("ended", finish, { once: true });
-    video.addEventListener("error", fail, { once: true });
-    signal.addEventListener("abort", abort, { once: true });
-    recorder.ondataavailable = (event) => { if (event.data.size) parts.push(event.data); };
-    recorder.onerror = fail;
-    recorder.onstop = () => {
-      if (done) return;
-      if (parts.length === 0) {
-        fail();
-        return;
-      }
-      clean();
-      resolve(new Blob(parts, { type: recorder.mimeType || mime }));
-    };
-    if (signal.aborted) {
-      abort();
-      return;
+  const parts: Blob[] = [];
+  let failed = false;
+  recorder.ondataavailable = (event) => { if (event.data.size) parts.push(event.data); };
+  recorder.onerror = () => { failed = true; };
+  const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+  const until = (at: number) => new Promise<void>((resolve) => window.setTimeout(resolve, Math.max(0, at - performance.now())));
+  try {
+    let next = createImageBitmap(pictures[0]!);
+    const first = await next;
+    ctx.drawImage(first, 0, 0);
+    first.close();
+    const started = new Promise<void>((resolve) => { recorder.onstart = () => resolve(); });
+    recorder.start(1000);
+    await started;
+    const t0 = performance.now();
+    for (let i = 1; i <= count; i++) {
+      signal.throwIfAborted();
+      if (failed) throw new Error("The comparison video could not be encoded.");
+      if (i < count) next = createImageBitmap(pictures[i]!);
+      const picture = i < count ? await next : null;
+      await until(t0 + (i * 1000) / OUTPUT_FPS);
+      if (!picture) break;
+      ctx.drawImage(picture, 0, 0);
+      picture.close();
     }
-    try {
-      paint(0);
-      recorder.start(1000);
-      void video.play().then(frame, fail);
-    } catch {
-      fail();
-    }
-  });
+    recorder.stop();
+    await stopped;
+    if (failed || parts.length === 0) throw new Error("The comparison video could not be encoded.");
+    return new Blob(parts, { type: recorder.mimeType || mime });
+  } finally {
+    if (recorder.state !== "inactive") recorder.stop();
+    stream.getTracks().forEach((track) => track.stop());
+  }
 }
 
 function compositor(
