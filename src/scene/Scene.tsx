@@ -50,6 +50,13 @@ function sameTooth(a: ToothDesign | undefined, b: ToothDesign): boolean {
   return JSON.stringify(restA) === JSON.stringify(restB);
 }
 
+/** Two plans that differ in their teeth at most (everything else the painter reads is the same). */
+function sameButTeeth(a: ViewPlan, b: ViewPlan): boolean {
+  if (a === b) return true;
+  const { teeth: _a, ...restA } = a, { teeth: _b, ...restB } = b;
+  return JSON.stringify(restA) === JSON.stringify(restB);
+}
+
 /**
  * The crowns a drag changed, carried from the picture painted last into their new places: the photograph is
  * put back where each stood, and its rendered pixels are laid into its new box (an affine map of box onto box),
@@ -551,6 +558,16 @@ export function Scene(props: SceneProps) {
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => { settling = true; schedule.current(); }, ms);
     };
+    // A drag carries its crowns from the picture painted last if that picture differs from the plan in its teeth at
+    // most (the carry tells the teeth apart by content). A plan written on release or by an undo is a new object,
+    // and a drag begun before the picture at rest was painted again (within a quarter of a second) painted the whole
+    // picture at each move of the pointer instead.
+    let compared: { painted: ViewPlan; plan: ViewPlan; same: boolean } | null = null;
+    const carriesFor = (c: PaintCache, plan: ViewPlan) => {
+      if (c.plan === plan) return true;
+      if (compared?.painted !== c.plan || compared.plan !== plan) compared = { painted: c.plan, plan, same: sameButTeeth(c.plan, plan) };
+      return compared.same;
+    };
     const draw = () => {
       raf = 0;
       const canvas = canvasRef.current;
@@ -619,7 +636,7 @@ export function Scene(props: SceneProps) {
       // drag changes is taken from it and laid into its new box, over the photograph where it stood. The full
       // painter (`paintScene`) costs hundreds of milliseconds on a retracted photograph and runs again on release.
       const c = cache.current;
-      if (st.draft && c && c.cam === st.cam && c.view === st.view && c.image === st.image && c.plan === p.plan
+      if (st.draft && c && c.cam === st.cam && c.view === st.view && c.image === st.image && carriesFor(c, p.plan)
         && c.W === W && c.H === H && c.split === (st.split !== undefined ? st.split : p.display.split) && c.after === p.display.after && c.hidden === p.display.hidden) {
         if (carryCrowns(ctx, c, st.draft, dpr, st.cam, !!(p.exposedDentition || p.plan.exposed))) {
           painted.set({ cam: st.cam, view: st.view });

@@ -151,4 +151,13 @@ test("hovering beside the chosen tooth paints nothing, and a drag paints the who
   await expect.poll(paints).toBeGreaterThan(atRest);
   await page.waitForTimeout(500);
   expect(await paints()).toBeLessThanOrEqual(atRest + 2);
+
+  // A drag begun at once after a release and an undo (before the picture at rest is painted again) carries too.
+  await dragFrom(page, side, { x: 0, y: 12 });
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  const before = await paints();
+  await dragFrom(page, await zonePoint(page, 11, "tilt"), { x: -6, y: 14 }, { release: false });
+  await page.waitForTimeout(300);
+  expect(await paints()).toBe(before);
+  await page.mouse.up();
 });
