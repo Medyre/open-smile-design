@@ -28,8 +28,9 @@ async function chooseFront(page: import("@playwright/test").Page) {
 test("mirrors a local canine shape change, skips a protected group member and moves the selected pair from the photo", async ({ page, browserName }) => {
   // One long walk (a case, the chart, a canine's form mirrored, a group with a kept member, a pair dragged on the
   // photo) that takes about 27 s on its own and ran out of the default 30 s when other sessions loaded the
-  // machine. Its steps depend on one another, so it keeps one test with a longer limit rather than being split.
-  test.setTimeout(60_000);
+  // machine. Its steps depend on one another, so it keeps one test with a longer limit rather than being split:
+  // twice the configured one (60 s here, 240 s on GitHub's machines, where a slow one takes it past 60 s).
+  test.setTimeout(2 * test.info().timeout);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await createCaseDesign(page, path.resolve("fixtures/frontal-synthetic.jpg"));
