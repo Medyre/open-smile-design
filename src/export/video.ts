@@ -155,10 +155,17 @@ function compositor(
   waxup?: WaxupLayer,
 ) {
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("The browser could not open a video canvas.");
-  const image: PhotoImage = { w: video.videoWidth, h: video.videoHeight, levels: [video] };
+  // A playing video can show its next frame between two draws of one paint (Chromium does): each frame is taken
+  // once, and the before, the after and the design's light are all drawn from that one picture.
+  const still = document.createElement("canvas");
+  still.width = video.videoWidth;
+  still.height = video.videoHeight;
+  const stillCtx = still.getContext("2d");
+  if (!ctx || !stillCtx) throw new Error("The browser could not open a video canvas.");
+  const image: PhotoImage = { w: video.videoWidth, h: video.videoHeight, levels: [still] };
   const scale = Math.min(w / image.w, h / image.h);
   return (time: number) => {
+    stillCtx.drawImage(video, 0, 0);
     const guides = guidesAt(samples, time);
     const transform = waxup && guides ? motionTransform(plan, guides) : null;
     const fitted = guides
@@ -176,7 +183,7 @@ function compositor(
       waxup: waxup ? (transform ? { layer: waxup, outputFromUpright: transform } : null) : undefined,
     });
     ctx.restore();
-    ctx.drawImage(video, 0, 0, image.w * scale, image.h * scale);
+    ctx.drawImage(still, 0, 0, image.w * scale, image.h * scale);
   };
 }
 

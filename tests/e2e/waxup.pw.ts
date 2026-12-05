@@ -194,20 +194,23 @@ test("registers a finished wax-up, uses it in still and motion comparison, and r
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext("2d")!;
       ctx.drawImage(video, 0, 0);
+      // A pixel changed in any channel: the wax-up's crowns are whiter than the teeth, more in blue than in red.
       const changed = (x: number, y: number, w: number, h: number) => {
         const before = ctx.getImageData(x, y, w, h).data;
         const after = ctx.getImageData(x + video.videoWidth / 2, y, w, h).data;
         let n = 0;
         for (let i = 0; i < before.length; i += 4) {
-          if (Math.abs(before[i]! - after[i]!) > 20) n++;
+          if (Math.max(Math.abs(before[i]! - after[i]!), Math.abs(before[i + 1]! - after[i + 1]!), Math.abs(before[i + 2]! - after[i + 2]!)) > 20) n++;
         }
         return n;
       };
-      // The mouth, and the wax-up's centrals in it (no tooth of the design there).
-      return { mouth: changed(140, 290, 240, 95), centrals: changed(235, 300, 55, 45) };
+      // The mouth, the wax-up's centrals in it (no tooth of the design there), and the eyes, which the after leaves.
+      return { mouth: changed(140, 290, 240, 95), centrals: changed(235, 300, 55, 45), eyes: changed(160, 180, 200, 40) };
     });
     expect(previewPixels.mouth).toBeGreaterThan(250);
-    expect(previewPixels.centrals).toBeGreaterThan(150);
+    expect(previewPixels.centrals).toBeGreaterThan(250);
+    // Before and after are one frame of the clip: a face that moved between them would differ everywhere.
+    expect(previewPixels.eyes).toBeLessThan(20);
   }
   await page.keyboard.press("Escape");
 
