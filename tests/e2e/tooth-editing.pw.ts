@@ -135,15 +135,20 @@ test("the desktop Tooth panel reveals the chosen tooth without losing the hand-s
   await page.mouse.move(centre.x, centre.y);
   await page.mouse.wheel(0, -180);
   const box = (await photo.boundingBox())!;
-  const wantedX = box.x + box.width - 150;
+  // The tooth is taken to the right edge and up to where the window stands, whatever the zoom one wheel step makes
+  // (it differs between browsers): a tooth below the window is not under it and is rightly left where it is.
+  const wanted = { x: box.x + box.width - 150, y: box.y + 200 };
   const current = await centreOf(tooth);
-  await pan(page, { x: box.x + box.width * 0.25, y: box.y + 24 }, wantedX - current.x, 0);
+  await pan(page, { x: box.x + box.width * 0.25, y: box.y + box.height * 0.75 }, wanted.x - current.x, wanted.y - current.y);
   await expect.poll(async () => (await centreOf(tooth)).x).toBeGreaterThan(box.x + box.width - 260);
+  await expect.poll(async () => (await centreOf(tooth)).y).toBeLessThan(box.y + 260);
   const before = await shownCamera(photo);
   await (await inTeeth(page, "Tooth 23")).click();
   const inspector = page.getByRole("dialog", { name: "Tooth 23 settings" });
   await expect(inspector).toBeVisible();
-  const left = (await inspector.boundingBox())!.x;
+  const window = (await inspector.boundingBox())!;
+  const left = window.x;
+  expect((await tooth.boundingBox())!.y).toBeLessThan(window.y + window.height);
   await expect.poll(async () => {
     const visible = (await tooth.boundingBox())!;
     return visible.x + visible.width;
