@@ -43,8 +43,6 @@
   border-radius: var(--sd-radius-sm);
   background: var(--sd-surface-sunk);
 }
-.sd-row-widths > .sd-tip-anchor,
-.sd-drawn-choice > .sd-tip-anchor { display: grid; }
 .sd-row-width {
   display: grid;
   place-items: center;

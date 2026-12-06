@@ -3,6 +3,8 @@
  * these; styles in `controls.css`, all under `.sd-root`.
  */
 import {
+  cloneElement,
+  isValidElement,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -14,66 +16,92 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import "./controls.css";
+import { placeTip, type Side } from "./tipPlace";
 
-export type Side = "left" | "right" | "top" | "bottom";
+export type { Side };
 
 /* ------------------------------------------------------------------ Tooltip */
 
 const TIP_DELAY_MS = 380;
-const TIP_GAP_PX = 10;
 
-function tipStyle(anchor: DOMRect, side: Side): CSSProperties {
-  switch (side) {
-    case "left":
-      return { top: anchor.top + anchor.height / 2, left: anchor.left - TIP_GAP_PX, translate: "-100% -50%" };
-    case "right":
-      return { top: anchor.top + anchor.height / 2, left: anchor.right + TIP_GAP_PX, translate: "0 -50%" };
-    case "top":
-      return { top: anchor.top - TIP_GAP_PX, left: anchor.left + anchor.width / 2, translate: "-50% -100%" };
-    case "bottom":
-      return { top: anchor.bottom + TIP_GAP_PX, left: anchor.left + anchor.width / 2, translate: "-50% 0" };
-  }
+/**
+ * Where the last press was. A press often swaps what stands under the pointer (a window opens with its own strip):
+ * the control that comes there is not pointed at until the pointer moves.
+ */
+let lastPress: { x: number; y: number } | null = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (e) => { lastPress = { x: e.clientX, y: e.clientY }; }, true);
+  document.addEventListener("pointermove", (e) => {
+    if (lastPress && (lastPress.x !== e.clientX || lastPress.y !== e.clientY)) lastPress = null;
+  }, true);
 }
 
 /**
- * The name of a thing, shown beside it on hover (after a pause) and on
- * keyboard focus (at once). The anchor carries its own accessible name; the
- * tip is only visual.
+ * What a control is and does, shown beside it on hover (after a pause) and on keyboard focus (at once): its name
+ * where the control shows none (an icon), the keys that do the same, and one sentence on what a press does. The
+ * sentence is also the control's accessible description (`aria-description`, set on the child when it is one
+ * element); the tip itself is only visual. The anchor takes no box of its own: the control lays out as if unwrapped.
  */
 export function Tooltip(props: {
-  readonly label: string;
+  /** The control's name, where the control does not show it in words. */
+  readonly label?: string;
+  /** The keys that do the same (e.g. «Ctrl+Z»). */
+  readonly keys?: string;
+  /** What a press does, in one plain sentence. */
   readonly hint?: string;
   readonly side?: Side;
   readonly children: ReactNode;
 }) {
-  const { label, hint, side = "right", children } = props;
+  const { label, keys, hint, side = "right", children } = props;
   const anchor = useRef<HTMLSpanElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
   const timer = useRef<number | undefined>(undefined);
-  const [style, setStyle] = useState<CSSProperties | null>(null);
+  const [at, setAt] = useState<DOMRect | null>(null);
+  const [placed, setPlaced] = useState<CSSProperties | null>(null);
   // The tip stands in the app itself, not beside its anchor: a window lies in the scene, whose containment would make
   // it the frame of a fixed tip (placed off its anchor) and cut it at the scene's edge.
   const host = useRef<Element | null>(null);
 
   const show = useCallback(() => {
     const el = anchor.current;
-    if (!el) return;
-    host.current = el.closest(".sd-app") ?? el.closest(".sd-root") ?? document.body;
-    setStyle(tipStyle(el.getBoundingClientRect(), side));
-  }, [side]);
+    // The anchor has no box (display: contents): the control inside it is what the tip points at.
+    const target = el?.firstElementChild ?? el;
+    if (!el || !target) return;
+    // A modal dialog stands in the top layer, over anything else: a tip of its own controls stays inside it.
+    host.current = el.closest("dialog[open]") ?? el.closest(".sd-app") ?? el.closest(".sd-root") ?? document.body;
+    setPlaced(null);
+    setAt(target.getBoundingClientRect());
+  }, []);
   const hide = useCallback(() => {
     window.clearTimeout(timer.current);
-    setStyle(null);
+    timer.current = undefined;
+    setAt(null);
+    setPlaced(null);
   }, []);
   useEffect(() => hide, [hide]);
+  // Measured once drawn (hidden), then placed whole inside the view.
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!at || !el || placed) return;
+    const size = el.getBoundingClientRect();
+    const where = placeTip(at, size, side, { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight });
+    setPlaced({ left: where.left, top: where.top });
+  }, [at, placed, side]);
+
+  const child = hint && isValidElement<Record<string, unknown>>(children) && typeof children.type === "string"
+    && children.props["aria-description"] === undefined
+    ? cloneElement(children, { "aria-description": hint })
+    : children;
+  if (!label && !hint && !keys) return <>{children}</>;
 
   return (
     <span
       ref={anchor}
       className="sd-tip-anchor"
-      onPointerEnter={(e) => {
-        if (e.pointerType !== "mouse") return;
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(show, TIP_DELAY_MS);
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || at || timer.current !== undefined) return;
+        if (lastPress && lastPress.x === e.clientX && lastPress.y === e.clientY) return;
+        timer.current = window.setTimeout(() => { timer.current = undefined; show(); }, TIP_DELAY_MS);
       }}
       onPointerLeave={hide}
       onPointerDown={hide}
@@ -82,10 +110,16 @@ export function Tooltip(props: {
       }}
       onBlur={hide}
     >
-      {children}
-      {style && host.current && createPortal(
-        <span className="sd-tip" style={style} aria-hidden="true">
-          {label}
+      {child}
+      {at && host.current && createPortal(
+        <span ref={tip} className="sd-tip" style={placed ?? { left: 0, top: 0, visibility: "hidden" }} aria-hidden="true"
+          data-named={label ? "" : undefined}>
+          {(label || keys) && (
+            <span className="sd-tip-name">
+              {label}
+              {keys && <span className="sd-tip-keys">{keys}</span>}
+            </span>
+          )}
           {hint && <span className="sd-tip-hint">{hint}</span>}
         </span>,
         host.current,
@@ -97,7 +131,7 @@ export function Tooltip(props: {
 /* ------------------------------------------------------------- IconButton */
 
 /**
- * An icon without a caption; its name is the accessible name and the tooltip.
+ * An icon without a caption; its name is the accessible name and the tooltip, with what a press does under it.
  * `active` makes it a toggle (aria-pressed) drawn in accent when on.
  */
 export function IconButton(props: {
@@ -107,13 +141,16 @@ export function IconButton(props: {
   readonly onPress: () => void;
   readonly active?: boolean;
   readonly disabled?: boolean;
+  /** What a press does, in one sentence. */
   readonly hint?: string;
+  /** The keys that do the same. */
+  readonly keys?: string;
   readonly side?: Side;
   readonly size?: "md" | "sm";
 }) {
-  const { label, caption, icon, onPress, active, disabled, hint, side = "right", size = "md" } = props;
+  const { label, caption, icon, onPress, active, disabled, hint, keys, side = "right", size = "md" } = props;
   return (
-    <Tooltip label={label} hint={hint} side={side}>
+    <Tooltip label={label} keys={keys} hint={hint} side={side}>
       <button
         type="button"
         className="sd-icon-button"
@@ -121,6 +158,7 @@ export function IconButton(props: {
         data-active={active ? "" : undefined}
         aria-label={label}
         aria-pressed={active === undefined ? undefined : active}
+        aria-keyshortcuts={keys}
         disabled={disabled}
         onClick={onPress}
       >
@@ -183,7 +221,7 @@ export function BottomSwitch(props: {
   readonly on: boolean;
   readonly onToggle: () => void;
   readonly disabled?: boolean;
-  /** What a press will do, in plain words; shown above the switch on hover. */
+  /** What a press will do, in one plain sentence; shown above the switch on hover. */
   readonly hint?: string;
 }) {
   const { word, icon, on, onToggle, disabled, hint } = props;
@@ -201,7 +239,7 @@ export function BottomSwitch(props: {
       <span className="sd-switch-word">{word}</span>
     </button>
   );
-  return hint ? <Tooltip label={hint} side="top">{button}</Tooltip> : button;
+  return <Tooltip hint={hint} side="top">{button}</Tooltip>;
 }
 
 /* ----------------------------------------------------------------- Window */
@@ -292,9 +330,11 @@ export function Window(props: {
     >
       <div className="sd-mobile-panel-bar" data-window-head="">
         <strong>{props.title ?? label}</strong>
-        <button type="button" aria-label={`Close ${label}`} onClick={onClose}>
-          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14"/></svg>
-        </button>
+        <Tooltip label="Close" hint="Put this window away" side="bottom">
+          <button type="button" aria-label={`Close ${label}`} onClick={onClose}>
+            <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14"/></svg>
+          </button>
+        </Tooltip>
       </div>
       {children}
     </div>
@@ -307,12 +347,16 @@ export function Window(props: {
 export function DoneCancel(props: { readonly onDone: () => void; readonly onCancel: () => void }) {
   return (
     <div className="sd-done-cancel" role="group" aria-label="Finish the tool">
-      <button type="button" className="sd-button" data-tone="quiet" onClick={props.onCancel}>
-        Cancel
-      </button>
-      <button type="button" className="sd-button" data-tone="accent" onClick={props.onDone}>
-        Done
-      </button>
+      <Tooltip hint="Leave the tool and put back what it changed" side="top">
+        <button type="button" className="sd-button" data-tone="quiet" onClick={props.onCancel}>
+          Cancel
+        </button>
+      </Tooltip>
+      <Tooltip hint="Keep the changes made on the photo and leave the tool" side="top">
+        <button type="button" className="sd-button" data-tone="accent" onClick={props.onDone}>
+          Done
+        </button>
+      </Tooltip>
     </div>
   );
 }
@@ -338,12 +382,17 @@ export function Button(props: {
   readonly tone?: "accent" | "quiet";
   readonly size?: "md" | "lg";
   readonly disabled?: boolean;
+  /** What a press does, in one sentence. */
+  readonly hint?: string;
+  readonly side?: Side;
 }) {
-  const { children, onPress, tone = "quiet", size = "md", disabled } = props;
+  const { children, onPress, tone = "quiet", size = "md", disabled, hint, side = "top" } = props;
   return (
-    <button type="button" className="sd-button" data-tone={tone} data-size={size} disabled={disabled} onClick={onPress}>
-      {children}
-    </button>
+    <Tooltip hint={hint} side={side}>
+      <button type="button" className="sd-button" data-tone={tone} data-size={size} disabled={disabled} onClick={onPress}>
+        {children}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -377,7 +426,7 @@ export function BottomChoice<T extends string>(props: {
             {option.word}
           </button>
         );
-        return option.hint ? <Tooltip key={option.value} label={option.hint} side="top">{button}</Tooltip> : button;
+        return <Tooltip key={option.value} hint={option.hint} side="top">{button}</Tooltip>;
       })}
     </div>
   );
@@ -583,6 +632,8 @@ export function Slider(props: {
   readonly endNames?: readonly [string, string];
   /** A range reported for the value (e.g. by the literature), drawn as a band along the track. */
   readonly band?: readonly [number, number];
+  /** What the value changes, in one sentence: the tip of the slider's name and the track's description. */
+  readonly hint?: string;
 }) {
   const { label, value, min, max, step, unit = "", proposed, centred = false, ends, disabled, onPreview, onCommit, format, band } = props;
   const decimals = props.decimals ?? decimalsOf(step);
@@ -675,7 +726,9 @@ export function Slider(props: {
 
   return (
     <div className="sd-slider" data-disabled={disabled ? "" : undefined} data-centred={centred ? "" : undefined}>
-      <span className="sd-slider-label">{label}</span>
+      {props.hint
+        ? <Tooltip hint={props.hint} side="top"><span className="sd-slider-label">{label}</span></Tooltip>
+        : <span className="sd-slider-label">{label}</span>}
       {typing === null ? (
         <button type="button" className="sd-slider-value" disabled={disabled}
           aria-label={`${label}: ${sign}${text}${unit ? ` ${unit}` : ""}, type a value`}
@@ -708,7 +761,7 @@ export function Slider(props: {
         <span className="sd-slider-track" style={{ "--sd-lo": lo, "--sd-hi": hi, "--sd-zero": zero } as CSSProperties}>
           {band && <span className="sd-slider-band" aria-hidden="true"
             style={{ "--sd-band-lo": fraction(band[0]), "--sd-band-hi": fraction(band[1]) } as CSSProperties} />}
-          <input ref={input} type="range" className="sd-slider-input" aria-label={label} disabled={disabled}
+          <input ref={input} type="range" className="sd-slider-input" aria-label={label} aria-description={props.hint} disabled={disabled}
             aria-valuetext={`${sign}${text}${unit ? ` ${unit}` : ""}`}
             min={min} max={max} step={step} value={shown}
             onChange={(e) => {
@@ -728,10 +781,12 @@ export function Slider(props: {
             onDoubleClick={back} />
           {/* The notch shows once the value has left the proposal: at the proposal it would read as a pin under the knob. */}
           {proposed !== undefined && Math.abs(proposed - shown) >= step / 2 && (
-            <button type="button" className="sd-slider-mark" tabIndex={-1} disabled={disabled}
-              aria-label={`${label}: back to the proposal`}
-              style={{ "--sd-at": fraction(proposed) } as CSSProperties}
-              onClick={back} />
+            <Tooltip hint="Put the value back where the program proposed it" side="top">
+              <button type="button" className="sd-slider-mark" tabIndex={-1} disabled={disabled}
+                aria-label={`${label}: back to the proposal`}
+                style={{ "--sd-at": fraction(proposed) } as CSSProperties}
+                onClick={back} />
+            </Tooltip>
           )}
         </span>
         {endButton(1)}
@@ -742,6 +797,8 @@ export function Slider(props: {
 
 /* -------------------------------------------------------- DetailedSettings */
 
+const DETAILED_HINT = "Show or hide the finer settings of this window";
+
 /**
  * What a learner seldom needs, at the foot of a window: one disclosure,
  * closed by default, the same in every window.
@@ -749,10 +806,15 @@ export function Slider(props: {
 export function DetailedSettings(props: { readonly children: ReactNode; /** Stands open while this holds (e.g. nothing else in the window can be used). */ readonly open?: boolean }) {
   return (
     <details className="sd-detailed" open={props.open ? true : undefined}>
-      <summary className="sd-detailed-head">
-        <svg className="sd-detailed-sign" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"
-          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 5l6 5-6 5" /></svg>
-        Detailed settings
+      {/* The summary must stay the disclosure's first child: the tip is held by its words. */}
+      <summary className="sd-detailed-head" aria-description={DETAILED_HINT}>
+        <Tooltip hint={DETAILED_HINT} side="top">
+          <span className="sd-detailed-words">
+            <svg className="sd-detailed-sign" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 5l6 5-6 5" /></svg>
+            Detailed settings
+          </span>
+        </Tooltip>
       </summary>
       <div className="sd-detailed-body">{props.children}</div>
     </details>
@@ -774,15 +836,19 @@ export function Action(props: {
   readonly disabled?: boolean;
   /** An accessible name when the words are not the whole name. */
   readonly label?: string;
+  /** What a press does, in one sentence. */
+  readonly hint?: string;
 }) {
-  const { icon, children, onPress, active, disabled, label } = props;
+  const { icon, children, onPress, active, disabled, label, hint } = props;
   return (
-    <button type="button" className="sd-action" aria-label={label} disabled={disabled}
-      aria-pressed={active === undefined ? undefined : active} data-active={active ? "" : undefined}
-      onClick={onPress}>
-      <span className="sd-action-sign" aria-hidden="true">{icon}</span>
-      <span className="sd-action-word">{children}</span>
-    </button>
+    <Tooltip hint={hint} side="top">
+      <button type="button" className="sd-action" aria-label={label} disabled={disabled}
+        aria-pressed={active === undefined ? undefined : active} data-active={active ? "" : undefined}
+        onClick={onPress}>
+        <span className="sd-action-sign" aria-hidden="true">{icon}</span>
+        <span className="sd-action-word">{children}</span>
+      </button>
+    </Tooltip>
   );
 }
 
@@ -791,7 +857,7 @@ export function Action(props: {
 /** A small choice of two to four values in one row; none lit while the value is none of them (null). */
 export function Segmented<T extends string>(props: {
   readonly label: string;
-  readonly options: readonly { readonly value: T; readonly word: string }[];
+  readonly options: readonly { readonly value: T; readonly word: string; /** What choosing it does, in one sentence. */ readonly hint?: string }[];
   readonly value: T | null;
   readonly onChange: (value: T) => void;
 }) {
@@ -824,17 +890,18 @@ export function Segmented<T extends string>(props: {
         }}
       >
         {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            className="sd-segment"
-            aria-checked={o.value === value}
-            tabIndex={o.value === value || (value === null || !options.some((x) => x.value === value)) && o === options[0] ? 0 : -1}
-            onClick={() => onChange(o.value)}
-          >
-            {o.word}
-          </button>
+          <Tooltip key={o.value} hint={o.hint} side="top">
+            <button
+              type="button"
+              role="radio"
+              className="sd-segment"
+              aria-checked={o.value === value}
+              tabIndex={o.value === value || (value === null || !options.some((x) => x.value === value)) && o === options[0] ? 0 : -1}
+              onClick={() => onChange(o.value)}
+            >
+              {o.word}
+            </button>
+          </Tooltip>
         ))}
       </div>
     </div>

@@ -33,7 +33,8 @@
   min-block-size: 2.3rem;
   color: var(--sd-muted);
 }
-.sd-app .sd-records-return + .sd-name {
+/* The way back may stand in its tip's anchor, which takes no box. */
+.sd-app :is(.sd-records-return, .sd-tip-anchor:has(> .sd-records-return)) + .sd-name {
   padding-inline-start: .9rem;
   border-inline-start: 1px solid var(--sd-line);
 }
@@ -62,11 +63,6 @@
   gap: .1rem;
   border-radius: .65rem;
   background: #302230;
-}
-.sd-app :is(.sd-objects, .sd-tools) .sd-tip-anchor {
-  justify-content: center;
-  flex: none;
-  inline-size: 100%;
 }
 .sd-app :is(.sd-objects, .sd-tools) .sd-icon-button:has(.sd-tool-caption) {
   display: flex;
@@ -190,7 +186,7 @@
 @media (max-width: 35rem) {
   .sd-app { --sd-bar-top: 2.65rem; }
   .sd-app .sd-name { font-size: var(--sd-text-md); }
-  .sd-app .sd-records-return + .sd-name { padding-inline-start: .48rem; }
+  .sd-app :is(.sd-records-return, .sd-tip-anchor:has(> .sd-records-return)) + .sd-name { padding-inline-start: .48rem; }
   .sd-app .sd-display { justify-self: stretch; margin-inline: auto; }
   /* On a phone held upright the switches are their signs alone, so the bar fits; the word stays their name. */
   .sd-app .sd-display .sd-switch { position: relative; min-inline-size: 2rem; block-size: 2.3rem; padding-inline: .2rem; }
@@ -240,7 +236,7 @@
   width: min(16rem, calc(100% - 1.3rem));
   translate: none;
 }
-.sd-view-options { display: grid; gap: 0.25rem; }
+.sd-view-options { display: grid; justify-items: start; gap: 0.25rem; }
 .sd-app .sd-view-options .sd-switch {
   flex-direction: row;
   justify-content: flex-start;

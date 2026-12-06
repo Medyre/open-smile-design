@@ -92,7 +92,8 @@
 
 .sd-treatment-scope__sides { display: none; }
 /* Done stands where the eye ends on the chart, at its foot on the right. */
-.sd-treatment-scope + .sd-button { display: block; margin-block-start: 0.75rem; margin-inline-start: auto; }
+.sd-treatment-scope + .sd-button,
+.sd-treatment-scope + .sd-tip-anchor > .sd-button { display: block; margin-block-start: 0.75rem; margin-inline-start: auto; }
 @container (max-width: 23.5rem) {
   .sd-treatment-scope__sides { display: flex; gap: 0.3rem; margin-block-end: 0.4rem; }
 }

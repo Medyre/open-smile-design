@@ -197,12 +197,16 @@
 :is(.sd-record-tools, .sd-record-heading) .sd-button:not([data-tone="accent"]):not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--sd-line); }
 .sd-record-opacity:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 2px; border-radius: 0.3rem; }
 /* What goes on follows the photographs; what is decided stands at the far end, with what stands in its way. */
-.sd-record-tools > .sd-button[data-tone="accent"] { margin-inline-start: auto; }
+/* A button with a tip stands in the tip's anchor, which takes no box. */
+.sd-record-tools > .sd-button[data-tone="accent"],
+.sd-record-tools > .sd-tip-anchor > .sd-button[data-tone="accent"] { margin-inline-start: auto; }
 .sd-record-tools > .sd-record-error { margin-inline-start: auto; font-size: var(--sd-text-sm); }
-.sd-record-tools > .sd-record-error + .sd-button[data-tone="accent"] { margin-inline-start: 0; }
+.sd-record-tools > .sd-record-error + .sd-button[data-tone="accent"],
+.sd-record-tools > .sd-record-error + .sd-tip-anchor > .sd-button[data-tone="accent"] { margin-inline-start: 0; }
 /* The way on without a match stands beside Continue, at the far end. */
 .sd-record-tools > .sd-record-alone { margin-inline-start: auto; }
-.sd-record-tools > .sd-record-alone + .sd-button[data-tone="accent"] { margin-inline-start: 0; }
+.sd-record-tools > .sd-record-alone + .sd-button[data-tone="accent"],
+.sd-record-tools > .sd-record-alone + .sd-tip-anchor > .sd-button[data-tone="accent"] { margin-inline-start: 0; }
 .sd-record-error {
   color: var(--sd-text);
   margin: 0;
