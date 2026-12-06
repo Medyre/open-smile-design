@@ -32,7 +32,15 @@ async function designed(page: Page) {
 const OWN_11 = [{ x: 497, y: 664 }, { x: 527, y: 664 }] as const;
 
 async function pressOnPhoto(page: Page, at: { x: number; y: number }) {
-  const point = await pagePoint(page, at);
+  // The photograph glides into place when a window beside it closes: the press waits until it stands still.
+  let point = await pagePoint(page, at);
+  for (;;) {
+    await page.waitForTimeout(120);
+    const next = await pagePoint(page, at);
+    const still = Math.abs(next.x - point.x) < 0.5 && Math.abs(next.y - point.y) < 0.5;
+    point = next;
+    if (still) break;
+  }
   await page.mouse.click(point.x, point.y);
   // A person's presses are apart in time; two within a double-press would be one gesture.
   await page.waitForTimeout(400);
