@@ -32,7 +32,7 @@ async function controlsOnScreen(page: Page): Promise<Control[]> {
       const box = el.getBoundingClientRect();
       if (box.width === 0 || box.height === 0 || el.closest("[hidden], [inert], [aria-hidden='true'], .sd-visually-hidden")) continue;
       // Inside a closed disclosure a control keeps a box but is not drawn.
-      if (!el.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })) continue;
+      if (!el.checkVisibility()) continue;
       if (box.bottom < 0 || box.right < 0 || box.top > innerHeight || box.left > innerWidth) continue;
       if (el.closest(".sd-scene-overlay") || el.matches(".sd-slider-end, .sd-slider-value")) continue;
       const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
