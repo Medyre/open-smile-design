@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { isCasePhoto, type CaseAsset } from "../project/caseWorkspace";
-import { Button } from "../ui/controls";
+import { Button, Tooltip } from "../ui/controls";
 import "./recordAlignment.css";
 import { Assembly } from "./RecordAssembly";
 import { PairEditor } from "./RecordPairEditor";
@@ -49,16 +49,21 @@ export function RecordAlignment(props: RecordAlignmentProps) {
       <div className="sd-record-heading">
         <h2>{step ? "Match the photos" : "Align records"}</h2>
         <div className="sd-record-ask" ref={setAsk} />
-        <Button onPress={onClose}>{step ? "Back" : "Back to records"}</Button>
+        <Button hint={step ? "Go back to the project files without matching the photos" : "Go back to the project files"} side="bottom"
+          onPress={onClose}>{step ? "Back" : "Back to records"}</Button>
       </div>
       {!step && assemblyRef && record.registrations.length > 0 && (
         <div className="sd-record-tools">
-          <button type="button" className="sd-button" aria-pressed={!combined} onClick={() => setCombined(false)}>
-            Match points
-          </button>
-          <button type="button" className="sd-button" aria-pressed={combined} onClick={() => setCombined(true)}>
-            Combined view
-          </button>
+          <Tooltip hint="Mark the same points on two records to lay one on the other" side="bottom">
+            <button type="button" className="sd-button" aria-pressed={!combined} onClick={() => setCombined(false)}>
+              Match points
+            </button>
+          </Tooltip>
+          <Tooltip hint="See all the matched records laid over one reference photo" side="bottom">
+            <button type="button" className="sd-button" aria-pressed={combined} onClick={() => setCombined(true)}>
+              Combined view
+            </button>
+          </Tooltip>
         </div>
       )}
       {combined && assemblyRef ? (

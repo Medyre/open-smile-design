@@ -10,10 +10,10 @@ export const TEXTURE_PRESETS: Readonly<Record<TexturePreset, Partial<SurfaceChar
 };
 
 export const TEXTURE_OPTIONS = [
-  { value: "smooth", word: "Smooth" },
-  { value: "natural", word: "Natural" },
-  { value: "textured", word: "Textured" },
-] as const satisfies readonly { value: TexturePreset; word: string }[];
+  { value: "smooth", word: "Smooth", hint: "Give the enamel a smooth, glossy surface" },
+  { value: "natural", word: "Natural", hint: "Give the enamel the fine ridges of a natural tooth" },
+  { value: "textured", word: "Textured", hint: "Give the enamel strong ridges and grooves that break up the light" },
+] as const satisfies readonly { value: TexturePreset; word: string; hint: string }[];
 
 export type EdgePreset = "crisp" | "natural" | "soft";
 
@@ -24,10 +24,10 @@ export const EDGE_PRESETS: Readonly<Record<EdgePreset, { readonly incisalRoundne
 };
 
 export const EDGE_OPTIONS = [
-  { value: "crisp", word: "Crisp" },
-  { value: "natural", word: "Natural" },
-  { value: "soft", word: "Soft" },
-] as const satisfies readonly { value: EdgePreset; word: string }[];
+  { value: "crisp", word: "Crisp", hint: "Give the incisal corners a sharp, square finish" },
+  { value: "natural", word: "Natural", hint: "Round the incisal corners as most natural teeth have them" },
+  { value: "soft", word: "Soft", hint: "Round the incisal corners broadly" },
+] as const satisfies readonly { value: EdgePreset; word: string; hint: string }[];
 
 export function edgePresetOf(roundness: number): EdgePreset {
   if (roundness >= 0.54) return "soft";
@@ -51,10 +51,10 @@ export const LINE_ANGLE_PRESETS: Readonly<Record<LineAnglePreset, Partial<Surfac
 };
 
 export const LINE_ANGLE_OPTIONS = [
-  { value: "slim", word: "Slim" },
-  { value: "balanced", word: "Balanced" },
-  { value: "wide", word: "Wide" },
-] as const satisfies readonly { value: LineAnglePreset; word: string }[];
+  { value: "slim", word: "Slim", hint: "Draw the transition lines close together, so that the front of the tooth looks narrower" },
+  { value: "balanced", word: "Balanced", hint: "Draw the transition lines as far apart as on most natural teeth" },
+  { value: "wide", word: "Wide", hint: "Draw the transition lines far apart, so that the front of the tooth looks broad and flat" },
+] as const satisfies readonly { value: LineAnglePreset; word: string; hint: string }[];
 
 export function lineAnglePresetOf(surface: SurfaceCharacter): LineAnglePreset {
   const w = surface.lineAngleWidth ?? 0.5;

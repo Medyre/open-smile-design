@@ -114,10 +114,10 @@ export function fieldPatch(field: FormField, from: number, to: number) {
 
 /** The three drawn types, named as the crown families: oval, square (rectangular), tapered (triangular). */
 export const SHAPE_OPTIONS = [
-  { value: "ovoid", word: "Oval" },
-  { value: "square", word: "Square" },
-  { value: "tapered", word: "Tapered" },
-] as const satisfies readonly { value: CrownFamily; word: string }[];
+  { value: "ovoid", word: "Oval", hint: "Make the crowns widest in the middle, with rounded sides" },
+  { value: "square", word: "Square", hint: "Make the crowns' sides nearly parallel from the neck to the edge" },
+  { value: "tapered", word: "Tapered", hint: "Make the crowns narrow toward the neck" },
+] as const satisfies readonly { value: CrownFamily; word: string; hint: string }[];
 
 /** The type a crown is, when one type has at least half of it; null for the library's own crown or an even mix. */
 export function shapeFamilyOf(tooth: ToothDesign): CrownFamily | null {

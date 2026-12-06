@@ -74,13 +74,13 @@ function WidestSign({ at }: { at: "neck" | "edge" }) {
 
 /** A choice of three forms, each drawn; its name in the tooltip. */
 export function FormChoice<T extends string>({ label, options, value, drawing, onChange }: {
-  label: string; options: readonly { value: T; word: string }[]; value: T | null; drawing: (value: T) => ReactNode; onChange: (value: T) => void;
+  label: string; options: readonly { value: T; word: string; hint: string }[]; value: T | null; drawing: (value: T) => ReactNode; onChange: (value: T) => void;
 }) {
   return (
     <div className="sd-face-choice">
       <span>{label}</span>
       <DrawnChoice label={label} value={value} onChange={onChange}
-        options={options.map((o) => ({ value: o.value, name: o.word, drawing: drawing(o.value) }))} />
+        options={options.map((o) => ({ value: o.value, name: o.word, hint: o.hint, drawing: drawing(o.value) }))} />
     </div>
   );
 }
@@ -125,7 +125,7 @@ export function FormFields(props: FormFieldsProps) {
   const send = (patchOf: (tooth: ToothDesign) => ToothMorphPatch | null, preview = false) => morph(patchOf, onlyFdi, preview);
 
   /** A slider of one field, in the unit shown (`k` times the stored value). */
-  const field = (tooth: ToothDesign | undefined, name: FormField, label: string, opts: {
+  const field = (tooth: ToothDesign | undefined, name: FormField, label: string, hint: string, opts: {
     readonly k?: number; readonly unit?: string; readonly step?: number; readonly centred?: boolean;
     readonly ends?: readonly [ReactNode, ReactNode]; readonly endNames?: readonly [string, string];
   } = {}) => {
@@ -137,7 +137,7 @@ export function FormFields(props: FormFieldsProps) {
     const proposal = ageProposal(tooth, name);
     const patchTo = (v: number) => fieldPatch(name, from, v / k);
     return (
-      <Slider key={name} label={label} unit={opts.unit ?? "%"} step={step} centred={opts.centred}
+      <Slider key={name} label={label} hint={hint} unit={opts.unit ?? "%"} step={step} centred={opts.centred}
         min={Math.round(lo * k)} max={Math.round(hi * k)} value={shown(from)}
         proposed={proposal === undefined ? undefined : shown(proposal)}
         ends={opts.ends} endNames={opts.endNames}
@@ -149,8 +149,9 @@ export function FormFields(props: FormFieldsProps) {
   const scope = activeFdi !== null && (
     <Segmented label="Apply to" value={onlyTooth ? "tooth" : "all"}
       options={[
-        { value: "all", word: "All teeth" },
-        { value: "tooth", word: props.toothTargets.length > 1 ? `Teeth ${props.toothTargets.join(", ")}` : `Tooth ${activeFdi}` },
+        { value: "all", word: "All teeth", hint: "Change the form of every designed tooth together" },
+        { value: "tooth", word: props.toothTargets.length > 1 ? `Teeth ${props.toothTargets.join(", ")}` : `Tooth ${activeFdi}`,
+          hint: props.toothTargets.length > 1 ? "Change the form of the chosen tooth and its pair only" : "Change the form of the chosen tooth only" },
       ]}
       onChange={(v) => props.onOnlyTooth(v === "tooth")} />
   );
@@ -205,7 +206,7 @@ export function FormFields(props: FormFieldsProps) {
       {scope}
       {shape}
       <div className="sd-form-age">
-        <Slider label="Age" min={0} max={100} step={5} value={Math.round(age * 20) * 5} format={(v) => ageWord(v / 100)}
+        <Slider label="Age" hint="Make the crowns look younger, with lobed edges, or older, with worn ones" min={0} max={100} step={5} value={Math.round(age * 20) * 5} format={(v) => ageWord(v / 100)}
           ends={[<span key="y" className="sd-form-end-word">Young</span>, <span key="o" className="sd-form-end-word">Older</span>]}
           endNames={["younger", "older"]}
           onPreview={(v) => send(() => ({ age: v / 100 }), true)}
@@ -218,29 +219,29 @@ export function FormFields(props: FormFieldsProps) {
       <DetailedSettings>
         <fieldset className="sd-form-part">
           <legend className="sd-visually-hidden">Incisal edge</legend>
-          {field(ref, "edgeCurvature", "Edge curve", {
+          {field(ref, "edgeCurvature", "Edge curve", "Hollow the incisal edge or bow it outward", {
             centred: true, ends: [<EdgeSign key="in" bow="in" />, <EdgeSign key="out" bow="out" />], endNames: ["hollower", "rounder"],
           })}
-          {field(ref, "mesialAngleRadius", "Mesial angle rounding")}
-          {field(ref, "distalAngleRadius", "Distal angle rounding")}
-          {field(ref, "wear", "Wear")}
+          {field(ref, "mesialAngleRadius", "Mesial angle rounding", "Round the incisal corner nearer the midline")}
+          {field(ref, "distalAngleRadius", "Distal angle rounding", "Round the incisal corner farther from the midline")}
+          {field(ref, "wear", "Wear", "Flatten the incisal edge as years of use would")}
         </fieldset>
         <fieldset className="sd-form-part">
           <legend className="sd-visually-hidden">Outline</legend>
-          {field(ref, "cervicalWidthRatio", "Neck width")}
-          {field(ref, "maxWidthPosition", "Widest point", {
+          {field(ref, "cervicalWidthRatio", "Neck width", "Make the crown narrower or wider where it meets the gum")}
+          {field(ref, "maxWidthPosition", "Widest point", "Move the crown's widest place toward the neck or toward the edge", {
             ends: [<WidestSign key="n" at="neck" />, <WidestSign key="e" at="edge" />], endNames: ["nearer the neck", "nearer the edge"],
           })}
         </fieldset>
         <fieldset className="sd-form-part">
           <legend className="sd-visually-hidden">Contacts</legend>
-          {field(ref, "mesialContactTop", "Mesial contact", contactEnds)}
-          {field(ref, "distalContactTop", "Distal contact", contactEnds)}
+          {field(ref, "mesialContactTop", "Mesial contact", "Move the contact with the neighbour nearer the midline toward the edge or the neck", contactEnds)}
+          {field(ref, "distalContactTop", "Distal contact", "Move the contact with the neighbour farther from the midline toward the edge or the neck", contactEnds)}
         </fieldset>
         {cuspRef && (
           <fieldset className="sd-form-part">
             <legend className="sd-visually-hidden">Cusp</legend>
-            {field(cuspRef, "cuspAngleDeg", "Cusp angle", { k: 1, unit: "°" })}
+            {field(cuspRef, "cuspAngleDeg", "Cusp angle", "Make the cusp of the canine sharper or flatter", { k: 1, unit: "°" })}
           </fieldset>
         )}
         {texture}

@@ -2,7 +2,7 @@ import { Copy, PencilSimple, Trash } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { CASE_FILE_ACCEPT } from "../export/caseFile";
 import type { ProjectSummary } from "../project";
-import { Button } from "../ui/controls";
+import { Button, Tooltip } from "../ui/controls";
 import { describeRevision, type History } from "./history";
 
 type Props = {
@@ -155,9 +155,11 @@ export function DesignPicker({
               />
             </span>
           </label>
-          <button type="submit" className="sd-button" data-tone="accent" disabled={!!busy || !name.trim()}>
-            Save a copy
-          </button>
+          <Tooltip hint="Keep a copy of the design under this name on this computer" side="top">
+            <button type="submit" className="sd-button" data-tone="accent" disabled={!!busy || !name.trim()}>
+              Save a copy
+            </button>
+          </Tooltip>
         </form>
       )}
 
@@ -190,62 +192,71 @@ export function DesignPicker({
                       maxLength={80}
                       autoFocus
                     />
-                    <button type="submit" className="sd-step-chip" disabled={!!busy || !renameValue.trim()}>
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      className="sd-step-chip"
-                      onClick={() => setRenamingId(null)}
-                    >
-                      Cancel
-                    </button>
+                    <Tooltip hint="Give the design the name typed" side="top">
+                      <button type="submit" className="sd-step-chip" disabled={!!busy || !renameValue.trim()}>
+                        Save
+                      </button>
+                    </Tooltip>
+                    <Tooltip hint="Keep the design's old name" side="top">
+                      <button
+                        type="button"
+                        className="sd-step-chip"
+                        onClick={() => setRenamingId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </Tooltip>
                   </form>
                 ) : (
                   <>
-                    <button
-                      className="sd-design-entry"
-                      type="button"
-                      disabled={!!busy}
-                      onClick={() => void openDesign(entry.id)}
-                    >
-                      <span>{entry.name}</span>
-                      {entry.kind === "draft" && <small>Draft</small>}
-                    </button>
+                    <Tooltip hint="Open this design in place of the one on screen" side="left">
+                      <button
+                        className="sd-design-entry"
+                        type="button"
+                        disabled={!!busy}
+                        onClick={() => void openDesign(entry.id)}
+                      >
+                        <span>{entry.name}</span>
+                        {entry.kind === "draft" && <small>Draft</small>}
+                      </button>
+                    </Tooltip>
                     <div className="sd-design-actions">
-                      <button
-                        type="button"
-                        className="sd-design-icon-btn"
-                        aria-label={`Rename ${entry.name}`}
-                        title="Rename"
-                        disabled={!!busy}
-                        onClick={() => {
-                          setRenamingId(entry.id);
-                          setRenameValue(entry.name);
-                        }}
-                      >
-                        <PencilSimple weight="regular" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="sd-design-icon-btn"
-                        aria-label={`Duplicate ${entry.name}`}
-                        title="Duplicate"
-                        disabled={!!busy}
-                        onClick={() => void duplicateEntry(entry)}
-                      >
-                        <Copy weight="regular" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="sd-design-icon-btn sd-design-icon-danger"
-                        aria-label={`Delete ${entry.name}`}
-                        title="Delete"
-                        disabled={!!busy}
-                        onClick={() => void removeEntry(entry)}
-                      >
-                        <Trash weight="regular" aria-hidden="true" />
-                      </button>
+                      <Tooltip label="Rename" hint="Give this design another name" side="top">
+                        <button
+                          type="button"
+                          className="sd-design-icon-btn"
+                          aria-label={`Rename ${entry.name}`}
+                          disabled={!!busy}
+                          onClick={() => {
+                            setRenamingId(entry.id);
+                            setRenameValue(entry.name);
+                          }}
+                        >
+                          <PencilSimple weight="regular" aria-hidden="true" />
+                        </button>
+                      </Tooltip>
+                      <Tooltip label="Duplicate" hint="Keep a second copy of this design" side="top">
+                        <button
+                          type="button"
+                          className="sd-design-icon-btn"
+                          aria-label={`Duplicate ${entry.name}`}
+                          disabled={!!busy}
+                          onClick={() => void duplicateEntry(entry)}
+                        >
+                          <Copy weight="regular" aria-hidden="true" />
+                        </button>
+                      </Tooltip>
+                      <Tooltip label="Delete" hint="Take this design off this computer" side="top">
+                        <button
+                          type="button"
+                          className="sd-design-icon-btn sd-design-icon-danger"
+                          aria-label={`Delete ${entry.name}`}
+                          disabled={!!busy}
+                          onClick={() => void removeEntry(entry)}
+                        >
+                          <Trash weight="regular" aria-hidden="true" />
+                        </button>
+                      </Tooltip>
                     </div>
                   </>
                 )}
@@ -270,16 +281,18 @@ export function DesignPicker({
               const isFuture = stepIdx > history.index;
               return (
                 <li key={stepIdx}>
-                  <button
-                    type="button"
-                    className="sd-history-item"
-                    aria-current={isCurrent ? "step" : undefined}
-                    data-future={isFuture ? "" : undefined}
-                    onClick={() => onJumpHistory(stepIdx)}
-                  >
-                    <span className="sd-history-num">#{stepIdx + 1}</span>
-                    <span>{label}</span>
-                  </button>
+                  <Tooltip hint="Bring the design back to this step" side="left">
+                    <button
+                      type="button"
+                      className="sd-history-item"
+                      aria-current={isCurrent ? "step" : undefined}
+                      data-future={isFuture ? "" : undefined}
+                      onClick={() => onJumpHistory(stepIdx)}
+                    >
+                      <span className="sd-history-num">#{stepIdx + 1}</span>
+                      <span>{label}</span>
+                    </button>
+                  </Tooltip>
                 </li>
               );
             })}
@@ -289,7 +302,7 @@ export function DesignPicker({
 
       {onImportCase && (
         <>
-          <Button disabled={!!busy} onPress={() => caseInput.current?.click()}>
+          <Button disabled={!!busy} hint="Open a design saved as a project file on this computer" onPress={() => caseInput.current?.click()}>
             Open a project file
           </Button>
           <input

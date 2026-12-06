@@ -11,6 +11,7 @@ import { wheelZoomFactor } from "../scene/camera";
 import type { ScanOverlay } from "../scene/ScanScene";
 import type { ImportedPhoto } from "./photo";
 import { is3D, type Mark, type Medium } from "./recordMedium";
+import { Tooltip } from "../ui/controls";
 
 const ScanScene = lazy(async () => ({ default: (await import("../scene/ScanScene")).ScanScene }));
 
@@ -353,29 +354,35 @@ export function PhotoPane({
         </div>
       )}
       <div className="sd-record-zoom" role="group" aria-label={label + " zoom"}>
-        <button
-          type="button"
-          aria-label={"Fit " + label}
-          disabled={zoom === 1}
-          onClick={() => {
-            handled.current = true;
-            setZoom(1);
-            setCenter({ x: photo.widthPx / 2, y: photo.heightPx / 2 });
-          }}
-        >
-          Fit
-        </button>
-        <button type="button" aria-label={"Zoom out " + label} disabled={zoom === 1} onClick={() => zoomAbout(1 / 1.5)}>
-          −
-        </button>
-        <button
-          type="button"
-          aria-label={"Zoom in " + label}
-          disabled={zoom === ZOOM_MAX}
-          onClick={() => zoomAbout(1.5)}
-        >
-          +
-        </button>
+        <Tooltip hint="Show the whole photo again" side="top">
+          <button
+            type="button"
+            aria-label={"Fit " + label}
+            disabled={zoom === 1}
+            onClick={() => {
+              handled.current = true;
+              setZoom(1);
+              setCenter({ x: photo.widthPx / 2, y: photo.heightPx / 2 });
+            }}
+          >
+            Fit
+          </button>
+        </Tooltip>
+        <Tooltip label="Zoom out" hint="Show more of the photo, smaller" side="top">
+          <button type="button" aria-label={"Zoom out " + label} disabled={zoom === 1} onClick={() => zoomAbout(1 / 1.5)}>
+            −
+          </button>
+        </Tooltip>
+        <Tooltip label="Zoom in" hint="Bring the photo nearer to mark a place exactly" side="top">
+          <button
+            type="button"
+            aria-label={"Zoom in " + label}
+            disabled={zoom === ZOOM_MAX}
+            onClick={() => zoomAbout(1.5)}
+          >
+            +
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

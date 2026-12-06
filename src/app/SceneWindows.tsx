@@ -148,7 +148,8 @@ export function SceneWindows(props: {
           title={introScope || scanInView || !hasPhoto ? undefined : "Teeth"} stay={!introScope && !scanInView && hasPhoto} onClose={scope.closeScope}>
           {!introScope && teethStrip}
           <TreatmentScopePicker value={scope.scopeDraft} onChange={scope.setScopeDraft} />
-          <Button tone="accent" disabled={!scope.scopeDraft.length} onPress={() => void scope.applyTreatmentSelection()}>Done</Button>
+          <Button tone="accent" disabled={!scope.scopeDraft.length} hint="Design the chosen teeth and leave the others as in the photo"
+            onPress={() => void scope.applyTreatmentSelection()}>Done</Button>
         </Window>
       )}
       <PhotoPickBars hasPhoto={hasPhoto} tools={tools} scans={scans} pending={scope.pending} picks={picks} />
@@ -185,7 +186,10 @@ export function SceneWindows(props: {
       {shown.quickPair && (
         <div className="sd-tooth-scope-quick" data-beside={panel === "tooth" ? "" : undefined}>
           <Segmented label="Tooth edit scope" value={shown.quickPair}
-            options={[{ value: "single", word: "Single" }, { value: "pair", word: "Pair" }]}
+            options={[
+              { value: "single", word: "Single", hint: "Let an edit change the chosen tooth alone" },
+              { value: "pair", word: "Pair", hint: "Let an edit change the chosen tooth and its twin on the other side alike" },
+            ]}
             onChange={kind => setScope({ kind })} />
         </div>
       )}

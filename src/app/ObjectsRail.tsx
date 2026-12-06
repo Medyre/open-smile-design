@@ -54,7 +54,7 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
   return (
     <Rail side="left" label="Objects" className="sd-objects">
       {scanInView && (
-        <IconButton label="Select teeth to design" caption="Select" icon={<TeethRowIcon />} side="right"
+        <IconButton label="Select teeth to design" caption="Select" hint="Choose which teeth the design makes new" icon={<TeethRowIcon />} side="right"
           active={panel === "scope"}
           onPress={() => {
             finishTool();
@@ -66,7 +66,8 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
         />
       )}
       {plan.photo && (inCase ? (
-        <Tooltip label={alone ? "Whole photo" : "Whole face"} side="right">
+        <Tooltip label={alone ? "Whole photo" : "Whole face"} side="right"
+          hint={framing === "face" ? "Go back to the close view of the mouth" : alone ? "Show the whole photograph" : "Show the whole face"}>
           <button type="button" className="sd-thumb" aria-label={alone ? "Whole photo" : "Whole face"} aria-pressed={framing === "face" || !!placing}
             disabled={scanInView || !!placing} onClick={() => setFraming(framing === "face" ? "mouth" : "face")}>
             <img src={plan.photo.url} alt="" draggable={false} />
@@ -74,7 +75,7 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
           </button>
         </Tooltip>
       ) : (
-        <Tooltip label="Choose another photo" side="right">
+        <Tooltip label="Choose another photo" hint="Open another photograph from this computer to design on" side="right">
           <button type="button" className="sd-thumb" aria-label="Choose another photo" onClick={choosePhoto}>
             <img src={plan.photo.url} alt="" draggable={false} />
           </button>
@@ -83,6 +84,7 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
       {(SCANS || scan) && (
         <IconButton
           label={scan ? "Choose another scan" : "Add scan"} caption="Scan"
+          hint={inCase ? "Go to the project files to add or change the scans" : "Open a 3D scan of the teeth to design on"}
           icon={<DentalSymbol name="scan" />}
           side="right"
           active={panel === "scan"}
@@ -96,6 +98,7 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
       {scan && (
         <IconButton
           label={waxup ? "Wax-up settings" : "Add wax-up"} caption="Wax-up"
+          hint={waxup ? "Change how the wax-up is shown and aligned" : "Open a scan of a wax-up to compare with the design"}
           icon={<DentalSymbol name="waxup" />}
           side="right"
           active={panel === "waxup"}
@@ -105,7 +108,7 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
       )}
       {waxup && (
         <IconButton
-          label="Show wax-up" icon={<DentalSymbol name="waxup" />} side="right" active={showWaxup}
+          label="Show wax-up" hint={showWaxup ? "Hide the wax-up" : "Show the wax-up in place of the designed teeth"} icon={<DentalSymbol name="waxup" />} side="right" active={showWaxup}
           disabled={!!registration.draft || !!waxupReview.draft}
           onPress={() => {
             finishTool();

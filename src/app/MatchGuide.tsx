@@ -1,4 +1,5 @@
 import { MATCH_FEATURES, type MatchFeature } from "../face/matchAnchors";
+import { Tooltip } from "../ui/controls";
 import { CHART_TEETH } from "./treatmentChartShapes";
 
 /** What the program asks for, in the words a person would use for the place. */
@@ -56,6 +57,9 @@ function draw(jaw: "upper" | "lower"): Drawn {
 }
 const DRAWN = { upper: draw("upper"), lower: draw("lower") };
 
+/** What a press on a place in the guide does. */
+const GUIDE_HINT = "Press a place to mark it next on both photos";
+
 /**
  * The front teeth with the places to mark: the one asked for now is lit, the
  * marked ones are filled. A press on a place asks for it next.
@@ -74,6 +78,8 @@ export function MatchGuide({
   const { teeth, dots, viewBox } = DRAWN[jaw];
   return (
     <span className="sd-record-guide">
+      {/* One tip for the drawing: a tip on each small place would hide the next one. */}
+      <Tooltip hint={GUIDE_HINT} side="bottom">
       <svg viewBox={viewBox} role="group" aria-label="Points to mark">
         {teeth.map((tooth) => (
           <path key={tooth.fdi} className="sd-record-guide-tooth" d={tooth.d} />
@@ -89,6 +95,7 @@ export function MatchGuide({
               role="button"
               tabIndex={0}
               aria-label={MATCH_FEATURE_NAMES[feature]}
+              aria-description={GUIDE_HINT}
               aria-current={feature === asked || undefined}
               onClick={() => onAsk(feature)}
               onKeyDown={(event) => {
@@ -104,6 +111,7 @@ export function MatchGuide({
           );
         })}
       </svg>
+      </Tooltip>
       <span className="sd-record-guide-name">{MATCH_FEATURE_NAMES[asked]}</span>
     </span>
   );

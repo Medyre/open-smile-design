@@ -7,7 +7,7 @@ import { Scissors } from "@phosphor-icons/react";
 import type { ScanRecord } from "../core/plan";
 import { SCAN_FILE_ACCEPT, type ScanBounds, type SectionAxis, type SectionPlane } from "../scan";
 import type { ScanCameraPreset } from "../scene/scanCamera";
-import { Button, Segmented, Window } from "../ui/controls";
+import { Button, Segmented, Tooltip, Window } from "../ui/controls";
 
 type Jaw = ScanRecord["jaw"];
 
@@ -45,10 +45,10 @@ export function AddScanWindow(props: {
     <Window label="Add scan" onClose={props.onClose}>
       <div className="sd-settings">
         <Segmented label="Jaw" value={props.jaw} options={[
-          { value: "upper", word: "Upper" },
-          { value: "lower", word: "Lower" },
+          { value: "upper", word: "Upper", hint: "Take the next scan as the upper arch" },
+          { value: "lower", word: "Lower", hint: "Take the next scan as the lower arch" },
         ]} onChange={props.onJaw} />
-        <Button tone="accent" onPress={() => scanInput.current?.click()} disabled={props.opening}>Choose STL, PLY or OBJ</Button>
+        <Button tone="accent" hint="Open a 3D scan of the arch from this computer" onPress={() => scanInput.current?.click()} disabled={props.opening}>Choose STL, PLY or OBJ</Button>
         <HiddenFile input={scanInput} onFile={(file) => props.onScan(file, props.jaw)} />
         {scan && (
           <div className="sd-opposing-section">
@@ -56,10 +56,10 @@ export function AddScanWindow(props: {
               {opposing ? `Opposing ${opposing.jaw} arch: ${opposing.name}` : `Opposing ${other} arch in shared scan coordinates`}
             </p>
             <div className="sd-opposing-actions">
-              <Button onPress={() => opposingInput.current?.click()} disabled={props.opposingOpening}>
+              <Button hint="Open a scan of the opposing arch in the same coordinates" onPress={() => opposingInput.current?.click()} disabled={props.opposingOpening}>
                 {opposing ? `Replace ${other} arch` : `Add ${other} arch`}
               </Button>
-              {opposing && <Button onPress={props.onRemoveOpposing}>Remove</Button>}
+              {opposing && <Button hint="Take the opposing arch out of the project" onPress={props.onRemoveOpposing}>Remove</Button>}
             </div>
             <HiddenFile input={opposingInput} label="Opposing arch file" onFile={props.onOpposing} />
           </div>
@@ -74,8 +74,8 @@ export function StlWindow(props: { readonly onClose: () => void; readonly busy: 
   return (
     <Window label="Export STL" onClose={props.onClose}>
       <div className="sd-settings">
-        <Button tone="accent" onPress={() => props.onDownload(false)} disabled={props.busy}>Crowns only</Button>
-        <Button onPress={() => props.onDownload(true)} disabled={!props.hasScan || props.busy}>Scan and crowns</Button>
+        <Button tone="accent" hint="Save the designed crowns alone as STL files" onPress={() => props.onDownload(false)} disabled={props.busy}>Crowns only</Button>
+        <Button hint="Save the scan and the designed crowns as STL files in the scan's coordinates" onPress={() => props.onDownload(true)} disabled={!props.hasScan || props.busy}>Scan and crowns</Button>
         {props.busy && <p className="sd-design-note" role="status">Preparing STL</p>}
         <p className="sd-design-note">Separate surfaces in the original scan coordinates.</p>
       </div>
@@ -100,9 +100,9 @@ export function AlignmentWindow(props: {
           <div><dt>At camera depth</dt><dd>{props.residualMm.toFixed(2)} mm</dd></div>
           <div><dt>Focal length</dt><dd>{props.focalSource}</dd></div>
         </dl>
-        {props.onPlace && <Button tone="accent" onPress={props.onPlace}>Place crowns on scan</Button>}
-        <Button onPress={props.onEditPoints}>Edit matching points</Button>
-        <Button tone={props.onPlace ? "quiet" : "accent"} onPress={props.onClose}>Done</Button>
+        {props.onPlace && <Button tone="accent" hint="Stand the designed crowns on the 3D scan" onPress={props.onPlace}>Place crowns on scan</Button>}
+        <Button hint="Move the points that match the photo to the scan" onPress={props.onEditPoints}>Edit matching points</Button>
+        <Button tone={props.onPlace ? "quiet" : "accent"} hint="Put this window away" onPress={props.onClose}>Done</Button>
       </div>
     </Window>
   );
@@ -126,29 +126,32 @@ export function ReviewBar(props: {
           { id: "right", word: "Right" },
           { id: "occlusal", word: "Occlusal" },
         ] as const).map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            className="sd-review-chip"
-            aria-pressed={props.preset === preset.id}
-            onClick={() => props.onPreset(preset.id)}
-          >
-            {preset.word}
-          </button>
+          <Tooltip key={preset.id} hint={`Look at the scan from the ${preset.id === "occlusal" ? "biting surface" : preset.id}`} side="top">
+            <button
+              type="button"
+              className="sd-review-chip"
+              aria-pressed={props.preset === preset.id}
+              onClick={() => props.onPreset(preset.id)}
+            >
+              {preset.word}
+            </button>
+          </Tooltip>
         ))}
       </div>
-      <button
-        type="button"
-        className="sd-review-chip"
-        aria-pressed={section !== null}
-        onClick={() => {
-          if (section) onSection(null);
-          else onSection({ axis: "x", offsetMm: Number(bounds.center.x.toFixed(1)), flip: false });
-        }}
-      >
-        <Scissors weight="regular" aria-hidden="true" />
-        Section
-      </button>
+      <Tooltip hint={section ? "Show the scans whole again" : "Cut through the scans to see them in section"} side="top">
+        <button
+          type="button"
+          className="sd-review-chip"
+          aria-pressed={section !== null}
+          onClick={() => {
+            if (section) onSection(null);
+            else onSection({ axis: "x", offsetMm: Number(bounds.center.x.toFixed(1)), flip: false });
+          }}
+        >
+          <Scissors weight="regular" aria-hidden="true" />
+          Section
+        </button>
+      </Tooltip>
       {section && (
         <div className="sd-review-section" role="group" aria-label="Cross-section controls">
           <div className="sd-review-group">
@@ -157,19 +160,20 @@ export function ReviewBar(props: {
               { axis: "z", word: "Frontal" },
               { axis: "y", word: "Occlusal" },
             ] as const satisfies readonly { axis: SectionAxis; word: string }[]).map((item) => (
-              <button
-                key={item.axis}
-                type="button"
-                className="sd-review-chip"
-                aria-pressed={section.axis === item.axis}
-                onClick={() => onSection({
-                  axis: item.axis,
-                  offsetMm: Number(bounds.center[item.axis].toFixed(1)),
-                  flip: section.flip,
-                })}
-              >
-                {item.word}
-              </button>
+              <Tooltip key={item.axis} hint={`Cut the scans along a ${item.word.toLowerCase()} plane`} side="top">
+                <button
+                  type="button"
+                  className="sd-review-chip"
+                  aria-pressed={section.axis === item.axis}
+                  onClick={() => onSection({
+                    axis: item.axis,
+                    offsetMm: Number(bounds.center[item.axis].toFixed(1)),
+                    flip: section.flip,
+                  })}
+                >
+                  {item.word}
+                </button>
+              </Tooltip>
             ))}
           </div>
           <input
@@ -183,14 +187,16 @@ export function ReviewBar(props: {
             onChange={(event) => onSection({ ...section, offsetMm: Number(event.target.value) })}
           />
           <span className="sd-review-mm">{section.offsetMm.toFixed(1)} mm</span>
-          <button
-            type="button"
-            className="sd-review-chip"
-            aria-pressed={!!section.flip}
-            onClick={() => onSection({ ...section, flip: !section.flip })}
-          >
-            Flip
-          </button>
+          <Tooltip hint="Show the other side of the cut" side="top">
+            <button
+              type="button"
+              className="sd-review-chip"
+              aria-pressed={!!section.flip}
+              onClick={() => onSection({ ...section, flip: !section.flip })}
+            >
+              Flip
+            </button>
+          </Tooltip>
         </div>
       )}
     </div>

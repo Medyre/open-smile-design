@@ -98,9 +98,9 @@ export function ScanActions({ scans, tools, setDisplay, error, takeWaxup, export
         <div className="sd-done-cancel sd-registration-actions" role="group" aria-label="Wax-up alignment">
           <p role="status">{pairingMesh === "original" ? "Mark the same point on the original scan" : "Mark a point on the wax-up"}</p>
           <div className="sd-registration-buttons">
-            <Button onPress={waxupReview.cancel}>Cancel</Button>
-            <Button disabled={!waxupReview.draft.pending && waxupReview.draft.pairs.length === 0} onPress={waxupReview.undoPoint}>Undo point</Button>
-            <Button tone="accent" disabled={!!waxupReview.draft.pending || waxupReview.draft.pairs.length < MIN_WAXUP_REGISTRATION_PAIRS}
+            <Button hint="Stop matching and leave the wax-up in its place" onPress={waxupReview.cancel}>Cancel</Button>
+            <Button hint="Take back the last point marked" disabled={!waxupReview.draft.pending && waxupReview.draft.pairs.length === 0} onPress={waxupReview.undoPoint}>Undo point</Button>
+            <Button tone="accent" hint="Lay the wax-up on the scan by the points marked on both" disabled={!!waxupReview.draft.pending || waxupReview.draft.pairs.length < MIN_WAXUP_REGISTRATION_PAIRS}
               onPress={() => {
                 if (waxupReview.fit()) {
                   setDisplay((current) => ({ ...current, after: true }));
@@ -142,10 +142,11 @@ export function ScanActions({ scans, tools, setDisplay, error, takeWaxup, export
           <p role="status">{registration.draft.pending ? "Mark the matching point on the photo" :
             registration.draft.pairs.length >= 24 ? "Fit the alignment or undo a pair" : "Mark a point on the scan"}</p>
           <div className="sd-registration-buttons">
-            <Button onPress={registration.cancel}>Cancel</Button>
-            <Button onPress={registration.undoPair} disabled={!registration.draft.pending && registration.draft.pairs.length === 0}>Undo point</Button>
+            <Button hint="Stop matching and leave the scan in its place" onPress={registration.cancel}>Cancel</Button>
+            <Button hint="Take back the last point marked" onPress={registration.undoPair} disabled={!registration.draft.pending && registration.draft.pairs.length === 0}>Undo point</Button>
             <Button
               tone="accent"
+              hint="Lay the scan over the photo by the points marked on both"
               disabled={!!registration.draft.pending || registration.draft.pairs.length < MIN_ALIGNMENT_PAIRS}
               onPress={() => { if (registration.solve()) setPanel("alignment"); }}
             >
@@ -158,7 +159,7 @@ export function ScanActions({ scans, tools, setDisplay, error, takeWaxup, export
       {anchoringTooth !== null && (
         <div className="sd-done-cancel sd-registration-actions" role="group" aria-label="Place crown">
           <p role="status">Choose the scan depth for tooth {anchoringTooth}</p>
-          <Button onPress={() => setAnchoringTooth(null)}>Cancel</Button>
+          <Button hint="Leave the crown at the depth it has" onPress={() => setAnchoringTooth(null)}>Cancel</Button>
         </div>
       )}
     </>

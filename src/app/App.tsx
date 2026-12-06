@@ -137,7 +137,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
       {...intake.dropHandlers}
     >
       <TopBar name={caseDesign?.design.designName ?? "Smile design"}
-        back={onRecords ? { word: caseDesign ? "Project files" : "Projects", onPress: () => void backToRecords() } : undefined}
+        back={onRecords ? { word: caseDesign ? "Project files" : "Projects", hint: caseDesign ? "Go back to the photographs and designs of this project" : "Go back to the list of projects", onPress: () => void backToRecords() } : undefined}
         designs={persist && !caseDesign ? { open: panel === "designs", onPress: () => {
           if (tool !== "none") finishTool();
           setPanel(panel === "designs" ? null : "designs");
@@ -196,7 +196,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
               <SmileMark animate />
             </div>
             <p className="sd-empty-title">Drop a photo of the smile</p>
-            <Button tone="accent" size="lg" onPress={intake.choosePhoto}>
+            <Button tone="accent" size="lg" hint="Open a photograph of the smile from this computer" onPress={intake.choosePhoto}>
               Choose a photo
             </Button>
             {error && panel !== "scan" ? (

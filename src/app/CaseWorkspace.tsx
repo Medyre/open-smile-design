@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowsLeftRight, BookOpen, FloppyDisk, DotsThree, PencilSimple, Plus, Trash, UploadSimple, X } from "@phosphor-icons/react";
 import { isCasePhoto, openCaseWorkspace, type CaseAsset, type CaseAssetRole, type CaseWorkspaceRepository, type LocalCase } from "../project/caseWorkspace";
+import { Tooltip } from "../ui/controls";
 import { DentalSymbol } from "../ui/icons";
 import { SCAN_FILE_ACCEPT } from "../scan";
 import { PHOTO_ACCEPT, readPhoto } from "./photo";
@@ -15,13 +16,16 @@ import "./caseWorkspace.css";
 
 const records = [
   // The retracted photograph alone is a whole design and where most people start: its slot comes first.
-  { role: "retracted", label: "Retracted photo", icon: "retracted" },
-  { role: "portrait", label: "Face photo", icon: "portrait" },
-  { role: "photo", label: "Previously saved photos", icon: "portrait" },
-  { role: "face-scan", label: "Face scan", icon: "face-scan" },
-  { role: "upper-scan", label: "Upper dental scan", icon: "scan" },
-  { role: "lower-scan", label: "Lower dental scan", icon: "scan" },
+  { role: "retracted", label: "Retracted photo", icon: "retracted", hint: "Choose a photo of the teeth held apart by cheek retractors from this computer" },
+  { role: "portrait", label: "Face photo", icon: "portrait", hint: "Choose a photo of the smiling face from this computer" },
+  { role: "photo", label: "Previously saved photos", icon: "portrait", hint: "Choose another photo for this project from this computer" },
+  { role: "face-scan", label: "Face scan", icon: "face-scan", hint: "Choose a 3D scan of the face from this computer" },
+  { role: "upper-scan", label: "Upper dental scan", icon: "scan", hint: "Choose a 3D scan of the upper arch from this computer" },
+  { role: "lower-scan", label: "Lower dental scan", icon: "scan", hint: "Choose a 3D scan of the lower arch from this computer" },
 ] as const;
+
+/** What the menu of a file in the project holds. */
+const FILE_ACTIONS_HINT = "Replace this file, move it to the other photo slot or remove it";
 
 type Props = {
   initialCaseId?: string | null;
@@ -43,7 +47,9 @@ function CaptureGuide({ onClose, children }: { onClose: () => void; children: Re
     onClick={event => { if (event.target === event.currentTarget) ref.current?.close(); }}>
     <div className="sd-capture-guide-body">
       {children}
-      <button type="button" className="sd-case-icon-button sd-capture-close" aria-label="Close the capture guide" onClick={() => ref.current?.close()}><X aria-hidden="true" /></button>
+      <Tooltip label="Close" hint="Put the capture guide away" side="left">
+        <button type="button" className="sd-case-icon-button sd-capture-close" aria-label="Close the capture guide" onClick={() => ref.current?.close()}><X aria-hidden="true" /></button>
+      </Tooltip>
     </div>
   </dialog>;
 }
@@ -53,10 +59,12 @@ function WhichPhoto({ asset, onPick }: { asset: CaseAsset; onPick: (role: "portr
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const dialog = ref.current; if (dialog && !dialog.open) dialog.showModal(); }, []);
   const slot = (role: "retracted" | "portrait", label: string) =>
-    <button type="button" className="sd-which-slot" data-role={role} onClick={() => { ref.current?.close(); onPick(role); }}>
-      <span className="sd-photo-frame">{asset.thumbnail ? <img src={asset.thumbnail} alt="" /> : null}<i /><i /><i /><i /></span>
-      <span className="sd-photo-caption"><strong>{label}</strong></span>
-    </button>;
+    <Tooltip hint={`Put this photograph in the ${label.toLowerCase()} slot`} side="bottom">
+      <button type="button" className="sd-which-slot" data-role={role} onClick={() => { ref.current?.close(); onPick(role); }}>
+        <span className="sd-photo-frame">{asset.thumbnail ? <img src={asset.thumbnail} alt="" /> : null}<i /><i /><i /><i /></span>
+        <span className="sd-photo-caption"><strong>{label}</strong></span>
+      </button>
+    </Tooltip>;
   return <dialog ref={ref} className="sd-which-photo" aria-label={`Which photo is ${asset.name}`}
     onCancel={event => { event.preventDefault(); ref.current?.close(); onPick("retracted"); }}>
     <div className="sd-which-photo-body">{slot("retracted", "Retracted photo")}{slot("portrait", "Face photo")}</div>
@@ -302,18 +310,24 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
           <div className="sd-case-heading">
             <h1>Open Smile Design</h1>
             <div className="sd-home-actions">
-              <button type="button" className="sd-case-primary" disabled={!repository || !!working} onClick={() => startProject()}>
-                <span>New project</span><ArrowRight aria-hidden="true" /></button>
-              {work && <button type="button" className="sd-case-link" onClick={work.open}>Open a saved file</button>}
+              <Tooltip hint="Start a project with the photographs of one smile" side="bottom">
+                <button type="button" className="sd-case-primary" disabled={!repository || !!working} onClick={() => startProject()}>
+                  <span>New project</span><ArrowRight aria-hidden="true" /></button>
+              </Tooltip>
+              {work && <Tooltip hint="Open a project saved as a file on this computer" side="bottom">
+                <button type="button" className="sd-case-link" onClick={work.open}>Open a saved file</button>
+              </Tooltip>}
             </div>
           </div>
           {cases.length > 0 && <ul className="sd-case-list" aria-label="Saved projects">{cases.map(record => {
             const cover = record.assets.find(item => item.role === "portrait" && item.thumbnail) ?? record.assets.find(item => item.thumbnail);
-            return <li key={record.id}><button type="button" disabled={!!working} className="sd-case-card" onClick={() => enter(record)}>
-              <span className="sd-case-cover">{cover?.thumbnail ? <img src={cover.thumbnail} alt="" /> : <DentalSymbol name="case" />}</span>
-              <span className="sd-case-card-text"><strong>{record.name}</strong><small>{record.assets.length} {record.assets.length === 1 ? "file" : "files"}</small></span>
-              <ArrowRight aria-hidden="true" />
-            </button></li>;
+            return <li key={record.id}><Tooltip hint="Open this project's photographs and designs" side="right">
+              <button type="button" disabled={!!working} className="sd-case-card" onClick={() => enter(record)}>
+                <span className="sd-case-cover">{cover?.thumbnail ? <img src={cover.thumbnail} alt="" /> : <DentalSymbol name="case" />}</span>
+                <span className="sd-case-card-text"><strong>{record.name}</strong><small>{record.assets.length} {record.assets.length === 1 ? "file" : "files"}</small></span>
+                <ArrowRight aria-hidden="true" />
+              </button>
+            </Tooltip></li>;
           })}</ul>}
           {status}
         </div>
@@ -343,8 +357,8 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
       if (role !== "photo") add(role, Array.from(event.dataTransfer.files));
     },
   });
-  const chooser = (role: CaseAssetRole, label: string) =>
-    <input type="file" aria-label={`Add ${label.toLowerCase()}`} multiple accept={isCasePhoto(role) ? PHOTO_ACCEPT : SCAN_FILE_ACCEPT} onChange={event => {
+  const chooser = (role: CaseAssetRole, label: string, hint: string) =>
+    <input type="file" aria-label={`Add ${label.toLowerCase()}`} aria-description={hint} multiple accept={isCasePhoto(role) ? PHOTO_ACCEPT : SCAN_FILE_ACCEPT} onChange={event => {
       add(role, Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = "";
     }} />;
   function fileRow(asset: CaseAsset, thumbnail: boolean) {
@@ -352,32 +366,43 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
       {thumbnail && asset.thumbnail && <img src={asset.thumbnail} alt="" />}
       <span className="sd-case-filename" title={asset.name}>{asset.name}</span>
       {removeId === asset.id ? <span className="sd-case-remove">
-        <button type="button" disabled={!!working} onClick={() => void run("Removing the file…", async () => {
-          update(await repository!.removeAsset(active!.id, asset.id)); setRemoveId(null);
-        })}>Remove file</button>
-        <button type="button" onClick={() => setRemoveId(null)}>Cancel</button>
+        <Tooltip hint="Take this file out of the project, where it can still be restored" side="top">
+          <button type="button" disabled={!!working} onClick={() => void run("Removing the file…", async () => {
+            update(await repository!.removeAsset(active!.id, asset.id)); setRemoveId(null);
+          })}>Remove file</button>
+        </Tooltip>
+        <Tooltip hint="Keep the file in the project" side="top">
+          <button type="button" onClick={() => setRemoveId(null)}>Cancel</button>
+        </Tooltip>
       </span> : <details className="sd-case-file-actions">
-        <summary aria-label={`Actions for ${asset.name}`}><DotsThree weight="bold" aria-hidden="true" /></summary>
-        <div><button type="button" disabled={!!working} onClick={event => {
+        <summary aria-label={`Actions for ${asset.name}`} aria-description={FILE_ACTIONS_HINT}>
+          <Tooltip hint={FILE_ACTIONS_HINT} side="top"><DotsThree weight="bold" aria-hidden="true" /></Tooltip>
+        </summary>
+        <div><Tooltip hint="Put another file in place of this one" side="right"><button type="button" disabled={!!working} onClick={event => {
           event.currentTarget.closest("details")?.removeAttribute("open");
           setReplacing(asset);
           if (replacementInput.current) {
             replacementInput.current.accept = isCasePhoto(asset.role) ? PHOTO_ACCEPT : SCAN_FILE_ACCEPT;
             replacementInput.current.click();
           }
-        }}><UploadSimple aria-hidden="true" />Replace</button>
+        }}><UploadSimple aria-hidden="true" />Replace</button></Tooltip>
         {/* The program tells the two photographs apart itself; where it was wrong, the photograph is moved here. */}
-        {(asset.role === "portrait" || asset.role === "retracted") && <button type="button" disabled={!!working} onClick={event => {
-          event.currentTarget.closest("details")?.removeAttribute("open");
-          void run("Moving the photo…", async () => update(await repository!.setPhotoRole(active!.id, asset.id, asset.role === "portrait" ? "retracted" : "portrait")));
-        }}><ArrowsLeftRight aria-hidden="true" />{asset.role === "portrait" ? "Use as retracted photo" : "Use as face photo"}</button>}
-        <button type="button" disabled={!!working} onClick={() => setRemoveId(asset.id)}><Trash aria-hidden="true" />Remove</button></div>
+        {(asset.role === "portrait" || asset.role === "retracted") && <Tooltip side="right"
+          hint={asset.role === "portrait" ? "Move this photograph to the retracted photo slot" : "Move this photograph to the face photo slot"}>
+          <button type="button" disabled={!!working} onClick={event => {
+            event.currentTarget.closest("details")?.removeAttribute("open");
+            void run("Moving the photo…", async () => update(await repository!.setPhotoRole(active!.id, asset.id, asset.role === "portrait" ? "retracted" : "portrait")));
+          }}><ArrowsLeftRight aria-hidden="true" />{asset.role === "portrait" ? "Use as retracted photo" : "Use as face photo"}</button>
+        </Tooltip>}
+        <Tooltip hint="Take this file out of the project" side="right">
+          <button type="button" disabled={!!working} onClick={() => setRemoveId(asset.id)}><Trash aria-hidden="true" />Remove</button>
+        </Tooltip></div>
       </details>}
     </li>;
   }
   // A photo slot is a viewfinder: empty it shows what belongs in it, filled it shows the photo itself.
   function photoSlot(item: typeof records[number]) {
-    const { role, label, icon } = item;
+    const { role, label, icon, hint } = item;
     const attached = active!.assets.filter(asset => asset.role === role);
     if (role === "photo" && !attached.length) return null;
     const chosen = role === "retracted" ? selectedSecond : designPhoto;
@@ -391,10 +416,12 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
     return <div className="sd-case-slot sd-photo-slot" key={role} data-role={role} data-filled={shown ? "" : undefined}
       data-next={next ? "" : undefined} {...dropOn(role)}>
       {role === "photo" ? <div className="sd-photo-frame">{picture}</div>
-        : <label className="sd-photo-frame" title={`Add ${label.toLowerCase()}`}>
-          {picture}
-          {chooser(role, label)}
-        </label>}
+        : <Tooltip label={`Add ${label.toLowerCase()}`} hint={hint} side="bottom">
+          <label className="sd-photo-frame">
+            {picture}
+            {chooser(role, label, hint)}
+          </label>
+        </Tooltip>}
       <div className="sd-photo-caption">
         <strong>{label}</strong>
         {!attached.length && <span>{role === "portrait" ? "Optional" : "Both arches, cheek retractors"}</span>}
@@ -403,15 +430,17 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
     </div>;
   }
   function scanSlot(item: typeof records[number]) {
-    const { role, label, icon } = item;
+    const { role, label, icon, hint } = item;
     const attached = active!.assets.filter(asset => asset.role === role);
     return <div className="sd-case-slot sd-scan-slot" key={role} data-role={role} data-filled={attached.length ? "" : undefined} {...dropOn(role)}>
-      <label className="sd-scan-add" title={`Add ${label.toLowerCase()}`}>
-        <span className="sd-case-role-icon"><DentalSymbol name={icon} /></span>
-        <span className="sd-scan-role">{label}</span>
-        <Plus aria-hidden="true" />
-        {chooser(role, label)}
-      </label>
+      <Tooltip hint={hint} side="bottom">
+        <label className="sd-scan-add">
+          <span className="sd-case-role-icon"><DentalSymbol name={icon} /></span>
+          <span className="sd-scan-role">{label}</span>
+          <Plus aria-hidden="true" />
+          {chooser(role, label, hint)}
+        </label>
+      </Tooltip>
       {attached.length > 0 && <ul className="sd-case-files">{attached.map(asset => fileRow(asset, false))}</ul>}
     </div>;
   }
@@ -434,28 +463,44 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
         intake(active.id, "photos", Array.from(event.dataTransfer.files));
       }}>
       <div className="sd-case-records-content">
-        <button type="button" className="sd-case-link sd-case-back" disabled={!!working} onClick={() => enter(null)}><ArrowLeft aria-hidden="true" />Projects</button>
+        <Tooltip hint="Go back to the list of projects" side="bottom">
+          <button type="button" className="sd-case-link sd-case-back" disabled={!!working} onClick={() => enter(null)}><ArrowLeft aria-hidden="true" />Projects</button>
+        </Tooltip>
         <div className="sd-case-heading">
           {editingName ? <form className="sd-case-rename" onSubmit={event => {
             event.preventDefault();
             void run("Renaming the project…", async () => { update(await repository!.rename(active.id, name)); setEditingName(false); });
           }}>
             <input autoFocus aria-label="Project name" value={name} maxLength={120} required onChange={event => setName(event.target.value)} />
-            <button type="submit" className="sd-case-secondary" disabled={!!working || !name.trim()}>Save</button>
-            <button type="button" className="sd-case-link" onClick={() => setEditingName(false)}>Cancel</button>
-          </form> : <div className="sd-case-title"><h1>{active.name}</h1><button type="button" aria-label="Rename project" className="sd-case-icon-button" onClick={() => { setName(active.name); setEditingName(true); }}><PencilSimple aria-hidden="true" /></button></div>}
+            <Tooltip hint="Give the project the name typed" side="bottom">
+              <button type="submit" className="sd-case-secondary" disabled={!!working || !name.trim()}>Save</button>
+            </Tooltip>
+            <Tooltip hint="Keep the project's old name" side="bottom">
+              <button type="button" className="sd-case-link" onClick={() => setEditingName(false)}>Cancel</button>
+            </Tooltip>
+          </form> : <div className="sd-case-title"><h1>{active.name}</h1><Tooltip label="Rename project" hint="Give this project another name" side="right">
+            <button type="button" aria-label="Rename project" className="sd-case-icon-button" onClick={() => { setName(active.name); setEditingName(true); }}><PencilSimple aria-hidden="true" /></button>
+          </Tooltip></div>}
           {/* Saving is offered once there is something to keep: a photograph. */}
-          {work && photos.length > 0 && <button type="button" className="sd-case-link sd-case-save" disabled={!!working} onClick={work.save}><FloppyDisk aria-hidden="true" />Save to file</button>}
-          <button type="button" className="sd-case-primary" disabled={!designPhoto || !hasRetracted || !!working} onClick={designSmile}>Design smile<ArrowRight aria-hidden="true" /></button>
+          {work && photos.length > 0 && <Tooltip hint="Write the project with its photographs into a file on this computer" side="bottom">
+            <button type="button" className="sd-case-link sd-case-save" disabled={!!working} onClick={work.save}><FloppyDisk aria-hidden="true" />Save to file</button>
+          </Tooltip>}
+          <Tooltip hint={hasRetracted ? "Open the editor, where a first design is proposed on these photographs" : "Open the editor once a retracted photo is added"} side="bottom">
+            <button type="button" className="sd-case-primary" disabled={!designPhoto || !hasRetracted || !!working} onClick={designSmile}>Design smile<ArrowRight aria-hidden="true" /></button>
+          </Tooltip>
         </div>
         {status}
         <div className="sd-case-groups" data-photos-only={SCANS ? undefined : ""}>
           <section className="sd-case-record-group sd-photos-group">
             <header>
               <span className="sd-photos-actions">
-                {active.assets.length >= 2 && <button type="button" className="sd-case-link sd-capture-toggle" aria-label="Align records" disabled={!!working}
-                  onClick={() => { setAlignThenDesign(false); setAlign(true); setError(""); }}><DentalSymbol name="align" />Align</button>}
-                <button type="button" className="sd-case-link sd-capture-toggle" aria-haspopup="dialog" aria-expanded={guide} onClick={() => setGuide(true)}><BookOpen aria-hidden="true" />Capture guide</button>
+                {active.assets.length >= 2 && <Tooltip hint="Match the photographs of this project to one another" side="bottom">
+                  <button type="button" className="sd-case-link sd-capture-toggle" aria-label="Align records" disabled={!!working}
+                    onClick={() => { setAlignThenDesign(false); setAlign(true); setError(""); }}><DentalSymbol name="align" />Align</button>
+                </Tooltip>}
+                <Tooltip hint="Read how to take photographs that work well here" side="bottom">
+                  <button type="button" className="sd-case-link sd-capture-toggle" aria-haspopup="dialog" aria-expanded={guide} onClick={() => setGuide(true)}><BookOpen aria-hidden="true" />Capture guide</button>
+                </Tooltip>
               </span>
             </header>
             {/* The longer instructions are a window over the files, put away by Escape or a press beside it: the photographs keep their place. */}
@@ -499,12 +544,14 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
           </section>}
         </div>
         {!!active.removed?.length && <details className="sd-case-removed">
-          <summary>Removed files ({active.removed.length})</summary>
+          <summary aria-description="Show the files taken out of this project"><Tooltip hint="Show the files taken out of this project" side="top"><span>Removed files ({active.removed.length})</span></Tooltip></summary>
           <ul className="sd-case-files">{active.removed.map(({ asset }) => <li className="sd-case-file" key={asset.id}>
             <span className="sd-case-filename">{asset.name}</span>
-            <button type="button" className="sd-case-link" aria-label={`Restore ${asset.name}`} disabled={!!working} onClick={() => void run("Restoring the file…", async () => {
-              update(await repository!.restoreAsset(active.id, asset.id));
-            })}>Restore</button>
+            <Tooltip hint="Put this file back into the project" side="left">
+              <button type="button" className="sd-case-link" aria-label={`Restore ${asset.name}`} disabled={!!working} onClick={() => void run("Restoring the file…", async () => {
+                update(await repository!.restoreAsset(active.id, asset.id));
+              })}>Restore</button>
+            </Tooltip>
           </li>)}</ul>
         </details>}
         <input hidden ref={replacementInput} type="file" aria-label="Replacement file" onChange={event => {

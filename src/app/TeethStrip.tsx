@@ -3,16 +3,17 @@
  * Tooth), then the teeth to pick. The list of teeth also stands alone on the left rail over the 3D view
  * (`ToothList`). Apart from the editor because three windows carry the same strip.
  */
+import { Tooltip } from "../ui/controls";
 import { crossesMidline } from "./toothOrder";
 import type { ScopeChart } from "./useScopeChart";
 import type { Stages } from "./useStages";
 import type { ToothSelection } from "./useToothSelection";
 
 const PARTS = [
-  ["library", "Crown library", "Library"],
-  ["arrangement", "Arrangement", "Arrange"],
-  ["form", "Form", "Form"],
-  ["tooth", "Tooth settings", "Tooth"],
+  ["library", "Crown library", "Library", "Choose the set of natural crowns the design is drawn from"],
+  ["arrangement", "Arrangement", "Arrange", "Place the row on the photo and set its size and proportions"],
+  ["form", "Form", "Form", "Shape the type, age, edges and outline of the crowns"],
+  ["tooth", "Tooth settings", "Tooth", "Set the tilt and pose of the chosen tooth"],
 ] as const;
 
 export function TeethStrip({ tools, scope, selection, hasPhoto, showWaxup }: {
@@ -28,26 +29,30 @@ export function TeethStrip({ tools, scope, selection, hasPhoto, showWaxup }: {
   return (
     <div className="sd-stage-strip" role="group" aria-label="Teeth stage" data-window-head="">
       <div className="sd-stage-parts">
-        <button type="button" aria-label="Select teeth to design" aria-pressed={panel === "scope"} disabled={!hasPhoto} onClick={() => {
-          setArchReference(null);
-          scope.setScopeDraft(scope.requested);
-          setIntroScope(false);
-          setPanel("scope");
-        }}>Select</button>
-        {PARTS.map(([part, name, word]) => {
+        <Tooltip hint="Choose which teeth the design makes new" side="bottom">
+          <button type="button" aria-label="Select teeth to design" aria-pressed={panel === "scope"} disabled={!hasPhoto} onClick={() => {
+            setArchReference(null);
+            scope.setScopeDraft(scope.requested);
+            setIntroScope(false);
+            setPanel("scope");
+          }}>Select</button>
+        </Tooltip>
+        {PARTS.map(([part, name, word, hint]) => {
           const on = part === "library" ? panel === "library" : part === "tooth" ? panel === "tooth"
             : panel === "proportions" && paramGroup === part;
-          return <button key={part} type="button" aria-label={name} aria-pressed={on}
-            disabled={part !== "library" && !hasPhoto} onClick={() => {
-              // Tooth with none chosen: the program chooses the first central rather than leave the part dim.
-              if (part === "tooth" && !activeTooth) {
-                const first = teeth.find((t) => t.fdi === 11 && t.state !== "kept") ?? teeth.find((t) => t.state !== "kept") ?? teeth[0];
-                if (!first) return;
-                selectedToothNow.current = first.fdi;
-                setSelectedTooth(first.fdi);
-              }
-              openTeethPart(part);
-            }}>{word}</button>;
+          return <Tooltip key={part} hint={hint} side="bottom">
+            <button type="button" aria-label={name} aria-pressed={on}
+              disabled={part !== "library" && !hasPhoto} onClick={() => {
+                // Tooth with none chosen: the program chooses the first central rather than leave the part dim.
+                if (part === "tooth" && !activeTooth) {
+                  const first = teeth.find((t) => t.fdi === 11 && t.state !== "kept") ?? teeth.find((t) => t.state !== "kept") ?? teeth[0];
+                  if (!first) return;
+                  selectedToothNow.current = first.fdi;
+                  setSelectedTooth(first.fdi);
+                }
+                openTeethPart(part);
+              }}>{word}</button>
+          </Tooltip>;
         })}
       </div>
       {hasPhoto && teeth.length > 0 && !showWaxup && <ToothList selection={selection} />}
@@ -66,19 +71,22 @@ export function ToothList({ selection, list = false }: {
     <Item key={t.fdi} className="sd-teeth-item">
       {/* A break where the list crosses the midline or passes to the other arch. */}
       {crossesMidline(teeth[i - 1]?.fdi, t.fdi) && <span className="sd-teeth-mid" aria-hidden="true" />}
-      <button
-        type="button"
-        className="sd-tooth"
-        aria-label={`Tooth ${t.fdi}`}
-        aria-description={t.state === "kept" ? "Original area kept" : undefined}
-        data-kept={t.state === "kept" ? "" : undefined}
-        aria-pressed={selectedTooth === t.fdi || affectedTeeth.includes(t.fdi)}
-        // The chosen tooth itself; the others pressed are the ones its edits reach (its twin by default).
-        aria-current={selectedTooth === t.fdi || undefined}
-        onClick={(event) => selectFromChart(t.fdi, event)}
-      >
-        {t.fdi}
-      </button>
+      <Tooltip side={list ? "right" : "bottom"} hint={t.state === "kept"
+        ? `Choose tooth ${t.fdi}, kept as in the photo, to see its settings`
+        : `Choose tooth ${t.fdi} to change it, or add it to the chosen teeth with Shift`}>
+        <button
+          type="button"
+          className="sd-tooth"
+          aria-label={`Tooth ${t.fdi}`}
+          data-kept={t.state === "kept" ? "" : undefined}
+          aria-pressed={selectedTooth === t.fdi || affectedTeeth.includes(t.fdi)}
+          // The chosen tooth itself; the others pressed are the ones its edits reach (its twin by default).
+          aria-current={selectedTooth === t.fdi || undefined}
+          onClick={(event) => selectFromChart(t.fdi, event)}
+        >
+          {t.fdi}
+        </button>
+      </Tooltip>
     </Item>
   ));
   return list

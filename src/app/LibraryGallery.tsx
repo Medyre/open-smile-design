@@ -23,7 +23,7 @@ import {
   type CrownCollection,
   type CrownFdi,
 } from "../teeth";
-import { Button } from "../ui/controls";
+import { Button, Tooltip } from "../ui/controls";
 import { SCANS } from "./features";
 
 import { outlineProfile, rankImportedLibraries, shapeRank, type ImportedOrder, type ShapeOrder } from "./libraryShapeRank";
@@ -35,6 +35,9 @@ type Filter = "all" | CollectionStyle;
  * others differed from these by less than a shade of form). A design made with another still opens with it.
  */
 const OFFERED_COLLECTIONS: ReadonlySet<string> = new Set(["natural-soft"]);
+
+const VARIANTS_HINT = "Show the other sets of crowns the design can be drawn from";
+const CREDITS_HINT = "Show where the crown shapes come from and under which licence";
 
 /**
  * The library's pictures made while nothing else happens, one per idle moment, so that opening Teeth finds them
@@ -301,6 +304,7 @@ export function LibraryGallery({
       const naturalFallbackPaths = naturalThumbs.get(set.id)?.paths ?? null;
       return (
       <li key={set.id}>
+        <Tooltip hint={`Draw the designed teeth from the ${set.title} set of natural crowns`} side="left">
         <button
           type="button"
           className="sd-collection-card"
@@ -338,6 +342,7 @@ export function LibraryGallery({
           )}
           <span className="sd-collection-name">{set.title}</span>
         </button>
+        </Tooltip>
       </li>
       );
     }
@@ -347,6 +352,7 @@ export function LibraryGallery({
     const gradId = `sd-enamel-${collection.id}`;
     return (
       <li key={collection.id}>
+        <Tooltip hint={`Draw the designed teeth from the ${collection.name} crowns`} side="left">
         <button
           type="button"
           className="sd-collection-card"
@@ -384,6 +390,7 @@ export function LibraryGallery({
           )}
           <span className="sd-collection-name">{collection.name}</span>
         </button>
+        </Tooltip>
       </li>
     );
   };
@@ -398,10 +405,14 @@ export function LibraryGallery({
           {/* One library, its forms bent by Teeth › Form; the other sets stand as its variants. */}
           <ul className="sd-collection-grid sd-library-main" aria-label="Library">{first && renderCard(first)}</ul>
           <details className="sd-detailed sd-library-variants" open={variantChosen || undefined}>
-            <summary className="sd-detailed-head">
-              <svg className="sd-detailed-sign" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"
-                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 5l6 5-6 5" /></svg>
-              Variants
+            <summary className="sd-detailed-head" aria-description={VARIANTS_HINT}>
+              <Tooltip hint={VARIANTS_HINT} side="top">
+                <span className="sd-detailed-words">
+                  <svg className="sd-detailed-sign" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"
+                    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 5l6 5-6 5" /></svg>
+                  Variants
+                </span>
+              </Tooltip>
             </summary>
             <ul className="sd-collection-grid" aria-label="Library variants">{variants.map(renderCard)}</ul>
           </details>
@@ -425,6 +436,7 @@ export function LibraryGallery({
           <ul className="sd-designs" aria-label="Imported device libraries">
             {rankImportedLibraries(userLibraries, referenceFdi, importedOrder).map(({ library, dimensions }) => (
               <li key={library.id}>
+                <Tooltip hint="Draw the designed teeth from this imported library" side="left">
                 <button
                   type="button"
                   className="sd-design-entry"
@@ -437,6 +449,7 @@ export function LibraryGallery({
                     : `FDI ${referenceFdi} unassigned`}</small>
                   <small>{applyingId === library.id ? "Applying…" : plan ? libraryCoverageLabel(plan, library) : `${library.crowns.length} teeth`}</small>
                 </button>
+                </Tooltip>
               </li>
             ))}
           </ul>
@@ -445,12 +458,12 @@ export function LibraryGallery({
 
       {error && <p className="sd-design-error" role="alert">{error}</p>}
 
-      <details className="sd-credits"><summary>Credits</summary><p className="sd-library-credit">{naturalLibraryCredit()}</p></details>
+      <details className="sd-credits"><summary aria-description={CREDITS_HINT}><Tooltip hint={CREDITS_HINT} side="top"><span>Credits</span></Tooltip></summary><p className="sd-library-credit">{naturalLibraryCredit()}</p></details>
 
       <div className="sd-library-footer">
         {/* Crown libraries of one's own come as meshes: with the scans, behind `?scans` (photographs only). */}
-        {SCANS && <Button onPress={onOpenDeviceImport}>My libraries</Button>}
-        {hasPhoto && onDone && <Button tone="accent" onPress={onDone}>Done</Button>}
+        {SCANS && <Button hint="Open the crown libraries imported from your own files" onPress={onOpenDeviceImport}>My libraries</Button>}
+        {hasPhoto && onDone && <Button tone="accent" hint="Put the library away" onPress={onDone}>Done</Button>}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Tooltip } from "../ui/controls";
 import { CHART_TEETH, CHART_VIEWBOX } from "./treatmentChartShapes";
 import "./treatmentScopePicker.css";
 
@@ -13,6 +14,8 @@ const CHART_ORDER: readonly number[] = ARCHES.flatMap((arch) => [...arch.fdis]);
  * at the canines).
  */
 export const DEFAULT_TREATMENT_SCOPE: readonly number[] = ARCHES[0].fdis.filter((id) => id % 10 <= 3);
+/** What the chart's drawing does, said once for all its teeth. */
+const TEETH_HINT = "Press a tooth, or drag across several, to design it new or leave it as in the photo";
 const PRESETS = [
   { label: "3–3", last: 3 },
   { label: "5–5", last: 5 },
@@ -107,17 +110,20 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
     <div className="sd-treatment-scope" role="group" aria-label="Teeth to design">
       {/* On a narrow screen the chart scrolls; these bring one side of the person's mouth into view. */}
       <div className="sd-treatment-scope__sides" role="group" aria-label="Show chart side">
-        <button type="button" className="sd-step-chip" title="The person's right: 11 to 18" onClick={() => scroll.current?.scrollTo({ left: 0 })}>
-          Right side
-        </button>
-        <button
-          type="button"
-          className="sd-step-chip"
-          title="The person's left: 21 to 28"
-          onClick={() => scroll.current?.scrollTo({ left: scroll.current.scrollWidth })}
-        >
-          Left side
-        </button>
+        <Tooltip hint="Bring the person's right side of the chart, 11 to 18, into view" side="bottom">
+          <button type="button" className="sd-step-chip" onClick={() => scroll.current?.scrollTo({ left: 0 })}>
+            Right side
+          </button>
+        </Tooltip>
+        <Tooltip hint="Bring the person's left side of the chart, 21 to 28, into view" side="bottom">
+          <button
+            type="button"
+            className="sd-step-chip"
+            onClick={() => scroll.current?.scrollTo({ left: scroll.current.scrollWidth })}
+          >
+            Left side
+          </button>
+        </Tooltip>
       </div>
       <div className="sd-treatment-scope__scroll" ref={scroll}>
         <div className="sd-treatment-scope__chart">
@@ -129,18 +135,22 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
                   const ids = fdis.filter((id) => id % 10 <= last);
                   const supported = ids.every((id) => available.has(id));
                   const current = fdis.every((id) => selected.has(id) === ids.includes(id));
+                  const hint = current ? `Design none of the ${word.toLowerCase()} teeth`
+                    : last === 3 ? `Design the six ${word.toLowerCase()} front teeth, canine to canine`
+                    : `Design the ${word.toLowerCase()} teeth from the second premolar on one side to the other`;
                   return (
-                    <button
-                      type="button"
-                      className="sd-step-chip"
-                      key={preset}
-                      aria-pressed={current}
-                      disabled={!supported && !current}
-                      // A lit set is put off by the same press: no separate Clear beside it.
-                      onClick={() => replaceArch(fdis, current ? [] : ids)}
-                    >
-                      {preset}
-                    </button>
+                    <Tooltip key={preset} hint={hint} side={jaw === "upper" ? "top" : "bottom"}>
+                      <button
+                        type="button"
+                        className="sd-step-chip"
+                        aria-pressed={current}
+                        disabled={!supported && !current}
+                        // A lit set is put off by the same press: no separate Clear beside it.
+                        onClick={() => replaceArch(fdis, current ? [] : ids)}
+                      >
+                        {preset}
+                      </button>
+                    </Tooltip>
                   );
                 })}
               </div>
@@ -148,6 +158,8 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
             // Both arches are drawn in one place, one layer each: the upper and lower teeth are
             // seen from the front in occlusion. A press lands on the visible outline of a tooth.
             const teeth = (
+              // The drawing is one anchor: a tip on each small tooth would hide its neighbours.
+              <Tooltip hint={TEETH_HINT} side={jaw === "upper" ? "top" : "bottom"}>
               <svg className="sd-treatment-scope__drawing" viewBox={CHART_VIEWBOX}>
                 {CHART_TEETH.filter((tooth) => (tooth.fdi < 30) === (jaw === "upper")).map((tooth) => {
                   const on = selected.has(tooth.fdi);
@@ -160,6 +172,7 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
                       tabIndex={disabled ? -1 : 0}
                       className="sd-treatment-scope__tooth"
                       aria-label={`Include FDI ${tooth.fdi}`}
+                      aria-description={TEETH_HINT}
                       aria-pressed={on}
                       aria-disabled={disabled || undefined}
                       data-fdi={tooth.fdi}
@@ -170,7 +183,6 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
                         press(event.shiftKey);
                       }}
                     >
-                      <title>{`FDI ${tooth.fdi}`}</title>
                       <path d={tooth.d} vectorEffect="non-scaling-stroke" />
                       <text x={tooth.label[0]} y={tooth.label[1]} className="sd-treatment-scope__number">
                         {tooth.fdi}
@@ -179,6 +191,7 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
                   );
                 })}
               </svg>
+              </Tooltip>
             );
             return (
               <div key={label} role="group" aria-label={label} className="sd-treatment-scope__arch" data-jaw={jaw}>

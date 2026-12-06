@@ -16,7 +16,7 @@ import { parseToothBowXml } from "../library/toothBowXml";
 import {
   extractLibraryZipEntries, extractLibraryZipText, listLibraryZipEntries, listLibraryZipMetadata,
 } from "../library/zip";
-import { Button } from "../ui/controls";
+import { Button, Tooltip } from "../ui/controls";
 
 const AXES = ["+x", "-x", "+y", "-y", "+z", "-z"] as const;
 const ACCEPT = ".zip,.rar,.stl,.ply,.obj,.eoff";
@@ -251,8 +251,8 @@ export function UserLibraryPanel({ onApply, canApply, onLibrariesChange, plan }:
   return (
     <div className="sd-user-library">
       <div className="sd-video-actions">
-        <Button onPress={() => fileInput.current?.click()} disabled={!!step}>Choose files or ZIP</Button>
-        <Button onPress={() => folderInput.current?.click()} disabled={!!step}>Choose folder</Button>
+        <Button hint="Choose crown meshes, one per tooth, or a ZIP of them from this computer" onPress={() => fileInput.current?.click()} disabled={!!step}>Choose files or ZIP</Button>
+        <Button hint="Choose a folder of crown meshes from this computer" onPress={() => folderInput.current?.click()} disabled={!!step}>Choose folder</Button>
       </div>
       <input ref={fileInput} type="file" multiple accept={ACCEPT} className="sd-visually-hidden"
         aria-hidden="true" tabIndex={-1} onChange={filesChanged} />
@@ -369,7 +369,9 @@ export function UserLibraryPanel({ onApply, canApply, onLibrariesChange, plan }:
           {duplicated && <p className="sd-design-error" role="alert">Assign one file per tooth in a library.</p>}
           {orientation.incisal.slice(1) === orientation.palatal.slice(1) &&
             <p className="sd-design-error" role="alert">Choose perpendicular incisal and palatal directions.</p>}
-          <button type="submit" className="sd-button" data-tone="accent" disabled={!canSave || !!step}>Save library</button>
+          <Tooltip hint="Keep these crowns as a library of your own on this computer" side="top">
+            <button type="submit" className="sd-button" data-tone="accent" disabled={!canSave || !!step}>Save library</button>
+          </Tooltip>
         </form>
       )}
 
@@ -377,15 +379,19 @@ export function UserLibraryPanel({ onApply, canApply, onLibrariesChange, plan }:
         <ul className="sd-designs" aria-label="My crown libraries">
           {libraries.map((library) => (
             <li key={library.id} className="sd-user-lib-item">
-              <button className="sd-design-entry" type="button" disabled={!canApply || !!step || (!!plan && !libraryCoverage(plan, library).matched.length)}
-                onClick={() => void run("Applying library", (signal) => onApply(library, signal))}>
-                <span>{library.name}</span>
-                <small>{plan ? libraryCoverageLabel(plan, library) : `${library.crowns.length} teeth`}</small>
-              </button>
-              <button className="sd-user-lib-remove" type="button" disabled={!!step}
-                aria-label="Remove library" title={`Remove ${library.name}`} onClick={() => removeLibrary(library.id)}>
-                ×
-              </button>
+              <Tooltip hint="Draw the designed teeth from this library" side="left">
+                <button className="sd-design-entry" type="button" disabled={!canApply || !!step || (!!plan && !libraryCoverage(plan, library).matched.length)}
+                  onClick={() => void run("Applying library", (signal) => onApply(library, signal))}>
+                  <span>{library.name}</span>
+                  <small>{plan ? libraryCoverageLabel(plan, library) : `${library.crowns.length} teeth`}</small>
+                </button>
+              </Tooltip>
+              <Tooltip label={`Remove ${library.name}`} hint="Take this library off this computer" side="left">
+                <button className="sd-user-lib-remove" type="button" disabled={!!step}
+                  aria-label="Remove library" onClick={() => removeLibrary(library.id)}>
+                  ×
+                </button>
+              </Tooltip>
             </li>
           ))}
         </ul>

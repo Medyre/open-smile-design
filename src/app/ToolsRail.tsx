@@ -13,11 +13,11 @@ import type { ToothSelection } from "./useToothSelection";
 
 /** Each stage opens its window beside the photo and puts its own handles on it. */
 export const STAGES: readonly { stage: Stage; label: string; hint: string; icon: ReactNode }[] = [
-  { stage: "face", label: "Face", hint: "Facial references: points and lines", icon: <FaceLinesIcon /> },
-  { stage: "lips", label: "Lips", hint: "Lip contour", icon: <MouthIcon /> },
-  { stage: "teeth", label: "Teeth", hint: "Selection, library, arrangement, form, measurements", icon: <ToothIcon /> },
-  { stage: "gingiva", label: "Gingiva", hint: "Gingival level and zeniths", icon: <DentalSymbol name="gingiva" /> },
-  { stage: "colour", label: "Colour", hint: "Shade", icon: <DentalSymbol name="color" /> },
+  { stage: "face", label: "Face", hint: "Set the facial midline and the lines across the face that the design follows", icon: <FaceLinesIcon /> },
+  { stage: "lips", label: "Lips", hint: "Correct the outline of the lips, which the teeth are drawn inside", icon: <MouthIcon /> },
+  { stage: "teeth", label: "Teeth", hint: "Choose, arrange and shape the designed teeth", icon: <ToothIcon /> },
+  { stage: "gingiva", label: "Gingiva", hint: "Set the gum line and the zenith of each tooth", icon: <DentalSymbol name="gingiva" /> },
+  { stage: "colour", label: "Colour", hint: "Choose the colour of the teeth and how light plays in them", icon: <DentalSymbol name="color" /> },
 ];
 
 export function ToolsRail({ plan, alone, tools, scans, selection, startRegistration }: {
@@ -49,7 +49,7 @@ export function ToolsRail({ plan, alone, tools, scans, selection, startRegistrat
       ))}
       {scan && hasPhoto && !waxupReview.draft && (
         <IconButton
-          label="Align photo and scan" caption="Align"
+          label="Align photo and scan" caption="Align" hint="Lay the 3D scan over the photo by matching points on both"
           side="left"
           icon={<DentalSymbol name="align" />}
           active={!!registration.draft || panel === "alignment"}
@@ -61,15 +61,15 @@ export function ToolsRail({ plan, alone, tools, scans, selection, startRegistrat
         />
       )}
       {scanInView && selection.activeTooth && !showWaxup && canPlace && !registration.draft && (
-        <IconButton label="Tooth settings" caption="Tooth" side="left" icon={<DentalSymbol name="tooth-settings" />}
+        <IconButton label="Tooth settings" caption="Tooth" hint="Change the chosen tooth on the scan" side="left" icon={<DentalSymbol name="tooth-settings" />}
           active={panel === "tooth"} onPress={() => setPanel(panel === "tooth" ? null : "tooth")} />
       )}
       {scanInView && !registration.draft && anchoringTooth === null && (
-        <IconButton label="Crown library" caption="Library" side="left" icon={<DentalSymbol name="library" />}
+        <IconButton label="Crown library" caption="Library" hint="Choose the set of crowns the design is made from" side="left" icon={<DentalSymbol name="library" />}
           active={panel === "library"} onPress={() => { finishTool(); setPanel(panel === "library" ? null : "library"); }} />
       )}
       {canPlace && plan.teeth.some((tooth) => tooth.state !== "kept" && !tooth.pose3d) && (
-        <IconButton label="Place crowns on scan" caption="Place" side="left" icon={<DentalSymbol name="place" />} onPress={placeDesign} />
+        <IconButton label="Place crowns on scan" caption="Place" hint="Stand the designed crowns on the 3D scan" side="left" icon={<DentalSymbol name="place" />} onPress={placeDesign} />
       )}
     </Rail>
   );

@@ -8,7 +8,7 @@ import { ArrowUUpLeft } from "@phosphor-icons/react";
 import { describeFdi, isFdi } from "../core/fdi";
 import { Button, IconButton } from "../ui/controls";
 import { RowGuide, type RowPlace } from "./RowGuide";
-import { UNDO_HINT } from "./TopBar";
+import { UNDO_KEYS } from "./TopBar";
 import type { PhotoPicks } from "./usePhotoPicks";
 import type { ScanWork } from "./useScanWork";
 import type { Stages } from "./useStages";
@@ -34,9 +34,10 @@ export function PhotoPickBars({ hasPhoto, tools, scans, pending, picks }: {
               "Mark the person's left cusp of " + ((archReference.jaw === "upper" ? 20 : 30) + archReference.extent),
               "Mark the central incisal midpoint",
             ][archReference.points.length]}</span>
-            <Button onPress={() => setArchReference(null)}>Cancel</Button>
+            <Button hint="Stop marking the arch and keep the design as it is" onPress={() => setArchReference(null)}>Cancel</Button>
           </> : (["upper", "lower"] as const).map(jaw => pending.some(id => isFdi(id) && describeFdi(id).jaw === jaw)
-            ? <Button key={jaw} onPress={() => beginArchReference(jaw)}>Mark {jaw} arch</Button> : null)}
+            ? <Button key={jaw} hint={`Press two cusps and the middle of the ${jaw} front teeth on the photo to give the new teeth their place`}
+              onPress={() => beginArchReference(jaw)}>Mark {jaw} arch</Button> : null)}
         </div>
       )}
 
@@ -44,8 +45,8 @@ export function PhotoPickBars({ hasPhoto, tools, scans, pending, picks }: {
         <div className="sd-reference-actions sd-place-row" role="group" aria-label="Sides of 11">
           <span role="status">{!placing.length ? "Press one side of 11 at its widest" : "Press the other side of 11"}</span>
           <div className="sd-place-row-buttons">
-            <IconButton label="Undo point" hint={UNDO_HINT} side="top" icon={<ArrowUUpLeft />} onPress={backPlacing} disabled={!placing.length} />
-            <Button onPress={cancelPlacing}>Cancel</Button>
+            <IconButton label="Undo point" keys={UNDO_KEYS} hint="Take back the last point pressed on the photo" side="top" icon={<ArrowUUpLeft />} onPress={backPlacing} disabled={!placing.length} />
+            <Button hint="Stop marking the sides of 11 and leave the photo unchanged" onPress={cancelPlacing}>Cancel</Button>
           </div>
         </div>
       )}
@@ -57,21 +58,21 @@ export function PhotoPickBars({ hasPhoto, tools, scans, pending, picks }: {
           <RowGuide asked={asked} done={pressed} />
           <span role="status">{last ? "Placing the row" : !mid ? "Press the contact of the central incisors at their edge" : !first ? "Press the tip of a canine" : "Press the tip of the other canine"}</span>
           <div className="sd-place-row-buttons">
-            <IconButton label="Undo point" hint={UNDO_HINT} side="top" icon={<ArrowUUpLeft />} onPress={backPlacing} disabled={!mid} />
-            <Button onPress={cancelPlacing}>Cancel</Button>
+            <IconButton label="Undo point" keys={UNDO_KEYS} hint="Take back the last point pressed on the photo" side="top" icon={<ArrowUUpLeft />} onPress={backPlacing} disabled={!mid} />
+            <Button hint="Stop placing the row and leave it in its place" onPress={cancelPlacing}>Cancel</Button>
           </div>
         </div>;
       })()}
       {pickingJunction && !panel && (
         <div className="sd-reference-actions" role="group" aria-label="Incisal target">
           <span>Mark where 11 and 21 should meet at the incisal edge</span>
-          <Button onPress={cancelJunction}>Cancel</Button>
+          <Button hint="Stop marking and leave the incisal target in its place" onPress={cancelJunction}>Cancel</Button>
         </div>
       )}
       {shadePick && !panel && (
         <div className="sd-reference-actions" role="group" aria-label="Sample enamel colour">
           <span>Colour from the photo · {shadePick.fdi === null ? "all teeth" : `tooth ${shadePick.fdi}`}</span>
-          <Button onPress={finishShadePick}>Cancel</Button>
+          <Button hint="Stop picking and keep the colour the teeth have" onPress={finishShadePick}>Cancel</Button>
         </div>
       )}
     </>

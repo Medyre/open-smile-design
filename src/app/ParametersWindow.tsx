@@ -111,12 +111,14 @@ export function ParametersWindow(props: {
             onRowSize={edits.setRowSize}
             // One way to lay the row on the photo: three presses on a retracted photograph, else the centrals' edge.
             onPlaceRow={props.onPlaceRow ?? (guided && teeth.some((t) => t.fdi < 30 && t.fdi % 10 <= 5 && t.state !== "kept") ? props.onMarkTarget : undefined)}
+            placeRowHint={props.onPlaceRow ? undefined : "Press where 11 and 21 should meet at their edge to stand the row there"}
             calibration={plan.photo && (props.onMarkIncisor || knowsOwnIncisor(committedPlan, activePair)) ? {
               mm: calibratedIncisorWidth(committedPlan, activePair), onCommit: edits.calibrate,
               known: knowsOwnIncisor(committedPlan, activePair), onMark: props.onMarkIncisor,
             } : undefined}
             detailed={guided ? (
-              <Button disabled={refreshed === plan} onPress={() => { push(refreshed); setPanel(null); }}>
+              <Button disabled={refreshed === plan} hint="Make a new proposal from the facial references, keeping the edits made by hand"
+                onPress={() => { push(refreshed); setPanel(null); }}>
                 Propose again, keeping hand edits
               </Button>
             ) : undefined} />

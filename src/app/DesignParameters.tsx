@@ -12,7 +12,7 @@ import type { ToothShade, ViewPlan } from "../core/view";
 import { PATTERN_ZENITH_DROP, type GingivalPattern } from "../scene/gingivalLine";
 import type { GingivalMode } from "../scene/fitGingivalMargins";
 import { MAX_HIGHLIGHT_STRENGTH, type SurfaceCharacter } from "../teeth";
-import { Action, Button, DetailedSettings, Segmented, Slider } from "../ui/controls";
+import { Action, Button, DetailedSettings, Segmented, Slider, Tooltip } from "../ui/controls";
 import { nearestShadeStep } from "./windowValues";
 import { drawnDefaultShade } from "../scene/paintAfter";
 import { ColourOptics } from "./ColourOptics";
@@ -49,10 +49,10 @@ function GumDrawing({ pattern }: { pattern: GingivalPattern }) {
 }
 
 const GUM_PATTERNS = [
-  { value: "calamita", name: "Shallow step" },
-  { value: "w", name: "Deep step" },
-  { value: "v", name: "Near level" },
-] as const satisfies readonly { value: GingivalPattern; name: string }[];
+  { value: "calamita", name: "Shallow step", hint: "Set the laterals' zeniths a little below those of the centrals and canines" },
+  { value: "w", name: "Deep step", hint: "Set the laterals' zeniths well below those of the centrals and canines" },
+  { value: "v", name: "Near level", hint: "Set the zeniths of centrals, laterals and canines almost on one line" },
+] as const satisfies readonly { value: GingivalPattern; name: string; hint: string }[];
 
 /** A slider's end drawn as the tooth colour it leads to. */
 function ToothDot({ lch }: { lch: Lch }) {
@@ -109,17 +109,28 @@ export type DesignParametersProps = {
   };
 };
 
+/** What each step of the shade ladder gives the teeth. */
+const SHADE_HINTS: Readonly<Record<string, string>> = {
+  "bleach-2": "Colour the designed teeth in the brightest bleached white",
+  "bleach-1": "Colour the designed teeth in a bleached white",
+  light: "Colour the designed teeth in a light natural shade",
+  natural: "Colour the designed teeth in an average natural shade",
+  medium: "Colour the designed teeth a little darker and warmer than average",
+  warm: "Colour the designed teeth in a warm, yellowish shade",
+  deep: "Colour the designed teeth in the darkest, warmest shade",
+};
+
 /** A crown hides the tooth under it; a veneer is thin, and the tooth in the photo shows through it. */
 const RESTORATION_OPTIONS = [
-  { value: "crown", word: "Opaque" },
-  { value: "veneer", word: "Thin" },
+  { value: "crown", word: "Opaque", hint: "Draw the new teeth so that nothing of the old tooth shows through" },
+  { value: "veneer", word: "Thin", hint: "Draw the new teeth as a thin layer that lets the old tooth show through" },
 ] as const;
 
 /** Where the necks stand: on the gum line the design gives them, or on the photograph's own gum. */
 const GINGIVAL_MODES = [
-  { value: "plasty", word: "Designed" },
-  { value: "existing", word: "As in the photo" },
-] as const satisfies readonly { value: GingivalMode; word: string }[];
+  { value: "plasty", word: "Designed", hint: "Stand the necks of the new teeth on the designed gum line" },
+  { value: "existing", word: "As in the photo", hint: "Stand the necks of the new teeth on the person's own gum line in the photo" },
+] as const satisfies readonly { value: GingivalMode; word: string; hint: string }[];
 
 function GingivaControls({ mode, onMode, pattern, onPattern, reference, tooth, preview }: NonNullable<DesignParametersProps["gingiva"]>) {
   const selected = mode === "existing" ? null : pattern;
@@ -128,32 +139,36 @@ function GingivaControls({ mode, onMode, pattern, onPattern, reference, tooth, p
       {preview && <div className="sd-gingiva-preview">
         <p role="status">Zeniths outside the photo ({preview.teeth.join(", ")}).</p>
         <div className="sd-gingiva-preview-actions">
-          <Button tone="accent" onPress={preview.apply}>Apply anyway</Button>
-          <Button onPress={preview.cancel}>Cancel preview</Button>
+          <Button tone="accent" hint="Lay the gum pattern even where some zeniths fall outside the photo" onPress={preview.apply}>Apply anyway</Button>
+          <Button hint="Leave the gum line unchanged" onPress={preview.cancel}>Cancel preview</Button>
         </div>
       </div>}
       {reference && (
-        <button type="button" className="sd-gingiva-reference" aria-pressed={reference.shown} onClick={reference.toggle}>
-          <span className="sd-gingiva-reference-sample" aria-hidden="true" />
-          <span>Show photo margin</span>
-          {reference.shown && <Check aria-hidden="true" />}
-        </button>
+        <Tooltip hint={reference.shown ? "Hide the person's own gum line" : "Draw the person's own gum line from the photo over the design"} side="top">
+          <button type="button" className="sd-gingiva-reference" aria-pressed={reference.shown} onClick={reference.toggle}>
+            <span className="sd-gingiva-reference-sample" aria-hidden="true" />
+            <span>Show photo margin</span>
+            {reference.shown && <Check aria-hidden="true" />}
+          </button>
+        </Tooltip>
       )}
       {!preview && tooth?.restore && (
         <div className="sd-gingiva-tooth" role="group" aria-label={"Zenith of tooth " + tooth.fdi}>
-          <Button onPress={tooth.restore}>Restore photo margin of {tooth.fdi}</Button>
+          <Button hint={`Put the zenith of ${tooth.fdi} back on the person's own gum line`} onPress={tooth.restore}>Restore photo margin of {tooth.fdi}</Button>
         </div>
       )}
       {onPattern && <div className="sd-gingiva-preset-field">
         <span className="sd-field-label">Gum pattern</span>
         <div className="sd-gingiva-presets" role="group" aria-label="Gum pattern">
-          {GUM_PATTERNS.map(({ value, name }) => (
-            <button key={value} type="button" className="sd-gingiva-preset" aria-pressed={selected === value}
-              data-preview={preview?.pattern === value || undefined} onClick={() => onPattern(value)}>
-              <GumDrawing pattern={value} />
-              <span>{name}</span>
-              {selected === value && <Check className="sd-gingiva-preset-check" aria-hidden="true" />}
-            </button>
+          {GUM_PATTERNS.map(({ value, name, hint }) => (
+            <Tooltip key={value} hint={hint} side="top">
+              <button type="button" className="sd-gingiva-preset" aria-pressed={selected === value}
+                data-preview={preview?.pattern === value || undefined} onClick={() => onPattern(value)}>
+                <GumDrawing pattern={value} />
+                <span>{name}</span>
+                {selected === value && <Check className="sd-gingiva-preset-check" aria-hidden="true" />}
+              </button>
+            </Tooltip>
           ))}
         </div>
       </div>}
@@ -206,39 +221,45 @@ export function DesignParameters(props: DesignParametersProps) {
         <section aria-label="Colour" className="sd-param-group">
           {props.activeFdi !== null && (
             <Segmented label="Apply to" value={onlyTooth ? "tooth" : "all"}
-              options={[{ value: "all", word: "All teeth" }, { value: "tooth", word: `Tooth ${props.activeFdi}` }]}
+              options={[
+                { value: "all", word: "All teeth", hint: "Change the colour of every designed tooth together" },
+                { value: "tooth", word: `Tooth ${props.activeFdi}`, hint: "Change the colour of the chosen tooth only" },
+              ]}
               onChange={(v) => props.onShadeOnlyTooth(v === "tooth")} />
           )}
           <div className="sd-shade-ladder" role="radiogroup" aria-label="Shade">
             {SHADE_PRESETS.map((p) => (
-              <button key={p.id} type="button" role="radio" className="sd-shade-step"
-                aria-checked={preset?.id === p.id} aria-label={p.name}
-                data-near={!preset && near.id === p.id ? "" : undefined}
-                title={!preset && near.id === p.id ? "Nearest to the colour in use" : undefined}
-                onClick={() => send(p.id)}>
-                <Swatch lch={p.lch} />
-                <span>{p.name}</span>
-              </button>
+              <Tooltip key={p.id} side="top"
+                hint={!preset && near.id === p.id ? `${SHADE_HINTS[p.id] ?? "Colour the designed teeth in this step"}, the step nearest to their colour now` : SHADE_HINTS[p.id] ?? "Colour the designed teeth in this step"}>
+                <button type="button" role="radio" className="sd-shade-step"
+                  aria-checked={preset?.id === p.id} aria-label={p.name}
+                  data-near={!preset && near.id === p.id ? "" : undefined}
+                  onClick={() => send(p.id)}>
+                  <Swatch lch={p.lch} />
+                  <span>{p.name}</span>
+                </button>
+              </Tooltip>
             ))}
           </div>
           {props.onPickShade && (
-            <Action icon={<Eyedropper />} onPress={() => props.onPickShade?.(onlyTooth ? props.activeFdi : null)}>Pick colour from photo</Action>
+            <Action icon={<Eyedropper />} onPress={() => props.onPickShade?.(onlyTooth ? props.activeFdi : null)}
+              hint="Press a tooth on the photo to give the design its colour">Pick colour from photo</Action>
           )}
           {/* Every colour these set is a tooth's (`toothLch`); each end shows the tooth it leads to. */}
-          <Slider label="Lightness" unit="L*" value={round1(tooth.l)} min={LCH_RANGE.l[0]} max={LCH_RANGE.l[1]} step={0.5} decimals={1}
+          <Slider label="Lightness" hint="Make the teeth darker or lighter, measured as L* from 0 black to 100 white" unit="L*" value={round1(tooth.l)} min={LCH_RANGE.l[0]} max={LCH_RANGE.l[1]} step={0.5} decimals={1}
             ends={[<ToothDot key="d" lch={toothLch({ ...tooth, l: LCH_RANGE.l[0] })} />, <ToothDot key="l" lch={toothLch({ ...tooth, l: LCH_RANGE.l[1] })} />]}
             endNames={["darker", "lighter"]}
             onCommit={(l) => send(encodeLch(toothLch({ ...tooth, l })))} />
-          <Slider label="Warmth" value={Math.round(warmthOf(tooth) * 100)} min={0} max={100} step={2} unit="%"
+          <Slider label="Warmth" hint="Make the teeth cooler and bluish-white or warmer and yellowish" value={Math.round(warmthOf(tooth) * 100)} min={0} max={100} step={2} unit="%"
             ends={[<ToothDot key="c" lch={toothLch({ l: tooth.l, ...warmthLch(0) })} />, <ToothDot key="w" lch={toothLch({ l: tooth.l, ...warmthLch(1) })} />]}
             endNames={["cooler", "warmer"]}
             onCommit={(w) => send(encodeLch(toothLch({ l: tooth.l, ...warmthLch(w / 100) })))} />
           <DetailedSettings>
-            <Slider label="Incisal translucency" value={Math.round(opticalSurface.translucency * 100)}
+            <Slider label="Incisal translucency" hint="Let more or less of the dark mouth show through the edges" value={Math.round(opticalSurface.translucency * 100)}
               unit="%" min={0} max={100} step={1}
               onPreview={(v) => sendSurface({ translucency: v / 100 }, true)}
               onCommit={(v) => sendSurface({ translucency: v / 100 })} />
-            <Slider label="Highlights" value={Math.round((opticalSurface.highlightStrength ?? 1) * 100)}
+            <Slider label="Highlights" hint="Make the light reflected by the enamel weaker or stronger" value={Math.round((opticalSurface.highlightStrength ?? 1) * 100)}
               unit="%" min={0} max={MAX_HIGHLIGHT_STRENGTH * 100} step={1} proposed={100}
               onPreview={(v) => sendSurface({ highlightStrength: v / 100 }, true)}
               onCommit={(v) => sendSurface({ highlightStrength: v / 100 })} />

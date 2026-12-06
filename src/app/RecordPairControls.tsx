@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { MatchFeature } from "../face/matchAnchors";
 import type { CaseRecordAlignment } from "../project/recordAlignment";
-import { Button } from "../ui/controls";
+import { Button, Tooltip } from "../ui/controls";
 import { MatchGuide } from "./MatchGuide";
 import { OverlayOpacity } from "./RecordOverlay";
 import type { AutoState } from "./usePhotoMatch";
@@ -148,34 +148,36 @@ export function PairTools(props: {
     <div className="sd-record-tools">
       {guided && (autoState === "finding" || (pairCount > 0 && !asking && !pending)) && (
         // Beside a set that stands complete — offered, saved or marked — the way to mark it anew.
-        <Button disabled={saving} onPress={props.onMarkByHand}>
+        <Button disabled={saving} hint="Clear these points and mark the same places on both photos yourself" onPress={props.onMarkByHand}>
           Mark by hand
         </Button>
       )}
       {!shared && editIndex !== null && (
-        <Button disabled={saving} onPress={props.onRemove}>
+        <Button disabled={saving} hint="Take the chosen point off both records" onPress={props.onRemove}>
           Remove point
         </Button>
       )}
       {!shared && !guided && (
         <>
-          <Button disabled={saving || !props.canUndo} onPress={props.onUndo}>
+          <Button disabled={saving || !props.canUndo} hint="Take back the last change to the points" onPress={props.onUndo}>
             Undo
           </Button>
-          <Button disabled={saving || !props.canRedo} onPress={props.onRedo}>
+          <Button disabled={saving || !props.canRedo} hint="Bring back the last change to the points Undo took away" onPress={props.onRedo}>
             Redo
           </Button>
         </>
       )}
-      <button
-        type="button"
-        className="sd-button"
-        disabled={!result || pending}
-        aria-pressed={preview}
-        onClick={() => props.onPreview(!preview)}
-      >
-        Overlay
-      </button>
+      <Tooltip hint={preview ? "Show the two records side by side again" : "Lay one record over the other to check how well they match"} side="top">
+        <button
+          type="button"
+          className="sd-button"
+          disabled={!result || pending}
+          aria-pressed={preview}
+          onClick={() => props.onPreview(!preview)}
+        >
+          Overlay
+        </button>
+      </Tooltip>
       {guided && (
         // Beside the switch of the overlay: how much of the laid-over photograph shows. Moved while the
         // overlay is off, it puts the overlay on.
@@ -208,12 +210,13 @@ export function PairTools(props: {
         // No match of its own: the way on is the retracted photograph alone, as plain as Continue; the hand's
         // way (the places asked for on the photographs) stands beside it, and Align brings the matching back.
         <span className="sd-record-alone">
-          <Button tone={pairCount < 3 ? "accent" : undefined} disabled={saving} onPress={props.onAlone}>
+          <Button tone={pairCount < 3 ? "accent" : undefined} disabled={saving} hint="Design on the retracted photo without matching it to the portrait" onPress={props.onAlone}>
             Retracted photo alone
           </Button>
         </span>
       )}
-      <Button tone="accent" disabled={!result || pending || saving} onPress={props.onDone}>
+      <Button tone="accent" disabled={!result || pending || saving} onPress={props.onDone}
+        hint={props.continues ? "Keep this match and go on to choose the teeth to design" : "Keep this match between the records"}>
         {saving ? "Saving…" : props.continues ? "Continue" : "Save alignment"}
       </Button>
     </div>

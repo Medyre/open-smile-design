@@ -142,7 +142,7 @@ export function IconButton(props: {
   readonly active?: boolean;
   readonly disabled?: boolean;
   /** What a press does, in one sentence. */
-  readonly hint?: string;
+  readonly hint: string;
   /** The keys that do the same. */
   readonly keys?: string;
   readonly side?: Side;
@@ -222,7 +222,7 @@ export function BottomSwitch(props: {
   readonly onToggle: () => void;
   readonly disabled?: boolean;
   /** What a press will do, in one plain sentence; shown above the switch on hover. */
-  readonly hint?: string;
+  readonly hint: string;
 }) {
   const { word, icon, on, onToggle, disabled, hint } = props;
   const button = (
@@ -383,7 +383,7 @@ export function Button(props: {
   readonly size?: "md" | "lg";
   readonly disabled?: boolean;
   /** What a press does, in one sentence. */
-  readonly hint?: string;
+  readonly hint: string;
   readonly side?: Side;
 }) {
   const { children, onPress, tone = "quiet", size = "md", disabled, hint, side = "top" } = props;
@@ -403,7 +403,7 @@ export function Button(props: {
  */
 export function BottomChoice<T extends string>(props: {
   readonly label: string;
-  readonly options: readonly { readonly value: T; readonly word: string; readonly hint?: string }[];
+  readonly options: readonly { readonly value: T; readonly word: string; readonly hint: string }[];
   readonly value: T;
   readonly onChoose: (value: T) => void;
   readonly disabled?: boolean;
@@ -837,7 +837,7 @@ export function Action(props: {
   /** An accessible name when the words are not the whole name. */
   readonly label?: string;
   /** What a press does, in one sentence. */
-  readonly hint?: string;
+  readonly hint: string;
 }) {
   const { icon, children, onPress, active, disabled, label, hint } = props;
   return (
@@ -857,7 +857,7 @@ export function Action(props: {
 /** A small choice of two to four values in one row; none lit while the value is none of them (null). */
 export function Segmented<T extends string>(props: {
   readonly label: string;
-  readonly options: readonly { readonly value: T; readonly word: string; /** What choosing it does, in one sentence. */ readonly hint?: string }[];
+  readonly options: readonly { readonly value: T; readonly word: string; /** What choosing it does, in one sentence. */ readonly hint: string }[];
   readonly value: T | null;
   readonly onChange: (value: T) => void;
 }) {

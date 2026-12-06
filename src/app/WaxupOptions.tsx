@@ -21,7 +21,7 @@ export function WaxupOptions({ waxup, registration, opening, sharedFrame, error,
   const alignment = registration?.alignment;
   return (
     <div className="sd-settings">
-      <Button disabled={opening} onPress={() => input.current?.click()}>{waxup ? "Replace wax-up" : "Choose STL, PLY or OBJ"}</Button>
+      <Button disabled={opening} hint="Open a scan of the wax-up from this computer" onPress={() => input.current?.click()}>{waxup ? "Replace wax-up" : "Choose STL, PLY or OBJ"}</Button>
       <input
         ref={input}
         className="sd-visually-hidden"
@@ -49,10 +49,10 @@ export function WaxupOptions({ waxup, registration, opening, sharedFrame, error,
             <p role="status" className="sd-design-note">Matching surface points suggest shared coordinates.</p>
           )}
           {alignment?.kind !== "same-frame" && (
-            <Button disabled={opening} onPress={sameFrame}>Use the scan's coordinates</Button>
+            <Button disabled={opening} hint="Lay the wax-up where its file puts it, in the scan's own coordinates" onPress={sameFrame}>Use the scan's coordinates</Button>
           )}
-          <Button tone="accent" disabled={opening} onPress={mark}>{registration?.pairs.length ? "Edit matching points" : "Mark matching points"}</Button>
-          {alignment && <Button disabled={opening} onPress={exportAligned}>Download aligned wax-up</Button>}
+          <Button tone="accent" disabled={opening} hint="Mark the same points on the wax-up and the scan to lay one on the other" onPress={mark}>{registration?.pairs.length ? "Edit matching points" : "Mark matching points"}</Button>
+          {alignment && <Button disabled={opening} hint="Save the wax-up moved onto the scan as a 3D file" onPress={exportAligned}>Download aligned wax-up</Button>}
         </>
       )}
       {error && <p role="alert" className="sd-design-error">{error}</p>}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowsInSimple, ArrowsOutSimple } from "@phosphor-icons/react";
+import { Tooltip } from "../ui/controls";
 import type { PhotoRegistration, SceneProps, ViewPlan } from "../core/view";
 import { Scene } from "../scene/Scene";
 import { commitPairedCrowns, projectPairedDesign, toPortrait, toRetracted, type PairedPhoto } from "../scene/pairedDesign";
@@ -76,18 +77,24 @@ export function DesignPhotoViews({ pair, pickJaw = "upper", onAlign, suspended, 
   const alone = (view: "portrait" | "retracted") => {
     const on = shown === view;
     const name = view === "portrait" ? "Portrait" : "Retracted";
-    return <button type="button" className="sd-pane-alone" aria-label={on ? "Both photos" : `${name} alone`} title={on ? "Both photos" : `${name} alone`}
-      aria-pressed={on} disabled={view === "retracted" && portraitTool} onClick={() => setMode(on ? "both" : view)}>
-      {on ? <ArrowsInSimple aria-hidden="true" /> : <ArrowsOutSimple aria-hidden="true" />}
-    </button>;
+    return <Tooltip label={on ? "Both photos" : `${name} alone`} side="left"
+      hint={on ? "Show the portrait and the retracted photo side by side again" : `Give the whole scene to the ${view === "portrait" ? "portrait" : "retracted photo"}`}>
+      <button type="button" className="sd-pane-alone" aria-label={on ? "Both photos" : `${name} alone`}
+        aria-pressed={on} disabled={view === "retracted" && portraitTool} onClick={() => setMode(on ? "both" : view)}>
+        {on ? <ArrowsInSimple aria-hidden="true" /> : <ArrowsOutSimple aria-hidden="true" />}
+      </button>
+    </Tooltip>;
   };
   const other: PhotoSource | null = solo || placingRow || previewSource ? null : staged && !portraitTool ? (staged === "portrait" ? "retracted" : "portrait") : null;
-  const thumb = other && <button type="button" className="sd-pane-thumb" data-photo={other}
-    data-mirror={scene.display.mirror || undefined}
-    aria-label={other === "portrait" ? "Portrait" : "Retracted photo"} title={other === "portrait" ? "Portrait" : "Retracted photo"}
-    onClick={() => setSwap({ stage, swapped: !swapped })}>
-    <img src={other === "portrait" ? scene.plan.photo?.url : pair.photo.url} alt="" draggable={false} />
-  </button>;
+  const thumb = other && <Tooltip label={other === "portrait" ? "Portrait" : "Retracted photo"} side="right"
+    hint={`Work on the ${other === "portrait" ? "portrait" : "retracted photo"} in place of the photo on screen`}>
+    <button type="button" className="sd-pane-thumb" data-photo={other}
+      data-mirror={scene.display.mirror || undefined}
+      aria-label={other === "portrait" ? "Portrait" : "Retracted photo"}
+      onClick={() => setSwap({ stage, swapped: !swapped })}>
+      <img src={other === "portrait" ? scene.plan.photo?.url : pair.photo.url} alt="" draggable={false} />
+    </button>
+  </Tooltip>;
   return <div className="sd-paired-workspace" data-staged={solo ? "retracted" : staged ?? undefined}>
     <div className="sd-paired-panes" data-mode={shown}>
       <div className="sd-photo-pane" data-hidden={!portraitVisible || undefined} inert={!portraitVisible}>
@@ -105,8 +112,11 @@ export function DesignPhotoViews({ pair, pickJaw = "upper", onAlign, suspended, 
           registration={previewSource === "retracted" ? previewMarks : registration} display={{ ...scene.display, lines: false }}
           onDraftChange={setRetractedDraft} onPlanChange={commit} />
         {!staged && !solo && alone("retracted")}
-        {!solo && (!pair.upper || missingLower) && <button className="sd-match-jaw" type="button"
-          onClick={() => onAlign(pair.upper ? "lower" : "upper")}>{pair.upper ? "Match lower teeth" : "Match photos"}</button>}
+        {!solo && (!pair.upper || missingLower) && <Tooltip side="top"
+          hint={pair.upper ? "Match the lower teeth of the two photos so that lower teeth can be designed" : "Match the portrait and the retracted photo so that the design stands on both"}>
+          <button className="sd-match-jaw" type="button"
+            onClick={() => onAlign(pair.upper ? "lower" : "upper")}>{pair.upper ? "Match lower teeth" : "Match photos"}</button>
+        </Tooltip>}
       </div>
     </div>
     {thumb}

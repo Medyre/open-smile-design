@@ -30,7 +30,7 @@ export function DisplayRail({ display, setDisplay, displayWindows, shown, scans,
             displayOff={shown.displayOff} viewAvailable={shown.haveViewOptions} referencesHeld={shown.referencesHeld}
             referencesAbsent={shown.referencesAbsent} held={shown.heldDisplay !== null} showWaxup={showWaxup} bare={shown.bare} />
           {registration.accepted && !scanInView && !registration.draft && (
-            <BottomSwitch word="Overlay" icon={<DentalSymbol name="align" />} on={registration.overlay} onToggle={() => registration.setOverlay(!registration.overlay)} />
+            <BottomSwitch word="Overlay" hint="Lay the aligned scan's outline over the photo" icon={<DentalSymbol name="align" />} on={registration.overlay} onToggle={() => registration.setOverlay(!registration.overlay)} />
           )}
         </>
       ) : (
@@ -39,6 +39,7 @@ export function DisplayRail({ display, setDisplay, displayWindows, shown, scans,
             {(opposingScan || crownOverlay || alignedWaxupOverlay) && (
               <BottomSwitch
                 word="Original"
+                hint="Show the scan as taken, without the design"
                 icon={<DentalSymbol name="scan" />}
                 on={waxupReview.showOriginal}
                 onToggle={() => waxupReview.setShowOriginal(!waxupReview.showOriginal)}
@@ -47,6 +48,7 @@ export function DisplayRail({ display, setDisplay, displayWindows, shown, scans,
             {opposingScan && (
               <BottomSwitch
                 word="Opposing"
+                hint="Show the opposing arch in the 3D view"
                 icon={<Stack weight="regular" />}
                 on={showOpposing3d}
                 onToggle={() => setShowOpposing3d(!showOpposing3d)}
@@ -55,6 +57,7 @@ export function DisplayRail({ display, setDisplay, displayWindows, shown, scans,
             {crownOverlay && (
               <BottomSwitch
                 word="Crowns"
+                hint="Show the designed crowns in the 3D view"
                 icon={<ToothIcon />}
                 on={showCrowns3d}
                 onToggle={() => setShowCrowns3d(!showCrowns3d)}
@@ -63,6 +66,7 @@ export function DisplayRail({ display, setDisplay, displayWindows, shown, scans,
             {alignedWaxupOverlay && (
               <BottomSwitch
                 word="Wax-up"
+                hint="Show the wax-up in the 3D view"
                 icon={<DentalSymbol name="waxup" />}
                 on={showWaxup}
                 onToggle={() => setShowWaxup(!showWaxup)}
@@ -72,7 +76,7 @@ export function DisplayRail({ display, setDisplay, displayWindows, shown, scans,
         )
       )}
       {scan && (
-        <BottomSwitch word="Scan" icon={<DentalSymbol name="scan" />} on={scanInView} disabled={!!registration.draft || !!waxupReview.draft} onToggle={() => {
+        <BottomSwitch word="Scan" hint={scanInView ? "Go back from the 3D scan to the photographs" : "Show the 3D scan instead of the photographs"} icon={<DentalSymbol name="scan" />} on={scanInView} disabled={!!registration.draft || !!waxupReview.draft} onToggle={() => {
           resetTools();
           setShowScan(!scanInView);
         }} />

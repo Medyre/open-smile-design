@@ -58,15 +58,15 @@ function SpotDrawing({ shape }: { shape: number }) {
 
 /** The three forms of the opalescent zone (`OPALESCENCE_TYPES`): tongues between the mamelons, an even band, the sides. */
 const OPAL_OPTIONS = [
-  { value: "1", word: "Mamelons" },
-  { value: "4", word: "Even band" },
-  { value: "5", word: "Sides" },
+  { value: "1", word: "Mamelons", hint: "Show the bluish glow in tongues between the mamelons at the edge" },
+  { value: "4", word: "Even band", hint: "Show the bluish glow as an even band along the edge" },
+  { value: "5", word: "Sides", hint: "Show the bluish glow along the sides and the edge of the crown" },
 ] as const;
 
 const SPOT_OPTIONS = [
-  { value: "0", word: "Spot" },
-  { value: "1", word: "Cloud" },
-  { value: "2", word: "Bands" },
+  { value: "0", word: "Spot", hint: "Lay a torn white patch near an incisal corner" },
+  { value: "1", word: "Cloud", hint: "Scatter soft white patches over the crown" },
+  { value: "2", word: "Bands", hint: "Lay broken white bands across the crown" },
 ] as const;
 
 const AMBER: Lch = { l: 74, c: 34, h: 70 };
@@ -90,14 +90,14 @@ export function ColourOptics(props: {
   const { tooth, surface, onSurface } = props;
   const o = opticsOf(surface);
   /** A slider of one optical value shown in its own unit: `k` times the stored value. */
-  const slide = (key: keyof SurfaceCharacter, label: string, value: number, opts: {
+  const slide = (key: keyof SurfaceCharacter, label: string, hint: string, value: number, opts: {
     readonly min: number; readonly max: number; readonly step: number; readonly k?: number; readonly unit?: string;
     readonly centred?: boolean; readonly ends?: readonly [Lch, Lch]; readonly endNames?: readonly [string, string];
     readonly proposed?: number; readonly decimals?: number;
   }) => {
     const k = opts.k ?? 1;
     return (
-      <Slider key={key} label={label} value={round1(value * k)} min={opts.min} max={opts.max} step={opts.step} unit={opts.unit}
+      <Slider key={key} label={label} hint={hint} value={round1(value * k)} min={opts.min} max={opts.max} step={opts.step} unit={opts.unit}
         decimals={opts.decimals} centred={opts.centred} proposed={opts.proposed}
         ends={opts.ends ? [<Dot key="a" lch={opts.ends[0]} />, <Dot key="b" lch={opts.ends[1]} />] : undefined}
         endNames={opts.endNames}
@@ -123,40 +123,40 @@ export function ColourOptics(props: {
     <>
       <fieldset className="sd-form-part">
         <legend className="sd-visually-hidden">Thirds</legend>
-        <Slider label="Neck" value={neck} min={-100} max={100} step={5} unit="%" centred proposed={0}
+        <Slider label="Neck" hint="Make the third at the gum lighter or warmer than the middle" value={neck} min={-100} max={100} step={5} unit="%" centred proposed={0}
           ends={[<Dot key="a" lch={neckAt(-1)} />, <Dot key="b" lch={neckAt(1)} />]} endNames={["lighter", "warmer"]}
           onPreview={(v) => onSurface(neckPatch(v / 100, tooth), true)}
           onCommit={(v) => onSurface(neckPatch(v / 100, tooth))} />
-        <Slider label="Edge" value={edge} min={-100} max={100} step={5} unit="%" centred proposed={0}
+        <Slider label="Edge" hint="Make the incisal third greyer and more see-through or lighter" value={edge} min={-100} max={100} step={5} unit="%" centred proposed={0}
           ends={[<Dot key="a" lch={edgeAt(-1)} />, <Dot key="b" lch={edgeAt(1)} />]} endNames={["greyer", "lighter"]}
           onPreview={(v) => onSurface(edgePatch(v / 100, tooth), true)}
           onCommit={(v) => onSurface(edgePatch(v / 100, tooth))} />
       </fieldset>
       <fieldset className="sd-form-part">
         <legend className="sd-visually-hidden">Opalescence</legend>
-        {slide("opalescence", "Opalescence", o.opalescence, { min: 0, max: 100, step: 1, k: 100, unit: "%" })}
+        {slide("opalescence", "Opalescence", "Set how strongly the edge glows bluish where light passes through it", o.opalescence, { min: 0, max: 100, step: 1, k: 100, unit: "%" })}
         {o.opalescence > 0 && (
           <FormChoice label="Opalescence type" options={OPAL_OPTIONS} value={String(o.opalescenceType) as (typeof OPAL_OPTIONS)[number]["value"]}
             drawing={(v) => <OpalDrawing type={opalescenceTypeOf(Number(v))} />}
             onChange={(v) => onSurface({ opalescenceType: Number(v) })} />
         )}
-        {slide("halo", "Halo", o.halo, { min: 0, max: 100, step: 1, k: 100, unit: "%" })}
+        {slide("halo", "Halo", "Set the strength of the bright rim along the incisal edge", o.halo, { min: 0, max: 100, step: 1, k: 100, unit: "%" })}
       </fieldset>
       <fieldset className="sd-form-part">
         <legend className="sd-visually-hidden">Characterisation</legend>
         <FormChoice label="White spots" options={SPOT_OPTIONS} value={o.intensive > 0 ? String(o.intensiveShape) as (typeof SPOT_OPTIONS)[number]["value"] : null}
           drawing={(v) => <SpotDrawing shape={Number(v)} />}
           onChange={(v) => onSurface({ intensiveShape: Number(v), ...(o.intensive > 0 ? {} : { intensive: 0.4 }) })} />
-        {o.intensive > 0 && slide("intensive", "Spot strength", o.intensive, { min: 0, max: 100, step: 1, k: 100, unit: "%" })}
-        {slide("cracks", "Cracks", o.cracks, { ...rangeOf("cracks"), step: 1 })}
-        {o.cracks > 0 && slide("crackTint", "Crack colour", o.crackTint, {
+        {o.intensive > 0 && slide("intensive", "Spot strength", "Make the white spots fainter or stronger", o.intensive, { min: 0, max: 100, step: 1, k: 100, unit: "%" })}
+        {slide("cracks", "Cracks", "Set how many fine enamel cracks the crowns show", o.cracks, { ...rangeOf("cracks"), step: 1 })}
+        {o.cracks > 0 && slide("crackTint", "Crack colour", "Tint the cracks toward amber or toward white", o.crackTint, {
           min: -100, max: 100, step: 5, k: 100, unit: "%", centred: true, ends: [AMBER, WHITE], endNames: ["amber", "white"],
         })}
-        {mamelons && slide("mamelonTint", "Mamelon colour", o.mamelonTint, {
+        {mamelons && slide("mamelonTint", "Mamelon colour", "Tint the mamelons toward amber or toward white", o.mamelonTint, {
           min: -100, max: 100, step: 5, k: 100, unit: "%", centred: true, ends: [AMBER, WHITE], endNames: ["amber", "white"],
         })}
         {(o.intensive > 0 || o.cracks > 0 || (mamelons && o.mamelonTint !== 0)) &&
-          <Button onPress={() => onSurface({ characterSeed: (o.characterSeed + 1) % (OPTICS_RANGES.characterSeed[1] + 1) })}>Vary</Button>}
+          <Button hint="Place the spots, cracks and mamelon marks differently" onPress={() => onSurface({ characterSeed: (o.characterSeed + 1) % (OPTICS_RANGES.characterSeed[1] + 1) })}>Vary</Button>}
       </fieldset>
     </>
   );

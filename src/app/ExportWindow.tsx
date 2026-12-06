@@ -5,7 +5,7 @@
 import { useRef } from "react";
 import { DownloadSimple, Export, FilmStrip, VideoCamera } from "@phosphor-icons/react";
 import { VIDEO_ACCEPT } from "../export/video";
-import { Window } from "../ui/controls";
+import { Tooltip, Window } from "../ui/controls";
 import { DentalSymbol } from "../ui/icons";
 
 export function ExportWindow(props: {
@@ -29,25 +29,33 @@ export function ExportWindow(props: {
     <Window label="Export" className="sd-export-window" onClose={props.onClose}>
       <div className="sd-export-list">
         {props.onComparison && (
-          <button type="button" aria-label="Download before and after" disabled={props.busy} onClick={props.onComparison}>
-            <DownloadSimple weight="regular" aria-hidden="true" /><span>Before and after</span><small>PNG</small>
-          </button>
+          <Tooltip hint="Save one picture of the photos before and after the design" side="right">
+            <button type="button" aria-label="Download before and after" disabled={props.busy} onClick={props.onComparison}>
+              <DownloadSimple weight="regular" aria-hidden="true" /><span>Before and after</span><small>PNG</small>
+            </button>
+          </Tooltip>
         )}
         {props.onPresentation && (
-          <button type="button" aria-label="Download presentation" disabled={props.busy} onClick={props.onPresentation}>
-            <Export weight="regular" aria-hidden="true" /><span>Presentation</span><small>HTML</small>
-          </button>
+          <Tooltip hint="Save a page that shows the design's views and prints itself" side="right">
+            <button type="button" aria-label="Download presentation" disabled={props.busy} onClick={props.onPresentation}>
+              <Export weight="regular" aria-hidden="true" /><span>Presentation</span><small>HTML</small>
+            </button>
+          </Tooltip>
         )}
         {props.onVideo && (
-          <button type="button" aria-label="Download video" disabled={props.busy} onClick={props.onVideo}>
-            <VideoCamera weight="regular" aria-hidden="true" /><span>Video</span><small>before and after</small>
-          </button>
+          <Tooltip hint="Save a short video of the portrait going from before to after" side="right">
+            <button type="button" aria-label="Download video" disabled={props.busy} onClick={props.onVideo}>
+              <VideoCamera weight="regular" aria-hidden="true" /><span>Video</span><small>before and after</small>
+            </button>
+          </Tooltip>
         )}
         {props.onClip && (
           <>
-            <button type="button" aria-label="Video from a clip" disabled={props.busy} onClick={() => clip.current?.click()}>
-              <FilmStrip weight="regular" aria-hidden="true" /><span>Video</span><small>from a clip</small>
-            </button>
+            <Tooltip hint="Choose a frontal clip of the same smile and save it with the design laid over it" side="right">
+              <button type="button" aria-label="Video from a clip" disabled={props.busy} onClick={() => clip.current?.click()}>
+                <FilmStrip weight="regular" aria-hidden="true" /><span>Video</span><small>from a clip</small>
+              </button>
+            </Tooltip>
             <input ref={clip} className="sd-visually-hidden" type="file" tabIndex={-1} aria-hidden="true" accept={VIDEO_ACCEPT}
               onChange={(event) => {
                 const file = event.target.files?.[0];
@@ -57,14 +65,18 @@ export function ExportWindow(props: {
           </>
         )}
         {props.onStl && (
-          <button type="button" aria-label="Export STL" onClick={props.onStl}>
-            <DentalSymbol name="shape" /><span>STL</span><small>crowns</small>
-          </button>
+          <Tooltip hint="Save the designed crowns as a 3D file" side="right">
+            <button type="button" aria-label="Export STL" onClick={props.onStl}>
+              <DentalSymbol name="shape" /><span>STL</span><small>crowns</small>
+            </button>
+          </Tooltip>
         )}
         {props.onCaseFile && (
-          <button type="button" aria-label="Download project ZIP" disabled={props.busy} onClick={props.onCaseFile}>
-            <DownloadSimple weight="regular" aria-hidden="true" /><span>Project</span><small>ZIP</small>
-          </button>
+          <Tooltip hint="Save the design with its photographs and scans in one ZIP file" side="right">
+            <button type="button" aria-label="Download project ZIP" disabled={props.busy} onClick={props.onCaseFile}>
+              <DownloadSimple weight="regular" aria-hidden="true" /><span>Project</span><small>ZIP</small>
+            </button>
+          </Tooltip>
         )}
       </div>
     </Window>

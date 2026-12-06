@@ -7,13 +7,13 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import { CircleHalf, Eye, FlipHorizontal, ImageSquare, Stack } from "@phosphor-icons/react";
 import type { Display } from "../core/view";
-import { BottomChoice, BottomSwitch, RailGap, Window } from "../ui/controls";
+import { BottomChoice, BottomSwitch, RailGap, Tooltip, Window } from "../ui/controls";
 import { DentalSymbol, FaceLinesIcon, ToothIcon } from "../ui/icons";
 
 const SHOWN_OPTIONS = [
-  { value: "before", word: "Before", hint: "The photos as they were taken" },
-  { value: "compare", word: "Compare", hint: "Before and after on one photo, divided by a line to drag" },
-  { value: "after", word: "After", hint: "The photos with the designed teeth" },
+  { value: "before", word: "Before", hint: "Show the photographs as taken" },
+  { value: "compare", word: "Compare", hint: "Show before and after on one photo, parted by a line you can drag" },
+  { value: "after", word: "After", hint: "Show the photos with the designed teeth" },
 ] as const;
 
 export type DisplayFlag = "lines" | "teeth" | "measures" | "monochrome" | "mirror";
@@ -69,7 +69,7 @@ export function DisplayWindows(props: {
             hint={display.hidden?.teeth ? "Show the designed teeth" : "Hide the designed teeth"}
             on={!display.hidden?.teeth} onToggle={() => setDisplay(flipLayer("teeth"))} />
           <BottomSwitch word="Gum fit" icon={<DentalSymbol name="gingiva" />}
-            hint={props.gingivaStage ? "Shown while the gingiva is edited" : display.hidden?.gum ? "Fit the gum to the designed teeth" : "Show the teeth without fitting the gum to them"}
+            hint={props.gingivaStage ? "Fit the gum to the designed teeth, always on while the gingiva is edited" : display.hidden?.gum ? "Fit the gum to the designed teeth" : "Show the teeth without fitting the gum to them"}
             on={!props.gumLayerOff} disabled={props.gingivaStage} onToggle={() => setDisplay(flipLayer("gum"))} />
         </div>
       </Window>
@@ -78,10 +78,10 @@ export function DisplayWindows(props: {
       <Window label="View settings" title="View" className="sd-view-window" onClose={windows.close}>
         <div className="sd-view-options">
           <BottomSwitch word="Black and white" icon={<CircleHalf weight="regular" aria-hidden="true" />}
-            hint="Check the lightness of the teeth" on={!!shown.monochrome} disabled={props.displayOff}
+            hint="Show the picture without colour to judge the lightness of the teeth" on={!!shown.monochrome} disabled={props.displayOff}
             onToggle={() => setDisplay(flipDisplay("monochrome"))} />
           <BottomSwitch word="Mirror photo" icon={<FlipHorizontal weight="regular" aria-hidden="true" />}
-            hint="Flip the image to check balance" on={!!shown.mirror} disabled={props.mirrorOff}
+            hint="Flip the picture left to right to judge the balance of the smile with fresh eyes" on={!!shown.mirror} disabled={props.mirrorOff}
             onToggle={() => setDisplay(flipDisplay("mirror"))} />
         </div>
       </Window>
@@ -120,29 +120,37 @@ export function PhotoDisplayRail(props: {
     />
     <RailGap />
     <BottomSwitch word="References" icon={<FaceLinesIcon />}
-      hint={props.referencesHeld ? "Shown while they are edited" : props.referencesAbsent ? "The facial references are on the portrait"
+      hint={props.referencesHeld ? "Show the facial references, which stay on while they are edited"
+        : props.referencesAbsent ? "Show the facial references, which are drawn on the portrait only"
         : shown.lines ? "Hide the facial references" : "Show the facial references"}
       on={!props.referencesAbsent && (shown.lines || (props.referencesHeld && !props.held))}
       disabled={props.displayOff || props.referencesHeld || props.referencesAbsent} onToggle={() => setDisplay(flipDisplay("lines"))} />
     <BottomSwitch word="Outline" icon={<DentalSymbol name="outline" />}
-      hint={props.showWaxup ? "The wax-up is shown" : props.bare && !props.held ? "Before shows the photos as they were taken" : shown.teeth ? "Hide the outlines of the designed teeth" : "Show the outlines of the designed teeth"}
+      hint={props.showWaxup ? "Show the outlines of the designed teeth, which are not drawn over the wax-up"
+        : props.bare && !props.held ? "Show the outlines of the designed teeth, which Before leaves off"
+        : shown.teeth ? "Hide the outlines of the designed teeth" : "Show the outlines of the designed teeth"}
       on={shown.teeth} disabled={props.displayOff || props.showWaxup || props.bare} onToggle={() => setDisplay(flipDisplay("teeth"))} />
     <BottomSwitch word="Measures" icon={<DentalSymbol name="measure" />}
-      hint={props.showWaxup ? "The wax-up is shown" : props.bare && !props.held ? "Before shows the photos as they were taken"
-        : shown.measures ? "Hide the measures of the design" : "Show the proportions, zenith steps and tilts of the design"}
+      hint={props.showWaxup ? "Show the design's proportions on the photo, which are not drawn over the wax-up"
+        : props.bare && !props.held ? "Show the design's proportions on the photo, which Before leaves off"
+        : shown.measures ? "Hide the measures of the design" : "Show the proportions, zenith steps and tilts of the design on the photo"}
       on={!!shown.measures} disabled={props.displayOff || props.showWaxup || props.bare} onToggle={() => setDisplay(flipDisplay("measures"))} />
     <RailGap />
-    <button type="button" className="sd-switch" aria-haspopup="dialog" aria-expanded={windows.layers && !props.displayOff}
-      data-on={windows.layers || display.hidden ? "" : undefined}
-      disabled={props.displayOff} onClick={() => windows.toggle("layers")}>
-      <span className="sd-switch-icon"><Stack weight="regular" aria-hidden="true" /></span>
-      <span className="sd-switch-word">Layers</span>
-    </button>
-    <button type="button" className="sd-switch" aria-haspopup="dialog" aria-expanded={windows.view && props.viewAvailable}
-      data-on={windows.view || shown.monochrome || shown.mirror ? "" : undefined}
-      disabled={!props.viewAvailable} onClick={() => windows.toggle("view")}>
-      <span className="sd-switch-icon"><Eye weight="regular" aria-hidden="true" /></span>
-      <span className="sd-switch-word">View</span>
-    </button>
+    <Tooltip hint="Show or hide the photo, the designed teeth and the gum fit one by one" side="top">
+      <button type="button" className="sd-switch" aria-haspopup="dialog" aria-expanded={windows.layers && !props.displayOff}
+        data-on={windows.layers || display.hidden ? "" : undefined}
+        disabled={props.displayOff} onClick={() => windows.toggle("layers")}>
+        <span className="sd-switch-icon"><Stack weight="regular" aria-hidden="true" /></span>
+        <span className="sd-switch-word">Layers</span>
+      </button>
+    </Tooltip>
+    <Tooltip hint="Look at the picture in black and white or mirrored" side="top">
+      <button type="button" className="sd-switch" aria-haspopup="dialog" aria-expanded={windows.view && props.viewAvailable}
+        data-on={windows.view || shown.monochrome || shown.mirror ? "" : undefined}
+        disabled={!props.viewAvailable} onClick={() => windows.toggle("view")}>
+        <span className="sd-switch-icon"><Eye weight="regular" aria-hidden="true" /></span>
+        <span className="sd-switch-word">View</span>
+      </button>
+    </Tooltip>
   </>;
 }
