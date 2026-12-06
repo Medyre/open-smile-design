@@ -83,7 +83,9 @@ test("no millimetre until the real width of the person's own 11 is given; then h
   await expect(tip).toBeVisible();
   const [tipBox, markBox] = [(await tip.boundingBox())!, (await mark.boundingBox())!];
   expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(markBox.y + 1);
-  expect(Math.abs(tipBox.x + tipBox.width / 2 - (markBox.x + markBox.width / 2))).toBeLessThan(2);
+  // Over it: centred where the window leaves room, slid along to stay whole where it does not.
+  expect(tipBox.x).toBeLessThanOrEqual(markBox.x + markBox.width / 2);
+  expect(tipBox.x + tipBox.width).toBeGreaterThanOrEqual(markBox.x + markBox.width / 2);
   expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(await tip.evaluate((el) => el.closest(".sd-scene") === null)).toBe(true);
   await page.mouse.move(5, 5);

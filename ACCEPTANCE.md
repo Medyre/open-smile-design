@@ -172,6 +172,12 @@ Checked by `tests/e2e/screen-rules.pw.ts` at 1280 × 800 and 1920 × 1147.
 4. At 1280 px and 1920 px the rails are 64 px and 96 px; at 390 × 844 nothing
    overlaps and nothing scrolls sideways.
 5. `prefers-reduced-motion`: no animation runs.
+6. Every button, switch and slider of the screens a person meets (home,
+   project files, the matching of the photographs, the teeth to design, the
+   editor with each stage, part and window) has one short sentence on what a
+   press does: its accessible description, shown beside it when the mouse
+   rests on it, whole inside the window and not over the control; no word of a
+   clinic, no sentence about what was done (`tests/e2e/control-hints.pw.ts`).
 
 ## M. Fit to publish
 

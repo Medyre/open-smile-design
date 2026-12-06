@@ -27,7 +27,9 @@ readable on skin and enamel.
    No headings inside panels that repeat what an icon already says. No status
    lines, counters or sentences about what was done. A tool on the right is an
    icon; its name is in the tooltip. A switch at the bottom is an icon with one
-   word. If a word can go, it goes.
+   word. If a word can go, it goes. What a button or a switch does is said once,
+   on hover, in its tooltip: one short sentence, which is also its accessible
+   description.
 3. **Colour and state.** The surrounding frame can grade from burgundy
    (`#2f1025`) to plum-black (`#100917`). Teal (`#79b9c2`) and dusty rose
    (`#c774a4`) can trace the edge of a primary action or an active control.
