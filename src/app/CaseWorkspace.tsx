@@ -6,8 +6,8 @@ import { DentalSymbol } from "../ui/icons";
 import { SCAN_FILE_ACCEPT } from "../scan";
 import { PHOTO_ACCEPT, readPhoto } from "./photo";
 import { RecordAlignment } from "./RecordAlignment";
-import { GlassArch } from "./GlassArch";
 import { SilkHaze } from "./SilkHaze";
+import { GlassArch } from "./GlassArch";
 import { HomeFooter } from "./HomeFooter";
 import { useWork } from "./WorkSession";
 import { photoRole } from "../project/photoRole";
@@ -62,7 +62,7 @@ function WhichPhoto({ asset, onPick }: { asset: CaseAsset; onPick: (role: "portr
   const slot = (role: "retracted" | "portrait", label: string) =>
     <Tooltip hint={`Put this photograph in the ${label.toLowerCase()} slot`} side="bottom">
       <button type="button" className="sd-which-slot" data-role={role} onClick={() => { ref.current?.close(); onPick(role); }}>
-        <span className="sd-photo-frame">{asset.thumbnail ? <img src={asset.thumbnail} alt="" /> : null}<i /><i /><i /><i /></span>
+        <span className="sd-photo-frame">{asset.thumbnail ? <img src={asset.thumbnail} alt="" /> : null}</span>
         <span className="sd-photo-caption"><strong>{label}</strong></span>
       </button>
     </Tooltip>;
@@ -411,18 +411,16 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
       </details>}
     </li>;
   }
-  // A photo slot is a viewfinder: empty it shows what belongs in it, filled it shows the photo itself.
+  // A photo slot: empty it says what belongs in it, filled it shows the photo itself under its name.
   function photoSlot(item: typeof records[number]) {
-    const { role, label, icon, hint } = item;
+    const { role, label, hint } = item;
     const attached = active!.assets.filter(asset => asset.role === role);
     if (role === "photo" && !attached.length) return null;
     const chosen = role === "retracted" ? selectedSecond : designPhoto;
     const shown = attached.find(asset => asset.id === chosen?.id) ?? attached[0];
-    const picture = <>
-      {shown ? <RecordPhoto key={shown.id} repository={repository!} caseId={active!.id} asset={shown} />
-        : <DentalSymbol name={icon} className="sd-photo-guide" />}
-      <i /><i /><i /><i />
-    </>;
+    // An empty slot says in words which photograph belongs in it, each slot in its own colour.
+    const picture = shown ? <RecordPhoto key={shown.id} repository={repository!} caseId={active!.id} asset={shown} />
+      : <span className="sd-photo-ask"><strong>{label}</strong><span>{role === "portrait" ? "Optional" : "Both arches, cheek retractors"}</span></span>;
     const next = role === "retracted" && !attached.length && photos.length > 0;
     return <div className="sd-case-slot sd-photo-slot" key={role} data-role={role} data-filled={shown ? "" : undefined}
       data-next={next ? "" : undefined} {...dropOn(role)}>
@@ -433,10 +431,7 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
             {chooser(role, label, hint)}
           </label>
         </Tooltip>}
-      <div className="sd-photo-caption">
-        <strong>{label}</strong>
-        {!attached.length && <span>{role === "portrait" ? "Optional" : "Both arches, cheek retractors"}</span>}
-      </div>
+      {shown && <div className="sd-photo-caption"><strong>{label}</strong></div>}
       {attached.length > 0 && <ul className="sd-case-files">{attached.map(asset => fileRow(asset, asset.id !== shown?.id))}</ul>}
     </div>;
   }
@@ -456,7 +451,9 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
     </div>;
   }
 
-  return (
+  return (<>
+    {/* The haze of the first screen stays behind the files: one room. It lies under the section, so it does not scroll. */}
+    <SilkHaze />
     <section className="sd-case-workspace sd-case-records" aria-label="Project files" data-drop={screenDrop || undefined}
       // Photographs dropped anywhere on the files, not only on a slot, are taken and sorted.
       onDragOver={event => {
@@ -571,5 +568,5 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
         }} />
       </div>
     </section>
-  );
+  </>);
 }

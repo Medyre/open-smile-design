@@ -54,6 +54,8 @@
   mask-image:linear-gradient(to bottom,#000 0,#0000 36%,#0000 60%,#000 100%);
 }
 .sd-home-haze[data-live] {opacity:.8;}
+/* The same haze behind the project files: it lies in the studio under the bar and the files, and does not scroll. */
+.sd-studio > :is(.sd-studio-bar, .sd-case-records) { position:relative; z-index:1; }
 .sd-home-stage .sd-case-home-content {
   position:relative; z-index:1; display:flex; flex-direction:column; align-items:flex-start;
   align-self:center; width:36%; max-width:none; margin:0 0 0 11%; padding:clamp(2rem,7vh,5rem) 0;

@@ -335,7 +335,29 @@ export function Scene(props: SceneProps) {
    */
   const clearOfWindow = (cam: Camera, view: Size): Camera => {
     const reserve = windowReserve();
-    return settled(beside(cam, view, reserve), view, reserve ? view.w - reserve - 16 : view.w);
+    const placed = settled(beside(cam, view, reserve), view, reserve ? view.w - reserve - 16 : view.w);
+    return centred(placed, view, reserve) ?? placed;
+  };
+  /**
+   * No empty band on one side only. A photograph whose right edge is inside the pane (whole in it, or slid left
+   * for the window's place and cut by the pane's left edge) stands whole in the pane's middle instead, with the
+   * same margin on both sides, as large as leaves the designed row clear of the window's place. Where that would
+   * make it much smaller (a row at the photograph's very edge) the placement by the room left of the window stays.
+   */
+  const centred = (cam: Camera, view: Size, reserve: number): Camera | null => {
+    const photo = photoSize(), clear = view.w - reserve - 16;
+    const right = cam.x + photo.w * cam.s;
+    if (!reserve || right > view.w + 0.5 || (cam.x < 0 && right > view.w - 1)) return null;
+    const plan = propsRef.current.plan;
+    const row = plan.teeth.filter((t) => inTreatmentScope(plan, t.fdi) && t.state !== "kept").flatMap((t) => t.outline);
+    // The row's right edge, measured from the photograph's middle: what the window's place limits.
+    const lever = row.length < 3 ? 0 : Math.max(...row.map((p) => p.x)) - photo.w / 2;
+    const s = Math.min(cam.s, view.w / photo.w, lever > 0 ? (clear - view.w / 2) / lever : Infinity);
+    if (!(s >= cam.s * 0.6)) return null;
+    // Upright: a photograph lower than the pane in its middle, a taller one about what was in the pane's middle.
+    const ph = photo.h * s, midY = (view.h / 2 - cam.y) / cam.s;
+    const y = ph <= view.h ? (view.h - ph) / 2 : Math.min(0, Math.max(view.h - ph, view.h / 2 - midY * s));
+    return { s, x: (view.w - photo.w * s) / 2, y };
   };
   /**
    * No empty band where the photograph could fill the room: a photograph smaller than the room (left of a stage

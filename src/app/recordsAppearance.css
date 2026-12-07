@@ -89,11 +89,24 @@
   inline-size: 100%;
   overflow: hidden;
   border-radius: 1rem;
-  background: #ffffff0a;
+  background: color-mix(in srgb, var(--sd-slot, #fff) 7%, transparent);
   transition: background-color var(--sd-quick) var(--sd-ease);
 }
 label.sd-photo-frame { cursor: pointer; }
-label.sd-photo-frame:hover { background: #ffffff12; }
+label.sd-photo-frame:hover { background: color-mix(in srgb, var(--sd-slot, #fff) 12%, transparent); }
+/* Each photograph has its colour, so the two are told apart at a glance: the words of an empty slot, the field
+   under them, and the name under a photograph that stands in it. */
+:is(.sd-photo-slot, .sd-which-slot)[data-role="retracted"] { --sd-slot: #f2a8bd; }
+:is(.sd-photo-slot, .sd-which-slot)[data-role="portrait"] { --sd-slot: #a9b6f6; }
+.sd-photo-ask {
+  place-self: end start;
+  display: grid;
+  gap: .55rem;
+  padding: clamp(1.1rem, 2.2vw, 2rem);
+  color: var(--sd-slot, var(--sd-text));
+}
+.sd-photo-ask strong { font-size: clamp(1.5rem, 2.6vw, 2.7rem); font-weight: 460; line-height: 1; letter-spacing: -.045em; }
+.sd-photo-ask span { color: color-mix(in srgb, var(--sd-slot, var(--sd-text)) 64%, transparent); font-size: var(--sd-text-md); }
 .sd-photo-frame:focus-within { outline: 2px solid var(--sd-focus-ring); outline-offset: 2px; }
 .sd-photo-frame input, .sd-scan-add input {
   position: absolute;
@@ -114,9 +127,6 @@ label.sd-photo-frame:hover { background: #ffffff12; }
 }
 /* A photograph in its slot stands on the room's ground, whole and square: no dark bands beside it. */
 .sd-photo-slot[data-filled] .sd-photo-frame { background: transparent; border-radius: 0; }
-.sd-photo-guide { inline-size: 2.8rem; block-size: 2.8rem; color: #e1c4d566; }
-/* A slot is a plain rounded field; nothing is drawn on its corners. */
-.sd-photo-frame > i { display: none; }
 .sd-photo-caption {
   display: flex;
   align-items: baseline;
@@ -124,8 +134,7 @@ label.sd-photo-frame:hover { background: #ffffff12; }
   margin-block: .7rem .25rem;
   font-size: var(--sd-text-md);
 }
-.sd-photo-caption strong { font-weight: 540; }
-.sd-photo-caption span { color: var(--sd-muted); font-size: var(--sd-text-sm); }
+.sd-photo-caption strong { color: var(--sd-slot, inherit); font-weight: 540; }
 
 .sd-case-records .sd-case-files { gap: .15rem; padding: 0; }
 .sd-case-records .sd-case-file {
@@ -241,4 +250,3 @@ label.sd-photo-frame:hover { background: #ffffff12; }
   outline: 2px solid var(--sd-focus-ring);
   outline-offset: 2px;
 }
-.sd-case-records .sd-photo-slot[data-next] .sd-photo-caption strong { color: var(--sd-accent-strong, var(--sd-focus-ring)); }
