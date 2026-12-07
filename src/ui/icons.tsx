@@ -6,7 +6,8 @@ export type DentalIconProps = Omit<SVGProps<SVGSVGElement>, "children" | "name">
  * All instruments share a 24 px drawing grid and one stroke, and each thing has
  * its own sign: a face is a face with its eyes, a tooth is the molar everyone
  * reads as a tooth, the teeth to design are a row with the chosen ones filled,
- * a scan is the arch seen from the bite. A filled part says "chosen" or "built".
+ * a scan is the arch seen from the bite, a retracted photograph is the two rows
+ * of front teeth closed on each other. A filled part says "chosen" or "built".
  */
 const drawings = {
   case: <><path d="M3 7V5.5A1.5 1.5 0 0 1 4.5 4h5L12 7h7.5A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5ZM3 9h18"/><path d="M9 14h6"/></>,
@@ -23,7 +24,7 @@ const drawings = {
   scan: <><path d="M3.2 20.5C3.2 12 6.4 3.5 12 3.5s8.8 8.5 8.8 17h-4.9c0-6-1.5-11.3-3.9-11.3S8.1 14.5 8.1 20.5Z"/><path d="M3.7 15.5h4.8M15.5 15.5h4.8M5.3 10l4 1.8M18.7 10l-4 1.8M8.6 5.4l2 3.9M15.4 5.4l-2 3.9"/></>,
   align: <><rect x="3" y="3" width="13" height="13" rx="2.5"/><rect x="8" y="8" width="13" height="13" rx="2.5" strokeDasharray="2.6 2.2"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></>,
   measure: <><path d="m2.8 15.5 12.7-12.7 5.7 5.7L8.5 21.2Z"/><path d="m6.9 11.4 2.2 2.2M10.1 8.2l2.2 2.2M13.3 5l2.2 2.2"/></>,
-  retracted: <><rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><path d="M3.2 12h17.6M8 7.3v9.4M12 6.5v11M16 7.3v9.4"/></>,
+  retracted: <><path d="M3.6 12.6V8.1a1.9 1.9 0 0 1 3.8 0v-1a2.3 2.3 0 0 1 4.6 0 2.3 2.3 0 0 1 4.6 0v1a1.9 1.9 0 0 1 3.8 0v4.5H3.6M7.4 8.1v4.500M12 7.1v5.500M16.600 8.1v4.500"/><path d="M4.800 12.600v3.600a1.800 1.800 0 0 0 3.600 0v1a1.800 1.800 0 0 0 3.600 0 1.800 1.800 0 0 0 3.600 0v-1a1.800 1.800 0 0 0 3.600 0v-3.600M8.400 12.600v3.600M12 12.600v4.600M15.600 12.600v3.600"/></>,
   "face-scan": <><path d="M8 3H4.5A1.5 1.5 0 0 0 3 4.5V8M16 3h3.5A1.5 1.5 0 0 1 21 4.5V8M3 16v3.5A1.5 1.5 0 0 0 4.5 21H8M21 16v3.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M12 6.2c2.6 0 4.3 1.9 4.3 4.7 0 3.4-1.9 6.9-4.3 6.9s-4.3-3.5-4.3-6.9c0-2.8 1.7-4.7 4.3-4.7Z"/><path d="M5.5 12h13" strokeDasharray="1.8 1.8"/></>,
   waxup: <><path d="M3.2 20.5C3.2 12 6.4 3.5 12 3.5s8.8 8.5 8.8 17h-4.9c0-6-1.5-11.3-3.9-11.3S8.1 14.5 8.1 20.5Z"/><path d="M5.3 10 9.3 11.8c.700-1.6 1.6-2.6 2.7-2.6s2 1 2.7 2.6L18.7 10C17.2 6 14.9 3.5 12 3.5S6.8 6 5.3 10Z" fill="currentColor"/><path d="M3.7 15.5h4.8M15.5 15.5h4.8"/></>,
   outline: <><path strokeDasharray="2.6 2.2" d="M8 4.3q4-1.5 8 0c1.8 4.8 2 10 .9 15.2q-4.9 1.7-9.8 0C6 14.3 6.2 9.1 8 4.3Z"/></>,

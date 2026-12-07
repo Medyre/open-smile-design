@@ -54,11 +54,16 @@ test.describe("with motion", () => {
     await page.waitForTimeout(1_000);
     expect((await canvas.screenshot()).equals(first)).toBe(false);
     expect(await page.locator(".sd-home-footer").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
-    // Arriving on the project files plays its slip and its scan and leaves the layout as it was.
+    // Arriving on the project files plays its slip and leaves the layout as it was; no line sweeps the screen or a slot.
     await page.getByRole("button", { name: "New project", exact: true }).click();
     const files = page.getByRole("region", { name: "Project files" });
     await expect(files.getByRole("heading", { name: "Project 1" })).toBeVisible();
     await expect(files.getByRole("button", { name: "Design smile", exact: true })).toBeDisabled();
+    const sweeps = () => files.evaluate(el => el.getAnimations({ subtree: true })
+      .map(animation => (animation as CSSAnimation).animationName ?? "").filter(name => /scan/.test(name)));
+    expect(await sweeps()).toEqual([]);
+    await files.locator('.sd-photo-slot[data-role="retracted"] .sd-photo-frame').hover();
+    expect(await sweeps()).toEqual([]);
     await page.waitForTimeout(1_200);
     expect(await files.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     expect(await files.evaluate(el => el.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(0);
