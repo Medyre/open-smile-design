@@ -73,3 +73,23 @@ test("a face photo alone opens no design: Design smile waits, and the retracted 
   await expect(files.getByRole("button", { name: "Design smile", exact: true })).toBeDisabled();
   await expect(files.locator('.sd-photo-slot[data-role="retracted"]')).toHaveAttribute("data-next", "");
 });
+
+for (const [device, size] of [["a laptop", { width: 1280, height: 720 }], ["a phone", { width: 390, height: 844 }]] as const) {
+  test(`a file's menu opens whole inside the window on ${device}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await page.getByRole("button", { name: "New project", exact: true }).click();
+    const files = page.getByRole("region", { name: "Project files" });
+    await files.getByLabel("Add retracted photo", { exact: true }).setInputFiles({ name: "teeth.jpg", mimeType: "image/jpeg", buffer: await facelessPhoto(page) });
+    await expect(files.locator(".sd-case-filename")).toHaveCount(1, { timeout: 20_000 });
+    const which = page.getByRole("dialog", { name: /^Which photo is/ });
+    if (await which.isVisible()) await which.getByRole("button", { name: "Retracted photo" }).click();
+    await files.locator(".sd-case-file-actions > summary").first().click();
+    const actions = files.locator(".sd-case-file-actions[open] button");
+    await expect(actions).toHaveCount(3);
+    for (const action of await actions.all()) {
+      const box = (await action.boundingBox())!;
+      expect([box.x >= 0, box.y >= 0, box.x + box.width <= size.width, box.y + box.height <= size.height], await action.innerText()).toEqual([true, true, true, true]);
+    }
+  });
+}

@@ -52,8 +52,10 @@
 .sd-case-file-actions { position:relative; }
 .sd-case-file-actions summary { cursor:pointer; display:grid; place-items:center; min-width:2rem; min-height:2rem; }
 .sd-case-file-actions summary::-webkit-details-marker { display:none; }
-.sd-case-file-actions[open]>div { z-index:2; position:absolute; right:0; min-width:8rem; border:1px solid var(--sd-line); background:var(--sd-surface-raised); border-radius:.45rem; box-shadow:var(--sd-shadow-window); padding:.2rem; }
-.sd-case-file-actions button { width:100%; justify-content:flex-start; }
+/* The menu opens upwards, over the photograph: the file's line is the last thing in the window, and a menu opened
+   downwards hung out of it. */
+.sd-case-file-actions[open]>div { z-index:2; position:absolute; right:0; bottom:calc(100% + .2rem); min-width:13rem; border:1px solid var(--sd-line); background:var(--sd-surface-raised); border-radius:.45rem; box-shadow:var(--sd-shadow-window); padding:.2rem; }
+.sd-case-file-actions button { box-sizing:border-box; width:100%; justify-content:flex-start; white-space:nowrap; }
 .sd-case-remove { display:flex; flex-wrap:wrap; gap:.2rem; }
 .sd-case-remove button { font-size:var(--sd-text-sm); min-height:1.8rem; padding:.2rem .4rem; background:var(--sd-surface-raised); }
 .sd-case-footer { justify-content:flex-end; margin:1.2rem 0; }
