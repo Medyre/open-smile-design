@@ -11,13 +11,9 @@ test("an empty named project, multiple photos and original scans survive reload 
   const panel = page.getByRole("region", {name:"Project files", exact:true});
   await expect(panel.getByRole("button", {name:"Design smile",exact:true})).toBeDisabled();
   await expect(panel.locator('input[type=file][aria-label^="Add "][accept^="image/"]')).toHaveCount(2);
-  await panel.getByRole("button", {name:"Capture guide", exact:true}).click();
-  await expect(panel.getByText(/Calamita, Esthetics in Function, ch. 2, fig. 2-04/)).toBeVisible();
-  await expect(panel.getByText(/Lasserre, Fusion:.*fig. 3-8a,b/)).toBeVisible();
-  // The guide is a window over the files: Escape puts it away.
-  await expect(page.getByRole("dialog", {name:"Capture guide"})).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", {name:"Capture guide"})).toHaveCount(0);
+  // The slots say in words which photographs they take; no guide stands between the person and them.
+  await expect(panel.locator('.sd-photo-slot[data-role="retracted"]')).toContainText("Both arches, cheek retractors");
+  await expect(panel.getByRole("button", {name:"Capture guide", exact:true})).toHaveCount(0);
   await panel.getByRole("button", {name:"Rename project",exact:true}).click();
   await panel.getByRole("textbox",{name:"Project name"}).fill("Synthetic local case");
   await panel.getByRole("button",{name:"Save",exact:true}).click();

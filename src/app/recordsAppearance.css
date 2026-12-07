@@ -63,14 +63,14 @@
   margin: 0;
   font-size: var(--sd-text-sm);
 }
-.sd-case-records .sd-capture-toggle {
+.sd-case-records .sd-records-action {
   min-height: 2rem;
   padding: .3rem .5rem;
   font-size: var(--sd-text-sm);
   font-weight: 500;
 }
-/* Align and Capture guide are both there to be pressed: the same light, not the grey of a switched-off control. */
-.sd-case-records .sd-capture-toggle { color: var(--sd-text); }
+/* Align is there to be pressed: the light of a control, not the grey of a switched-off one. */
+.sd-case-records .sd-records-action { color: var(--sd-text); }
 .sd-photos-actions { display: inline-flex; gap: .2rem; margin-inline-start: auto; }
 
 .sd-case-records .sd-case-slot { border: 0; padding: 0; }
@@ -125,8 +125,15 @@ label.sd-photo-frame:hover { background: color-mix(in srgb, var(--sd-slot, #fff)
   /* The whole photo, whatever its shape: the smile must not be cut off. */
   object-fit: contain;
 }
-/* A photograph in its slot stands on the room's ground, whole and square: no dark bands beside it. */
-.sd-photo-slot[data-filled] .sd-photo-frame { background: transparent; border-radius: 0; }
+/* A photograph in its slot stands on the room's ground, whole and square, and the slot takes the photograph's own
+   shape: no dark bands beside it, no empty band between it and its name. */
+.sd-photo-slot[data-filled] .sd-photo-frame { display: block; aspect-ratio: auto; min-block-size: 6rem; background: transparent; border-radius: 0; }
+.sd-photo-slot[data-filled] .sd-photo-frame img {
+  position: static;
+  display: block;
+  block-size: auto;
+  max-block-size: max(9rem, calc(100svh - 24.5rem));
+}
 .sd-photo-caption {
   display: flex;
   align-items: baseline;
@@ -176,21 +183,8 @@ label.sd-photo-frame:hover { background: color-mix(in srgb, var(--sd-slot, #fff)
   outline-offset: 2px;
 }
 
-/* The longer instructions, when asked for: a window in the centre over the files, which keep their place. */
-.sd-case-records .sd-capture-guide {
-  inline-size: min(52rem, calc(100vw - 2rem));
-  max-block-size: calc(100dvh - 2rem);
-  padding: 0;
-  border: 1px solid var(--sd-line);
-  border-radius: var(--sd-radius-lg);
-  background: var(--sd-surface);
-  color: var(--sd-text);
-  box-shadow: var(--sd-shadow-window);
-  font-size: var(--sd-text-sm);
-}
-.sd-case-records .sd-capture-guide::backdrop { background: #0c071099; }
 /* A modal window is centred whatever the base sheet resets. */
-.sd-case-records :is(.sd-capture-guide, .sd-which-photo) { margin: auto; }
+.sd-case-records .sd-which-photo { margin: auto; }
 /* Which photo is it: the two slots side by side, the photograph in each; the pressed one takes it. */
 .sd-case-records .sd-which-photo {
   inline-size: min(44rem, calc(100vw - 2rem));
@@ -209,24 +203,6 @@ label.sd-photo-frame:hover { background: color-mix(in srgb, var(--sd-slot, #fff)
 .sd-which-slot:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 3px; }
 /* Photographs dragged over the files: the room takes them. */
 .sd-case-records[data-drop] { box-shadow: inset 0 0 0 2px var(--sd-focus-ring); }
-.sd-capture-guide-body {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(.75rem, 1.6vw, 1.4rem);
-  padding: 1.4rem 3rem 1.4rem 1.4rem;
-}
-.sd-capture-close { position: absolute; inset: .6rem .6rem auto auto; }
-.sd-case-records .sd-capture-guide strong { font-weight: 540; }
-.sd-case-records .sd-case-record-group .sd-capture-guide p {
-  min-height: 0;
-  margin: .4rem 0 0;
-  max-inline-size: 46ch;
-  color: var(--sd-text);
-  font-size: var(--sd-text-sm);
-  line-height: 1.5;
-}
-.sd-case-records .sd-capture-guide cite { margin-block-start: .35rem; }
 
 .sd-case-records .sd-case-record-group .sd-case-design-photo {
   display: grid;
@@ -242,7 +218,6 @@ label.sd-photo-frame:hover { background: color-mix(in srgb, var(--sd-slot, #fff)
   .sd-case-records .sd-case-title { flex-basis: 100%; }
   .sd-case-records .sd-case-save { margin-inline-start: 0; }
   .sd-case-records .sd-case-heading { justify-content: flex-start; margin-block: .6rem 1.2rem; }
-  .sd-capture-guide-body { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* The retracted photo's slot when a face photo is there without it: the next step, lit in the accent. */

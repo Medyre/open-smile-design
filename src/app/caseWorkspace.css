@@ -76,9 +76,3 @@
 
 .sd-case-removed { color:var(--sd-muted); font-size:var(--sd-text-sm); margin-top:1.25rem; }
 .sd-case-removed summary { cursor:pointer; padding:.45rem 0; }
-.sd-case-record-group p.sd-capture-tip { min-height:0; margin:.05rem 0 .55rem; padding-inline-start:2.65rem; max-width:46ch; font-size:.79rem; line-height:1.48; color:var(--sd-muted); }
-.sd-capture-guide { margin-block:.85rem .15rem; font-size:.8rem; }
-.sd-capture-guide summary { cursor:pointer; color:var(--sd-accent-text); padding-block:.25rem; }
-.sd-case-record-group .sd-capture-guide p { min-height:0; margin:.7rem 0 .25rem; color:var(--sd-text); font-size:.8rem; line-height:1.5; }
-.sd-capture-guide cite { display:block; color:var(--sd-muted); font-size:.72rem; line-height:1.45; }
-@media(max-width:35rem) { .sd-case-record-group p.sd-capture-tip {padding-inline-start:0;} }

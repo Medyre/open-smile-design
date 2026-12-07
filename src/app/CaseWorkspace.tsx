@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowsLeftRight, BookOpen, FloppyDisk, DotsThree, PencilSimple, Plus, Trash, UploadSimple, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowsLeftRight, FloppyDisk, DotsThree, PencilSimple, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import { isCasePhoto, openCaseWorkspace, type CaseAsset, type CaseAssetRole, type CaseWorkspaceRepository, type LocalCase } from "../project/caseWorkspace";
 import { Tooltip } from "../ui/controls";
 import { DentalSymbol } from "../ui/icons";
@@ -38,21 +38,6 @@ type Props = {
   /** Inside the Medyre site: its pages are linked relative to it. */
   hosted?: boolean;
 };
-
-/** A temporary window in the centre (DESIGN rule 5): Escape, its close button or a press beside it put it away. */
-function CaptureGuide({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const dialog = ref.current; if (dialog && !dialog.open) dialog.showModal(); }, []);
-  return <dialog ref={ref} className="sd-capture-guide" aria-label="Capture guide" onClose={onClose}
-    onClick={event => { if (event.target === event.currentTarget) ref.current?.close(); }}>
-    <div className="sd-capture-guide-body">
-      {children}
-      <Tooltip label="Close" hint="Put the capture guide away" side="left">
-        <button type="button" className="sd-case-icon-button sd-capture-close" aria-label="Close the capture guide" onClick={() => ref.current?.close()}><X aria-hidden="true" /></button>
-      </Tooltip>
-    </div>
-  </dialog>;
-}
 
 /** The two slots, each with the photograph in it: the press on one puts the photograph there (Escape: retracted). */
 function WhichPhoto({ asset, onPick }: { asset: CaseAsset; onPick: (role: "portrait" | "retracted") => void }) {
@@ -102,7 +87,6 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
   const [preferredPhoto, setPreferredPhoto] = useState<string | null>(initialPhotos?.portraitId ?? null);
   const [preferredRetracted, setPreferredRetracted] = useState(initialPhotos?.retractedId);
   const [removeId, setRemoveId] = useState<string | null>(null);
-  const [guide, setGuide] = useState(false);
   const [replacing, setReplacing] = useState<CaseAsset | null>(null);
   /** Photos came with the press that started the project (or a saved file was opened): go on to the design by itself. */
   const [go, setGo] = useState(false);
@@ -498,36 +482,14 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
         {status}
         <div className="sd-case-groups" data-photos-only={SCANS ? undefined : ""}>
           <section className="sd-case-record-group sd-photos-group">
-            <header>
+            {active.assets.length >= 2 && <header>
               <span className="sd-photos-actions">
-                {active.assets.length >= 2 && <Tooltip hint="Match the photographs of this project to one another" side="bottom">
-                  <button type="button" className="sd-case-link sd-capture-toggle" aria-label="Align records" disabled={!!working}
+                <Tooltip hint="Match the photographs of this project to one another" side="bottom">
+                  <button type="button" className="sd-case-link sd-records-action" aria-label="Align records" disabled={!!working}
                     onClick={() => { setAlignThenDesign(false); setAlign(true); setError(""); }}><DentalSymbol name="align" />Align</button>
-                </Tooltip>}
-                <Tooltip hint="Read how to take photographs that work well here" side="bottom">
-                  <button type="button" className="sd-case-link sd-capture-toggle" aria-haspopup="dialog" aria-expanded={guide} onClick={() => setGuide(true)}><BookOpen aria-hidden="true" />Capture guide</button>
                 </Tooltip>
               </span>
-            </header>
-            {/* The longer instructions are a window over the files, put away by Escape or a press beside it: the photographs keep their place. */}
-            {guide && <CaptureGuide onClose={() => setGuide(false)}>
-              <div>
-                <strong>Retracted photo</strong>
-                <p>Straight on, at the height of the front teeth, with cheek retractors. Keep the edges of the front teeth, the canines and the gum line sharp.</p>
-                <p>A dark background behind the upper front teeth makes their edges easier to see.</p>
-              </div>
-              <div>
-                <strong>Face photo</strong>
-                <p>Optional: it adds the face and the lips to the study. At face height, the head upright and the gaze level, with a broad smile; the whole face and the teeth in the frame.</p>
-                <p>A broad smile, not a posed one or the lips at rest.</p>
-              </div>
-              {/* Sources are cited as sources, not as the voice of the advice. */}
-              <div className="sd-capture-sources">
-                <strong>Sources</strong>
-                <cite>J.-F. Lasserre, Fusion: Art &amp; Nature in Ceramic Restorations, Fundamentals, ch. 3, pp. 60–61, fig. 3-8a,b.</cite>
-                <cite>M. A. Calamita, Esthetics in Function, ch. 2, fig. 2-04A–C.</cite>
-              </div>
-            </CaptureGuide>}
+            </header>}
             {/* A photograph the program cannot place: it stands in both slots, and a press says which it is. */}
             {unsure && (() => {
               const asset = active.assets.find(item => item.id === unsure.assetId);
