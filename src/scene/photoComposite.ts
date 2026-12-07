@@ -1307,6 +1307,10 @@ export function applyRetractedCervicalAdaptation(
       // Not the crown's own anti-aliased fringe (made opaque, it came out as a light streak down its side).
       if (!(dOut >= 1.5 && dOut <= bandPx)) continue;
       const upper = y <= split[x]!;
+      // Under the lower row the gum is left as the photograph has it: the gum there darkens and reddens away from
+      // the necks by itself (the mucosa under the attached gum), and taken for an old margin's line it was
+      // lightened in a block under every lower crown. The lower gum is not adapted at all.
+      if (!upper) continue;
       const column = x + (upper ? 0 : rw);
       const edgeY = edgeByColumn[column]!, len = colLen[column]!;
       if (edgeY < 0 || !(len > 0)) continue;

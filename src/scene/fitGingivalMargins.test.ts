@@ -169,3 +169,19 @@ it("reversibly toggles between gingival plasty and existing gingiva while preser
     projectPairedDesign(existing, pair).teeth[1]!.outline[0]!.y,
   );
 });
+
+it("leaves the necks of lower teeth as they are: the lower gum is not adapted to a design", () => {
+  const identity: Matrix3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const photo = { url: "test", name: "test", widthPx: 300, heightPx: 300 };
+  // A lower crown standing on its zenith, and a margin read for its number well away from its neck.
+  const outline = [{ x: 40, y: 190 }, { x: 31, y: 186 }, { x: 23, y: 179 }, { x: 25, y: 146 }, { x: 42, y: 136 },
+    { x: 61, y: 148 }, { x: 60, y: 180 }, { x: 52, y: 186 }];
+  const lower: ToothDesign = { fdi: 41, state: "designed", origin: "proposed", outline };
+  const plan: ViewPlan = { photo, teeth: [lower], lines: [], mouthOpening: [], mmPerPx: null, scaleApproximate: true };
+  const pair: PairedPhoto = { assetId: "fixture", photo, upper: identity, lower: identity, manual: [], alone: true,
+    observations: Array.from({ length: 11 }, (_, i) => ({
+      id: `observed-retracted-fdi-41-gingival-margin-${i}`, point: { x: 20 + 4 * i, y: 205 - (i - 5) ** 2 * 0.24 }, origin: "detected" as const,
+    })),
+  };
+  expect(fitGingivalMargins(plan, pair).teeth[0]!.outline).toEqual(outline);
+});

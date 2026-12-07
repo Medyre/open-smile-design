@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { toScreen } from "./camera";
 import { dragResult } from "./drag";
 import { proposeDemoPlan } from "./propose";
-import { buildTargets, hitTest } from "./targets";
+import { buildTargets, hitTest, inDrawingOrder } from "./targets";
 import { toothFrame } from "./teeth2d";
 
 const plan = proposeDemoPlan({ url: "x", name: "x", widthPx: 1024, heightPx: 1024 });
@@ -87,5 +87,17 @@ describe("drags", () => {
     const before = plan.teeth.find((t) => t.fdi === 21)!.outline[0]!, after = r.plan.teeth.find((t) => t.fdi === 21)!.outline[0]!;
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1e-6);
     expect(r.plan.teeth.find((t) => t.fdi === 21)!.outline).not.toEqual(plan.teeth.find((t) => t.fdi === 21)!.outline);
+  });
+});
+
+describe("the order the crowns are drawn in", () => {
+  it("is the lower row before the upper one, and in each the back teeth before the centrals", () => {
+    const teeth = [11, 31, 13, 43, 21, 41, 23, 33, 15].map((fdi) => ({ fdi }));
+    expect(inDrawingOrder(teeth).map((t) => t.fdi)).toEqual([33, 43, 31, 41, 15, 13, 23, 11, 21]);
+  });
+
+  it("leaves an upper row in the order it had before lower teeth were designed", () => {
+    const teeth = [21, 13, 11, 22, 14, 12, 23].map((fdi) => ({ fdi }));
+    expect(inDrawingOrder(teeth).map((t) => t.fdi)).toEqual([14, 13, 23, 12, 22, 11, 21]);
   });
 });

@@ -282,7 +282,9 @@ export function fitGingivalMargins(plan: ViewPlan, pair: PairedPhoto): ViewPlan 
   const projected = projectPairedDesign(plan, pair);
   const marks = sourceDentalPoints(projected, "retracted");
   const teeth = projected.teeth.map((tooth) => {
-    if (tooth.locked || tooth.state === "kept" || tooth.pose3d || !inTreatmentScope(plan, tooth.fdi)) return tooth;
+    // The lower teeth are left on the necks they have: their row already stands on the lower gum as read
+    // (`lowerRow.ts`), and the lower gum is not adapted to a design.
+    if (tooth.fdi > 30 || tooth.locked || tooth.state === "kept" || tooth.pose3d || !inTreatmentScope(plan, tooth.fdi)) return tooth;
     const prefix = `fdi-${tooth.fdi}-`;
     const trace = [...marks].filter(([key]) => key.startsWith(prefix + "gingival-margin-"))
       .map(([, mark]) => mark.point).sort((a, b) => a.x - b.x);

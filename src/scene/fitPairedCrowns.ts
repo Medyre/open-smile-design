@@ -15,6 +15,7 @@ import { transformPoint2 } from "../core/frames";
 import { bendToPortrait } from "./pairBend";
 import { forTooth, toPortrait, toRetracted, type PairedPhoto } from "./pairedDesign";
 import { generalRowAnchors } from "./generalRow";
+import { lowerRowAnchors, type LowerRowGuide } from "./lowerRow";
 import { withinProportion } from "./ownCanine";
 import { EXPECTED_WIDTH_RATIO } from "./rowProportions";
 import { gumOver, holdZenithLine, PROPOSAL_REACH, settleNecksOnGum } from "./seatNecks";
@@ -65,6 +66,25 @@ function archPlaces(raw: ReadonlyMap<number, RawObservation>, designed: Readonly
   if (!targets.length) return new Map();
   const widthsMm = archCrownWidths(pairedSeedSet(context));
   return placeByArch(measured, front, targets, { ...(widthsMm ? { widthsMm } : {}), canine })?.places ?? new Map();
+}
+
+/**
+ * What the lower row is told of the upper one on the retracted photograph (its own pixels): the midline's column, a
+ * central's width and the level of the centrals' edge, as read; where the centrals were not read, as designed.
+ */
+function upperRowGuide(measured: ReadonlyMap<string, { readonly point: Point }>, designed: (fdi: number) => CrownAnchors | undefined): Pick<LowerRowGuide, "upper"> {
+  const at = (key: string) => measured.get(key)?.point;
+  const l11 = at("fdi-11-left"), r11 = at("fdi-11-right"), l21 = at("fdi-21-left"), r21 = at("fdi-21-right");
+  const widths = [l11 && r11 ? r11.x - l11.x : 0, l21 && r21 ? r21.x - l21.x : 0].filter((w) => w > 2);
+  const seam = at("upper-seam")?.x ?? (r11 && l21 ? (r11.x + l21.x) / 2 : r11?.x ?? l21?.x);
+  if (widths.length && seam !== undefined) {
+    const edges = ["fdi-11-incisal", "fdi-21-incisal"].flatMap((key) => { const p = at(key); return p ? [p.y] : []; });
+    return { upper: { x: seam, unit: widths.reduce((s, w) => s + w, 0) / widths.length, ...(edges.length ? { edgeY: Math.max(...edges) } : {}) } };
+  }
+  const a = designed(11), b = designed(21), one = a ?? b;
+  if (!one) return {};
+  const unit = [a, b].flatMap((c) => (c ? [Math.abs(c[3].x - c[2].x)] : []));
+  return { upper: { x: a ? a[3].x : b![2].x, unit: unit.reduce((s, w) => s + w, 0) / unit.length, edgeY: Math.max(...[a, b].flatMap((c) => (c ? [c[1].y] : []))) } };
 }
 
 export function clearPairedCrownFit(plan: ViewPlan): ViewPlan {
@@ -266,6 +286,9 @@ export function fitPairedCrowns(plan: ViewPlan, pair: PairedPhoto, context: View
     // below from the twin tooth and the neighbours, so one unmeasured tooth never leaves the
     // row half measured and half proposed.
     if (!lM || !rM) continue;
+    // The lower row is not laid tooth by tooth on marks read by colour: it stands on the row's own reading
+    // (`lowerRow.ts`, below). Only a hand's marks place a lower tooth here.
+    if (fdi > 30 && ![neckM, edgeM, lM, rM].some((m) => m?.origin === "hand")) continue;
     raw.set(fdi, {
       neck: neckM && transform(neckM.point),
       edge: edgeM && transform(edgeM.point),
@@ -310,6 +333,22 @@ export function fitPairedCrowns(plan: ViewPlan, pair: PairedPhoto, context: View
     if (row) {
       general = true;
       for (const fdi of eligible) if (fdi < 30 && !raw.get(fdi)?.manual && row.has(fdi)) targetAnchors.set(fdi, row.get(fdi)!);
+    }
+  }
+
+  // The lower teeth: an even row on what the photograph shows of the lower arch (`lowerRow.ts`), with or without a
+  // portrait. A tooth marked by hand keeps the hand's places. Where the photograph shows no lower row, the row stands
+  // at the best estimate on a retracted photograph alone; with a portrait the lower teeth stay where the portrait's
+  // proposal has them.
+  const lowerOf = pair.lower;
+  if (lowerOf && (pair.alone || pair.lowerRow) && [...eligible].some((fdi) => fdi > 30 && !raw.get(fdi)?.manual)) {
+    const row = lowerRowAnchors(pair.lowerRow, {
+      ...upperRowGuide(measured, pair.alone ? (fdi) => targetAnchors.get(fdi) ?? standing.get(fdi) : () => undefined),
+      photo: { width: pair.photo.widthPx, height: pair.photo.heightPx },
+    });
+    for (const fdi of eligible) {
+      const place = fdi > 30 && !raw.get(fdi)?.manual ? row.get(fdi) : undefined;
+      if (place) targetAnchors.set(fdi, place.map((point) => transformPoint2(lowerOf, point)) as unknown as CrownAnchors);
     }
   }
 

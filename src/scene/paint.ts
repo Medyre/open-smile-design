@@ -20,7 +20,7 @@ import {
   type CervicalToothSpan,
 } from "./photoComposite";
 import { estimatePhotoLighting, NEUTRAL_LIGHTING, portraitSheenShare, withGingivalReference, type EyeNeutralAnchors, type PhotoLighting } from "./photoLight";
-import { crownBodiesForRetractedPhoto, crownsForRetractedPhoto } from "./pairedDesign";
+import { crownBodiesForRetractedPhoto, crownsForRetractedPhoto, onPhotograph } from "./pairedDesign";
 
 import { preservedToothAreas } from "./selective";
 import { inDrawingOrder } from "./targets";
@@ -59,14 +59,27 @@ export function estimateDesignPhotoLighting(
   image: Drawable | undefined,
   plan: ViewPlan,
   exposedExtent?: readonly Point[],
-  /** On a retracted photograph: the designed teeth, whose upper centrals and laterals are laid over the person's own enamel. */
+  /**
+   * On a retracted photograph: the designed teeth, whose upper centrals and laterals are laid over the person's own
+   * enamel. A design of lower teeth alone reads the same light as one with the upper front teeth in it would: under
+   * the plan's own upper front teeth, which stand on the photograph's (kept as they are), and across them and its
+   * crowns together; where the plan has none on the photograph, under its lower incisors.
+   */
   exposedTeeth?: readonly { readonly fdi: number; readonly outline: readonly Point[] }[],
 ): PhotoLighting {
-  const enamel = exposedTeeth?.filter((t) => t.fdi < 30 && t.fdi % 10 <= 2 && t.outline.length >= 3).map((t) => t.outline);
+  const front = (teeth: readonly { readonly fdi: number; readonly outline: readonly Point[] }[]) =>
+    teeth.filter((t) => t.fdi % 10 <= 2 && t.outline.length >= 3);
+  let enamel = front(exposedTeeth ?? []).filter((t) => t.fdi < 30).map((t) => t.outline);
+  if (exposedExtent && exposedTeeth?.length && !exposedTeeth.some((t) => t.fdi < 30)) {
+    const own = onPhotograph(plan.photo, plan.teeth.filter((t) => t.fdi < 30 && t.fdi % 10 <= 3 && t.outline.length >= 3));
+    enamel = front(own).map((t) => t.outline);
+    if (enamel.length) exposedExtent = [...exposedExtent, ...own.flatMap((t) => t.outline)];
+    else enamel = front(exposedTeeth).map((t) => t.outline);
+  }
   // A designed canine takes the literature's colour step from the central (`restorationOptics.ts`, `CLASS_STEP`), as its
   // lateral does: nothing is read under the person's own canine.
   return exposedExtent
-    ? estimatePhotoLighting(image, convexHullPoints(exposedExtent), undefined, enamel?.length ? enamel : undefined,
+    ? estimatePhotoLighting(image, convexHullPoints(exposedExtent), undefined, enamel.length ? enamel : undefined,
       undefined, !!plan.exposedAlone)
     : withPortraitSheen(withGingivalReference(estimatePhotoLighting(image, plan.mouthOpening, eyeNeutralAnchors(plan)),
       plan.photo?.gingivalReference), image, plan);
@@ -262,7 +275,27 @@ function paintLayers(p: PaintInput): void {
       rmg.fillStyle = "#fff";
       // A crown the photograph's edge cuts ends at the edge: nothing is painted past the photograph.
       if (plan.photo) { rmg.beginPath(); rmg.rect(0, 0, plan.photo.widthPx, plan.photo.heightPx); rmg.clip(); }
-      for (const tooth of teeth) rmg.fill(toothOutlinePath(tooth));
+      // A lower crown ends where the person's own upper teeth stand over it (`upperCover`): it is behind them.
+      const behind = upperCoverPath(plan);
+      const lower = behind ? teeth.filter((tooth) => tooth.fdi > 30) : [];
+      for (const tooth of teeth) if (!behind || tooth.fdi < 30) rmg.fill(toothOutlinePath(tooth));
+      if (behind && lower.length) {
+        const lowerMask = document.createElement("canvas");
+        lowerMask.width = W;
+        lowerMask.height = H;
+        const lg = lowerMask.getContext("2d");
+        if (lg) {
+          lg.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.x, dpr * cam.y);
+          lg.fillStyle = "#fff";
+          for (const tooth of lower) lg.fill(toothOutlinePath(tooth));
+          lg.globalCompositeOperation = "destination-out";
+          lg.fill(behind);
+          rmg.save();
+          rmg.setTransform(1, 0, 0, 1, 0, 0);
+          rmg.drawImage(lowerMask, 0, 0);
+          rmg.restore();
+        }
+      }
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalCompositeOperation = "destination-in";
@@ -590,6 +623,22 @@ function paintLayers(p: PaintInput): void {
 }
 
 let maskCanvas: HTMLCanvasElement | null = null;
+/**
+ * What the person's own upper teeth hide of the lower row on a retracted photograph: everything above their edge
+ * (`ViewPlan.upperCover`, one line across the photograph), in the photograph's pixels. Null where no such edge was
+ * read (an open mouth).
+ */
+export function upperCoverPath(plan: Pick<ViewPlan, "upperCover">): Path2D | null {
+  const line = plan.upperCover;
+  if (!line || line.length < 2) return null;
+  const path = new Path2D();
+  path.moveTo(line[0]!.x, -1e6);
+  for (const p of line) path.lineTo(p.x, p.y);
+  path.lineTo(line[line.length - 1]!.x, -1e6);
+  path.closePath();
+  return path;
+}
+
 /** Andrew's monotone chain 2D convex hull for clean exposed-dentition lighting sampling. */
 function convexHullPoints(points: readonly Point[]): Point[] {
   if (points.length <= 3) return [...points];

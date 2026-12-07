@@ -156,9 +156,13 @@ export function buildTargets(input: TargetInput): Target[] {
   return out;
 }
 
-/** Back teeth first, centrals last: the front tooth lies on top where they overlap. */
+/**
+ * Back teeth first, centrals last: the front tooth lies on top where they overlap. The lower row before the upper
+ * one: in a closed mouth the upper teeth stand in front of the lower ones.
+ */
 export function inDrawingOrder<T extends { readonly fdi: number }>(teeth: readonly T[]): T[] {
-  return [...teeth].sort((a, b) => (b.fdi % 10) - (a.fdi % 10) || a.fdi - b.fdi);
+  const upper = (fdi: number) => (fdi < 30 ? 1 : 0);
+  return [...teeth].sort((a, b) => upper(a.fdi) - upper(b.fdi) || (b.fdi % 10) - (a.fdi % 10) || a.fdi - b.fdi);
 }
 
 export type Pointer = "mouse" | "pen" | "touch";
