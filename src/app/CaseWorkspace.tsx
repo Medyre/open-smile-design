@@ -7,7 +7,6 @@ import { SCAN_FILE_ACCEPT } from "../scan";
 import { PHOTO_ACCEPT, readPhoto } from "./photo";
 import { RecordAlignment } from "./RecordAlignment";
 import { SilkHaze } from "./SilkHaze";
-import { GlassArch } from "./GlassArch";
 import { HomeFooter } from "./HomeFooter";
 import { useWork } from "./WorkSession";
 import { photoRole } from "../project/photoRole";
@@ -316,7 +315,6 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
       }}>
       <div className="sd-home-stage">
         <SilkHaze />
-        <GlassArch />
         <div className="sd-case-home-content">
           <div className="sd-case-heading">
             <h1>Open Smile Design</h1>

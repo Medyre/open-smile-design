@@ -1,7 +1,6 @@
 /*
- * What is left of the signal treatment outside the home arch. The arch keeps it (`signalArch.ts`); the working
- * screens are calm, like the site they stand on: no parted edges, no raster, nothing that slips or sweeps.
- * This file holds the small card of a wait and the light buttons of the alignment tools.
+ * The small card of a wait and the light buttons of the alignment tools. The screens are calm, like the site
+ * they stand on: no parted edges, no raster, nothing that slips or sweeps.
  */
 
 .sd-record-tools .sd-button[data-tone="accent"] {

@@ -9,10 +9,9 @@ before and after.
 ## The idea
 
 The home screen, project files and editor share a deep burgundy and plum
-frame. On the home screen the arch of crowns is a slow, faulty hologram in
-lilac light: bands drift over it, teeth flicker out of step, a tooth's layers
-part and close, and the haze of the site's first screen lies at the top and
-the foot of the room. The other screens are calm: one typeface, filled
+frame. The home screen is the title and the two ways in, with the haze of the
+site's first screen at the top and the foot of the room; the same haze lies
+behind the project files. Everything is calm: one typeface, filled
 surfaces without drawn outlines, no line between the bar and the room. In the editor the
 portrait is the brightest surface. Pale guides with a dark casing stay
 readable on skin and enamel.
@@ -63,10 +62,8 @@ readable on skin and enamel.
    passes through the card for as long as the work lasts. With reduced motion
    the same label and the still mark carry the full message. Nothing moves to
    make room for the card, and a wait that is over at once is not shown.
-8. **Artwork belongs in empty space.** The home arch carries the strongest
-   drawing: one object, the module's own render, running off the right
-   edge, the left half free for the title. Nothing else is drawn in it: no
-   marks, no figures, no words. In an empty editor the module's own smile
+8. **Artwork belongs in empty space.** The home screen has no drawing but
+   the haze: no marks, no figures, no object beside the title. In an empty editor the module's own smile
    curve and front teeth, parted into the two traces, accompany a single line
    of words. A loaded scene gives that space back to the photograph.
 9. **One shape at any window.** The whole screen grows with the window's
@@ -210,43 +207,17 @@ readable on skin and enamel.
     the result. One step of ⌘Z undoes the placement. Cancel or Escape restore
     the previous display and camera.
 
-## The signal
+## The haze
 
-The look of a display that keeps losing sync, in paint colours, not neon. It is the module's own code
-(`archLooks.ts`, run by `signalArch.ts`) and since 7 December 2026 it belongs to the home arch alone. The
-split edges, the raster, the slip and the scan that once carried it to the other screens are gone: beside
-the site they read as noise. What is left in `signalStyle.css` is the small card of a wait.
+The home screen and the project files stand in the site's haze (`silk.ts`, `SilkHaze.tsx`): the same field of
+paint as the site's first screen, in a colder light, masked to the top and the foot of the room so that the
+bar and the footer need no line. It draws about a million pixels thirty times a second, stops off screen, and
+is one still frame with `prefers-reduced-motion`. Behind the files it lies under the scrolling section, so it
+stays in place.
 
-Around the arch the home screen has the site's haze (`silk.ts`, `SilkHaze.tsx`): the same field of paint as
-the site's first screen, in a colder light, masked to the top and the foot of the room so that the bar and
-the footer need no line. It draws about a million pixels thirty times a second, stops off screen, and is one
-still frame with `prefers-reduced-motion`.
-
-The home arch is the **Hologram**: the
-crowns in lilac light, a faulty holographic sign that is alive but slow, so
-that it can stay open beside other work.
-
-- *What moves.* Three refresh bands of different widths drift over the crowns
-  at unrelated paces — two down in 7.3 and 11.9 s, one up in 16.1 s — and
-  cross; fine lines of light five pixels apart roll slowly upward; two sheens
-  cross the crowns at different angles, every 9.7 and 14.3 s.
-- *What is irregular.* Each tooth flickers on its own smooth noise, so some
-  wake while their neighbours dim; now and then one tooth's two layers part
-  and close again, eased over about half a second; the layers part a little
-  with the pointer and wander on their own; patches of colour breathe between
-  rose and plum, with now and then a faint cold one.
-- *What never happens.* No row or tooth jumps in one frame, no brick appears
-  and vanishes, highlights roll off below white, and the drawing fades out
-  with the arch and before the canvas' borders, so it ends in no straight
-  edge.
-
-It draws thirty times a second at no more than 1.5 canvas pixels per CSS
-pixel (about 2.5 ms a frame on a 1920 × 1112 window, as the former arch),
-and stops while the page is hidden or the arch is off screen. With
-`prefers-reduced-motion` it is one composed still frame. No part of
-the screen flashes faster than three times a second. The former arch
-(`?arch=present`) and the other proposals (`?arch=signal`, `line`, `leak`)
-stay reachable by address to compare; nothing else shows them.
+Until 7 December 2026 the home screen carried an arch of crowns drawn as a faulty hologram, and its split
+edges, raster and slips ran over the other screens. Beside the site they read as noise and were taken out;
+`signalStyle.css` keeps only the small card of a wait.
 
 ## Project files and the editor
 

@@ -163,5 +163,4 @@ export: `src/scan/`, `src/alignment/`, `src/placement/`, `src/waxup/`,
 
 ## Other folders
 
-- `scripts/` — the chart builder, the side-teeth builder, panel tools, the
-  home arch's render.
+- `scripts/` — the chart builder, the side-teeth builder, panel tools.

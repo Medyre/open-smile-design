@@ -44,7 +44,6 @@
 .sd-home-stage {
   position:relative; isolation:isolate; overflow:hidden; min-height:100%;
   display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
-  /* The arch is screened onto this ground: it has to be painted inside the stage, under the whole arch. */
   background:linear-gradient(106deg,#2f1025 0%,#200d20 44%,#100917 100%);
 }
 /* The haze of the site's first screen, in a colder light, at the top and the foot of the room (`silk.ts`). */
@@ -74,33 +73,13 @@
 .sd-home-stage .sd-case-link {min-height:0;padding:0 0 2px;border:0;border-bottom:1px solid #efe6ea38;border-radius:0;color:#efe6ea;font-size:1.05rem;}
 .sd-home-stage .sd-case-link:hover {background:transparent;border-bottom-color:#efe6ea;}
 .sd-home-stage .sd-case-list {width:100%;max-height:32vh;overflow-y:auto;grid-template-columns:minmax(0,1fr);margin:1.15rem 0 0;scrollbar-width:thin;}
-/* The arch: the module's own render, drawn as a slipping signal by `signalArch.ts`.
-   The plain render stands in until that drawing has a frame, and where it cannot run. */
-.sd-glass-arch {
-  position:absolute; z-index:0; isolation:isolate;
-  --sd-arch:min(95vw,148svh); width:var(--sd-arch); aspect-ratio:1; right:calc(var(--sd-arch) * -.31); top:32%;
-  transform:translateY(-50%); user-select:none; pointer-events:none;
-  mix-blend-mode:screen;
-}
-.sd-glass-arch img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;}
-.sd-glass-base {opacity:.62;mask-image:linear-gradient(to bottom,#000 52%,transparent 86%);}
-.sd-glass-signal {position:absolute;display:block;opacity:0;}
-.sd-glass-arch[data-live] .sd-glass-base {opacity:0;}
-.sd-glass-arch[data-live] .sd-glass-signal {opacity:1;}
 @media (prefers-reduced-motion:no-preference) {
   .sd-home-stage .sd-case-primary {transition:transform .25s ease-out,background-color .25s;}
   .sd-home-stage .sd-case-primary:not(:disabled):hover {transform:translateY(-1px);}
-  .sd-glass-base,.sd-glass-signal {transition:opacity .5s ease-out;}
   .sd-home-haze {transition:opacity .9s ease-out;}
 }
 @media(max-width:38rem) {
-  .sd-home-stage {align-content:center;grid-template-rows:auto auto auto;row-gap:.6rem;}
-  .sd-glass-arch {position:relative;grid-row:1;justify-self:end;top:auto;right:-7%;transform:none;width:96%;
-    height:clamp(9rem,34svh,20rem);aspect-ratio:auto;overflow:hidden;pointer-events:none;
-    mask-image:linear-gradient(to bottom,#000 75%,transparent);}
-  .sd-glass-base {mask-image:none;}
-  .sd-glass-arch img {object-fit:cover;object-position:50% 43%;}
-  .sd-home-stage .sd-case-home-content {grid-row:2;width:100%;margin:0;padding:1.4rem clamp(1.5rem,9vw,3rem) 2rem;}
+  .sd-home-stage .sd-case-home-content {width:100%;margin:0;padding:1.4rem clamp(1.5rem,9vw,3rem) 2rem;}
   .sd-home-stage .sd-case-heading {gap:1.35rem;}
   .sd-home-stage .sd-case-heading h1 {font-size:clamp(2.8rem,12vw,4rem);}
 }

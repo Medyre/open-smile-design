@@ -49,7 +49,7 @@
   --sd-arch-lower-line: oklch(80% 0.06 300);
   --sd-focus-ring: oklch(78% 0.04 8);
   --sd-danger: oklch(61% 0.15 35); /* burnt vermilion */
-  /* The two traces the home arch parts into. They mark an edge; they never fill a surface. */
+  /* The two trace colours. They mark an edge; they never fill a surface. */
   --sd-trace-teal: #79b9c2;
   --sd-trace-rose: #c774a4;
 
