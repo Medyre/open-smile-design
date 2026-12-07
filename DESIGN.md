@@ -127,7 +127,10 @@ readable on skin and enamel.
     References is off and cannot be pressed. The teeth as they were are
     Before and Compare, not a line over the design: Before is the photographs
     as they were taken, without the outlines or a handle, and Outline is off
-    there and cannot be pressed; so is Measures.
+    there and cannot be pressed; so is Measures. Compare is a picture to look
+    at: a chosen tooth keeps its window, but neither its points nor the gum's
+    stand over the comparison, and nothing is taken by hand on it but the
+    divider (7 December 2026: points left on the picture spoiled it).
 14. **Export is one word in the top bar.** Its window lists the ways out, each
     one press that gives the file: the before-and-after image (for a pair the
     retracted photograph's before and after stand under the face's, at the
@@ -224,6 +227,14 @@ The home screen, the project files and the page that asks the teeth to design st
 the top and the foot of the room so that the bar and the footer need no line. It draws about a million pixels
 thirty times a second, stops off screen, and is one still frame with `prefers-reduced-motion`. Behind the
 files it lies under the scrolling section, so it stays in place.
+
+The editor stands in the same room and the same haze, held still and dim behind the work (`SilkHaze still`):
+nothing moves beside a photograph, and nothing is drawn while it is edited. What lies on the room's ground
+there — the stages' rail, the bar of what is shown — is a veil of light with round ends, not a box; the way
+back and the project's name read as on the pages before; Export, the way out, is the pale pill at the end of
+the top bar, and the picture shown (Before, Compare, After) is the one pale word of the bottom bar. Until
+7 December 2026 the editor had a greyer ground of its own and boxed panels, and read as another program after
+the first screens.
 
 It is one canvas handed from screen to screen, and it is drawn off the page's thread (`silk.worker.ts`; on the
 page where the browser cannot). Each screen starting its own haze brought it in a second late on the next
@@ -497,9 +508,11 @@ about a side of the tooth and the rest stays (`pullAtBox`), on the twin
 mirrored. While the hand is on the outline the whole outline is lit, thin, with
 a dot where it is taken; nothing is drawn apart to be taken. Inside, the tooth
 moves from its first drag (with ⌘ it turns). A dashed outline shows which
-other teeth will follow. A chosen tooth has a Single / Pair choice over the
-scene when both can be edited, beside the Tooth window while it is open: the
-one place that says whether the twin follows. Alt edits a single tooth for a
+other teeth will follow. A chosen tooth has a Single / Pair choice when both
+can be edited: over the scene's corner while no window is open, and as the
+first field of the Tooth window while that is open — nothing comes up beside
+a window (7 December 2026: a switch appearing next to the window read as a
+stray). It is the one place that says whether the twin follows. Alt edits a single tooth for a
 gesture. The neck stands on the
 gum, which the Gingiva stage changes. Its size and shape are the hand's, on the
 photo; its window (Teeth › Tooth) holds its Tilt (a number in degrees, to

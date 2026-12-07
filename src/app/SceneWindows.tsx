@@ -20,7 +20,7 @@ import { ParametersWindow } from "./ParametersWindow";
 import { PhotoPickBars } from "./PhotoPickBars";
 import { AddScanWindow, AlignmentWindow, StlWindow } from "./ScanWindows";
 import { STAGES } from "./ToolsRail";
-import { ToothWindow } from "./ToothWindow";
+import { ToothWindow, TOOTH_REACH } from "./ToothWindow";
 import { TreatmentScopePicker } from "./TreatmentScopePicker";
 import type { DesignHistory } from "./useDesignHistory";
 import type { useDesignEdits } from "./useDesignEdits";
@@ -184,16 +184,13 @@ export function SceneWindows(props: {
 
       {panel === "tooth" && activeTooth && (
         <ToothWindow tooth={activeTooth} strip={teethStrip} onScan={scanInView} canPlace={canPlace && !!scanForTooth(activeTooth.fdi)}
+          reach={shown.toothReach} onReach={kind => setScope({ kind })}
           onChooseScanDepth={() => { setAnchoringTooth(activeTooth.fdi); setPanel(null); setShowScan(true); }} />
       )}
+      {/* With the tooth's window open the choice is a field of that window; nothing comes up beside it. */}
       {shown.quickPair && (
-        <div className="sd-tooth-scope-quick" data-beside={panel === "tooth" ? "" : undefined}>
-          <Segmented label="Tooth edit scope" value={shown.quickPair}
-            options={[
-              { value: "single", word: "Single", hint: "Let an edit change the chosen tooth alone" },
-              { value: "pair", word: "Pair", hint: "Let an edit change the chosen tooth and its twin on the other side alike" },
-            ]}
-            onChange={kind => setScope({ kind })} />
+        <div className="sd-tooth-scope-quick">
+          <Segmented label="Tooth edit scope" value={shown.quickPair} options={TOOTH_REACH} onChange={kind => setScope({ kind })} />
         </div>
       )}
 
