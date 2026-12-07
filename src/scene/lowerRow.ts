@@ -71,6 +71,9 @@ export type LowerRowGuide = {
  * The anchors of the lower row: [neck, edge, photo-left contact, photo-right contact] for every lower tooth 1–7 of
  * both sides, in the reading's pixels (the neck is the lower end of a lower crown).
  */
+/** How far a lower crown reaches over each end of its place, as a share of a lower central's width. */
+export const CONTACT_LAP = 0.03;
+
 export function lowerRowAnchors(reading: LowerRowReading | null | undefined, guide: LowerRowGuide): Map<number, CrownAnchors> {
   const { photo, upper } = guide;
   const seams = (reading?.seams ?? []).filter((q) => q.s >= 0.2);
@@ -152,12 +155,21 @@ export function lowerRowAnchors(reading: LowerRowReading | null | undefined, gui
   const centralEdges = ([-1, 1] as const).flatMap((side) => { const e = freeEdgeOver(...spanOf(side, 0)); return e === undefined ? [] : [e]; });
   // Without a gum read under the centrals the row stands where a lower row does under the upper one, else in the
   // photograph's lower middle.
-  const neck1 = centralNecks.length ? centralNecks.reduce((s, v) => s + v, 0) / centralNecks.length
+  // The two centrals are a pair, on the lower of the two gums read under them (the upper centrals' rule turned
+  // over): a new crown ends on the gum of the tooth it stands on, and no old neck is left under it. A recession
+  // deeper than `NECK_STEP_MOST` of a crown is not followed with the pair.
+  const meanNeck = centralNecks.reduce((s, v) => s + v, 0) / Math.max(1, centralNecks.length);
+  let neck1 = centralNecks.length ? Math.min(Math.max(...centralNecks), meanNeck + NECK_STEP_MOST * idealLength)
     : upper?.edgeY !== undefined ? upper.edgeY + (1 - BEHIND_UPPER) * idealLength : 0.62 * photo.height + idealLength;
   let length = idealLength;
   if (centralEdges.length && centralNecks.length) {
     // The higher of the two centrals' edges: neither shows over its crown.
-    length = clamp(neck1 - Math.min(...centralEdges), mean / CENTRAL_W_TO_H.most, mean / CENTRAL_W_TO_H.least);
+    const own = Math.min(...centralEdges);
+    length = clamp(neck1 - own, mean / CENTRAL_W_TO_H.most, mean / CENTRAL_W_TO_H.least);
+    // A tooth longer than a lower central can be (an extruded one, a deep recession): the crown ends at its edge and
+    // is as long as a crown may be. An old edge standing over a new crown against the dark of the mouth is seen
+    // before an old neck under it against the gum.
+    if (neck1 - own > length) neck1 = own + length;
   } else if (centralNecks.length) {
     // A closed row: the edge is behind the upper teeth, `BEHIND_UPPER` of the crown above their edge (as read over
     // the centrals, else the upper centrals' own edge).
@@ -185,7 +197,11 @@ export function lowerRowAnchors(reading: LowerRowReading | null | undefined, gui
       top = Math.min(top, neck - 0.5 * length);
       const level = (neck + top) / 2;
       // Quadrant 4 is the photograph's left.
-      anchors.set((side < 0 ? 40 : 30) + k + 1, [{ x, y: neck }, { x, y: top }, { x: Math.min(x0, x1), y: level }, { x: Math.max(x0, x1), y: level }]);
+      // Each crown a little over its place on both sides: neighbours lap as the upper row's do, so two crowns meet
+      // in a contact (a row laid edge to edge left a hair of the old teeth between every two, and no contact for
+      // the papilla and the embrasure between them to stand on).
+      const lap = CONTACT_LAP * mean;
+      anchors.set((side < 0 ? 40 : 30) + k + 1, [{ x, y: neck }, { x, y: top }, { x: Math.min(x0, x1) - lap, y: level }, { x: Math.max(x0, x1) + lap, y: level }]);
     }
   }
   return anchors;
