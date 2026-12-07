@@ -11,9 +11,9 @@ before and after.
 The home screen, project files and editor share a deep burgundy and plum
 frame. On the home screen the arch of crowns is a slow, faulty hologram in
 lilac light: bands drift over it, teeth flicker out of step, a tooth's layers
-part and close. The other screens carry the signal — edges parting into a
-teal and a dusty rose trace, a slip, a scan (see "The signal") — around the
-work and never on it. In the editor the
+part and close, and the haze of the site's first screen lies at the top and
+the foot of the room. The other screens are calm: one typeface, filled
+surfaces without drawn outlines, no line between the bar and the room. In the editor the
 portrait is the brightest surface. Pale guides with a dark casing stay
 readable on skin and enamel.
 
@@ -38,7 +38,7 @@ readable on skin and enamel.
    Keep tint, chromatic offsets and decorative motion outside the image,
    including in the comparison and export. The one light laid on the picture
    is the change light (see "The change light"), and it is never exported.
-4. **Typography.** Use Geist for the home title, project files and editor controls, with DM Sans as the fallback. Use sentence case and tabular figures for any
+4. **Typography.** One typeface, Onest, the same as the site the tool stands on. Use sentence case and tabular figures for any
    number that changes. Sizes from the scale in `src/ui/tokens.css`.
 5. **Settings are a temporary window in the centre.** A tool that works in the
    scene closes the window and puts a Done / Cancel strip at the bottom of the
@@ -212,25 +212,15 @@ readable on skin and enamel.
 
 ## The signal
 
-The look of a display that keeps losing sync, in paint colours, not neon. It is the module's own code (`archLooks.ts`,
-run by `signalArch.ts`, for the home arch; `signalStyle.css` for everything
-else) and it is a way of
-drawing what is already on the screen. It adds no label, number, mark or
-ornament, and it never touches a photograph, the comparison or an export.
+The look of a display that keeps losing sync, in paint colours, not neon. It is the module's own code
+(`archLooks.ts`, run by `signalArch.ts`) and since 7 December 2026 it belongs to the home arch alone. The
+split edges, the raster, the slip and the scan that once carried it to the other screens are gone: beside
+the site they read as noise. What is left in `signalStyle.css` is the small card of a wait.
 
-- **The split.** An edge parts into a teal trace on one side and a rose one
-  on the other: the step forward (New project, Design smile, Continue, Done),
-  what is switched on, the name of what is open, the frame of the scene and of
-  a window, the long hairlines under the bars, the corners of an empty photo
-  slot. What the pointer is on parts
-  a little. The traces mark an edge; they never fill a surface.
-- **The raster.** Fine lines of the screen, only where there is no picture
-  yet: an empty photo slot, the empty editor. A photograph covers it whole.
-- **The slip.** Rows that jump sideways and settle. Once, and only when
-  something really arrives or changes: a screen, a window, a control going on.
-- **The scan.** One line that passes: once behind a screen that has just
-  arrived, down an empty slot under the pointer, through a wait card while the
-  program works.
+Around the arch the home screen has the site's haze (`silk.ts`, `SilkHaze.tsx`): the same field of paint as
+the site's first screen, in a colder light, masked to the top and the foot of the room so that the bar and
+the footer need no line. It draws about a million pixels thirty times a second, stops off screen, and is one
+still frame with `prefers-reduced-motion`.
 
 The home arch is the **Hologram**: the
 crowns in lilac light, a faulty holographic sign that is alive but slow, so
@@ -253,8 +243,7 @@ that it can stay open beside other work.
 It draws thirty times a second at no more than 1.5 canvas pixels per CSS
 pixel (about 2.5 ms a frame on a 1920 × 1112 window, as the former arch),
 and stops while the page is hidden or the arch is off screen. With
-`prefers-reduced-motion` it is one composed still frame, and every slip and
-scan on the other screens is off; the split and the raster stay. No part of
+`prefers-reduced-motion` it is one composed still frame. No part of
 the screen flashes faster than three times a second. The former arch
 (`?arch=present`) and the other proposals (`?arch=signal`, `line`, `leak`)
 stay reachable by address to compare; nothing else shows them.

@@ -10,8 +10,7 @@ file gets a line here before it is used (`AGENTS.md`, rule 3).
 | react, react-dom | 19.3.1 | MIT | https://github.com/facebook/react | The screen |
 | fake-indexeddb | 6.2.8 | Apache-2.0 | https://github.com/dumbmatter/fakeIndexedDB | The work of a sitting kept in the page's memory instead of the browser's storage (`src/project/workSession.ts`) |
 | @phosphor-icons/react | 2.1.10 | MIT | https://github.com/phosphor-icons/react | General interface icons |
-| DM Sans (via @fontsource-variable/dm-sans) | 5.3.0 | OFL-1.1 | https://github.com/fontsource/font-files | Interface text, self-hosted |
-| Geist (Fontsource Latin variable subset) | 5.3.0 | OFL-1.1 | https://fontsource.org/fonts/geist | Home title, project files and editor controls. License in `src/ui/fonts/geist-OFL.txt` |
+| Onest (Latin variable font) | 1.000 | OFL-1.1 | https://github.com/simpals/onest | All interface text, self-hosted. License in `src/ui/fonts/onest-OFL.txt` and `public/licences/` |
 | @mediapipe/tasks-vision and its module WASM loader and binary | 1.2.3 | Apache-2.0 | https://www.npmjs.com/package/@mediapipe/tasks-vision/v/1.2.3 | Self-hosted CPU inference in a browser worker |
 | MediaPipe Face Landmarker (`public/face-detector/face_landmarker.task`) | float16/1 | Apache-2.0 | https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task | Detect one face, pupil locations and the inner lip contour |
 | Natural crown libraries (`public/libraries/natural/`, `natural-2/`, `natural-3/`): crowns of three intraoral scans from "3D multimodal dental dataset based on CBCT and oral scan", Xiang Li | figshare, version 3, 2024 | CC BY 4.0 | https://doi.org/10.6084/m9.figshare.26965903.v3 | The visible crown of every built-in incisor: one side of one scan per set, mirrored, gum-line margin trimmed, smoothed, thinned to 6,000 faces |

@@ -80,7 +80,14 @@ test("a person chooses a range in the chart and, on a portrait alone, places the
   await expect(page.getByRole("button", { name: "Mark the 11 / 21 edge on the photo" })).toHaveCount(0);
   await page.getByRole("button", { name: "Place the row", exact: true }).click();
   const mark = page.locator('.sd-registration-mark').filter({ hasText: "Target" }).locator("circle");
-  const box = (await mark.boundingBox())!;
+  // The window closes for the press and the photograph takes its place back: a person presses once it stands still.
+  let box = (await mark.boundingBox())!;
+  await expect.poll(async () => {
+    const before = box;
+    await page.waitForTimeout(150);
+    box = (await mark.boundingBox())!;
+    return Math.hypot(box.x - before.x, box.y - before.y);
+  }).toBeLessThan(0.5);
   await page.mouse.click(box.x + box.width / 2 + 5, box.y + box.height / 2 + 3);
   await expect(page.getByRole("region", { name: "Design targets" })).toBeVisible();
   expect(Number(await page.getByRole("slider", { name: "Midline", exact: true }).inputValue())).toBeGreaterThan(0);

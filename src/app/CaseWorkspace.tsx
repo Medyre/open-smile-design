@@ -7,6 +7,7 @@ import { SCAN_FILE_ACCEPT } from "../scan";
 import { PHOTO_ACCEPT, readPhoto } from "./photo";
 import { RecordAlignment } from "./RecordAlignment";
 import { GlassArch } from "./GlassArch";
+import { SilkHaze } from "./SilkHaze";
 import { HomeFooter } from "./HomeFooter";
 import { useWork } from "./WorkSession";
 import { photoRole } from "../project/photoRole";
@@ -314,6 +315,7 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
         if (files.length && !working) { if (repository) startProject(files); else setEarly(files); }
       }}>
       <div className="sd-home-stage">
+        <SilkHaze />
         <GlassArch />
         <div className="sd-case-home-content">
           <div className="sd-case-heading">
@@ -321,7 +323,7 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
             <div className="sd-home-actions">
               <Tooltip hint="Start a project with the photographs of one smile" side="bottom">
                 <button type="button" className="sd-case-primary" disabled={!repository || !!working} onClick={() => startProject()}>
-                  <span>New project</span><ArrowRight aria-hidden="true" /></button>
+                  New project</button>
               </Tooltip>
               {work && <Tooltip hint="Open a project saved as a file on this computer" side="bottom">
                 <button type="button" className="sd-case-link" onClick={work.open}>Open a saved file</button>
@@ -495,7 +497,7 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
             <button type="button" className="sd-case-link sd-case-save" disabled={!!working} onClick={work.save}><FloppyDisk aria-hidden="true" />Save to file</button>
           </Tooltip>}
           <Tooltip hint={hasRetracted ? "Open the editor, where a first design is proposed on these photographs" : "Open the editor once a retracted photo is added"} side="bottom">
-            <button type="button" className="sd-case-primary" disabled={!designPhoto || !hasRetracted || !!working} onClick={designSmile}>Design smile<ArrowRight aria-hidden="true" /></button>
+            <button type="button" className="sd-case-primary" disabled={!designPhoto || !hasRetracted || !!working} onClick={designSmile}>Design smile</button>
           </Tooltip>
         </div>
         {status}

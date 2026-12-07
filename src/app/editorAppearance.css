@@ -1,7 +1,6 @@
 /* The editor uses the home screen's type and plum surfaces. Scene markup
    retains its own photograph, enamel and annotation colours. */
 .sd-app {
-  --sd-font: Geist, "DM Sans Variable", system-ui, sans-serif;
   --sd-scene: #211c23;
   --sd-surface: #291e2a;
   --sd-surface-raised: #382a37;
@@ -24,8 +23,6 @@
   padding-inline: clamp(.65rem, 1.6vw, 1.65rem);
   /* A host page may stand its own name at the start of this bar: `--sd-host-lead` is the width it needs. */
   padding-inline-start: calc(clamp(.65rem, 1.6vw, 1.65rem) + var(--sd-host-lead, 0px));
-  border-block-end: 1px solid var(--sd-line);
-  background: #221722;
 }
 .sd-app .sd-design-heading { min-inline-size: 0; }
 .sd-app .sd-records-return {
@@ -40,9 +37,8 @@
 }
 .sd-app .sd-name {
   font-size: var(--sd-text-lg);
-  font-weight: 560;
+  font-weight: 540;
   letter-spacing: -.025em;
-  text-shadow: -.03em 0 #80a4aa, .04em 0 #985975;
 }
 .sd-app .sd-bar-actions { align-items: center; }
 .sd-app .sd-bar-actions .sd-icon-button[data-size="sm"] {
@@ -50,10 +46,14 @@
   block-size: 2.45rem;
 }
 
-.sd-app > .sd-scene {
-  border-radius: .45rem;
-  border: 1px solid #423340;
-}
+/* The work has no frame drawn round it and no well under it: the photograph is its own edge, square as it was
+   taken, on the room's ground. */
+.sd-app > .sd-scene:not([data-drop]),
+.sd-app .sd-paired-panes,
+.sd-app .sd-photo-pane,
+.sd-app .sd-photo-pane > .sd-scene:not([data-drop]) { background: transparent; }
+.sd-app > .sd-scene,
+.sd-app .sd-photo-pane > .sd-scene { border-radius: 0; }
 .sd-app .sd-objects,
 .sd-app .sd-tools {
   align-self: start;
@@ -98,7 +98,6 @@
 .sd-app :is(.sd-tooth[aria-pressed="true"], .sd-icon-button[data-active], .sd-switch[data-on]) {
   color: var(--sd-text);
   background: var(--sd-accent);
-  box-shadow: inset 0 0 0 1px var(--sd-accent-edge);
 }
 .sd-app .sd-rail button:focus-visible { outline-offset: -2px; }
 .sd-app .sd-switch[data-on]:hover:not(:disabled) { color: var(--sd-text); }
@@ -112,9 +111,8 @@
   overflow-x: auto;
   padding: .2rem;
   gap: .15rem;
-  border: 1px solid var(--sd-line);
-  border-radius: .65rem;
-  background: var(--sd-surface);
+  border-radius: .75rem;
+  background: #302230;
 }
 .sd-app .sd-display .sd-switch {
   flex: none;
@@ -130,8 +128,7 @@
 .sd-app .sd-switch-icon { font-size: 1.15rem; }
 
 .sd-app .sd-window {
-  border: 1px solid var(--sd-line);
-  border-radius: .75rem;
+  border-radius: .9rem;
   background: var(--sd-surface);
 }
 .sd-app .sd-mobile-panel-bar {
@@ -166,12 +163,13 @@
 .sd-app .sd-window .sd-segment { min-height: 1.95rem; }
 .sd-app .sd-window .sd-button[data-tone="accent"],
 .sd-app .sd-done-cancel .sd-button[data-tone="accent"] {
-  color: #2b1b27;
-  background: #ead4e0;
-  border-radius: .4rem;
+  color: #160c14;
+  background: #efe6ea;
+  border-radius: 999px;
+  padding-inline: 1.25rem;
 }
 .sd-app .sd-window .sd-button[data-tone="accent"]:hover,
-.sd-app .sd-done-cancel .sd-button[data-tone="accent"]:hover { background: #f2e6ed; }
+.sd-app .sd-done-cancel .sd-button[data-tone="accent"]:hover { background: #fff; }
 
 @media (max-width: 48rem) {
   .sd-app .sd-display .sd-switch {
@@ -219,8 +217,7 @@
 .sd-app .sd-choice-word:hover:not(:disabled) { color: var(--sd-text); background: var(--sd-frame-hover); }
 .sd-app .sd-choice-word[data-on] {
   color: var(--sd-text);
-  box-shadow: inset 0 0 0 1px var(--sd-accent-edge);
-  background: linear-gradient(110deg, #261622, #19141c 64%, #241a25);
+  background: #1b131b;
 }
 .sd-app .sd-choice-word:disabled { opacity: .55; }
 .sd-app .sd-display .sd-rail-gap {
@@ -265,12 +262,12 @@
   color: var(--sd-text);
   font-size: var(--sd-text-sm);
   font-weight: 540;
-  box-shadow: inset 0 0 0 1px var(--sd-line);
+  background: var(--sd-frame-well);
   transition: background-color var(--sd-quick) var(--sd-ease);
 }
 .sd-app .sd-bar-export svg { font-size: 1.1rem; }
 .sd-app .sd-bar-export:hover { background: var(--sd-frame-hover); }
-.sd-app .sd-bar-export[data-active] { box-shadow: inset 0 0 0 1px var(--sd-accent-edge); }
+.sd-app .sd-bar-export[data-active] { background: var(--sd-accent); }
 /* The Export window and the two it leads to (presentation, video) stand in the same strip on the right as the
    stages' windows, under the word Export, and the photographs move over: none of them lies on a photograph.
    On a narrow screen they are ordinary windows. */
@@ -345,8 +342,7 @@
 .sd-stage-parts button:hover:not(:disabled) { color: var(--sd-text); background: var(--sd-frame-hover); }
 .sd-stage-parts button[aria-pressed="true"] {
   color: var(--sd-text);
-  box-shadow: inset 0 0 0 1px var(--sd-accent-edge);
-  background: linear-gradient(110deg, #261622, #19141c 64%, #241a25);
+  background: #1b131b;
 }
 .sd-stage-parts button:disabled { opacity: .4; }
 .sd-app .sd-stage-strip .sd-teeth {

@@ -9,7 +9,7 @@
  * is grey; an error is burnt vermilion. Overlays drawn on a face are pale and
  * cased in dark so they read on skin, lips and enamel alike.
  */
-@import "@fontsource-variable/dm-sans";
+@font-face { font-family: "Onest"; src: url("./fonts/onest-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root,
 .sd-root {
@@ -63,7 +63,7 @@
   --sd-photo-black: oklch(9% 0.01 334);
 
   /* Type: one family. Figures are tabular wherever a number can change. */
-  --sd-font: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --sd-font: "Onest", ui-sans-serif, system-ui, sans-serif;
   --sd-text-xs: 0.7rem;
   --sd-text-sm: 0.79rem;
   --sd-text-md: 0.875rem;

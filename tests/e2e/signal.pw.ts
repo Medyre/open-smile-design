@@ -21,6 +21,8 @@ test("the home arch is drawn from the rose render alone and holds still when mot
   expect(pictures.length).toBeGreaterThan(0);
   expect(pictures.filter(name => !/^rose-\d+\.webp$/.test(name))).toEqual([]);
   await expect(arch).toHaveText("");
+  // The haze behind the arch has drawn its one still frame (or cannot be drawn here): the picture is whole.
+  await expect(page.locator(".sd-home-haze:is([data-live], [data-off])")).toHaveCount(1, { timeout: 15_000 });
   const canvas = arch.locator("canvas");
   const first = await canvas.screenshot();
   // A drawn arch, not an empty rectangle.

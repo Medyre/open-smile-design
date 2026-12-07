@@ -8,6 +8,7 @@
   color: var(--sd-text);
   background: var(--sd-frame-foot);
   font-family: var(--sd-font);
+  font-feature-settings: "ss01", "cv11";
   font-size: var(--sd-text-md);
   line-height: 1.4;
   font-synthesis: none;

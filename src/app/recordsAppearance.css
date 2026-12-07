@@ -1,9 +1,5 @@
 /* Project files: the same room as the home screen. The photos are what the
    screen is for, so they are large; everything else stays out of their way. */
-.sd-case-records {
-  font-family: Geist, var(--sd-font);
-  background: linear-gradient(106deg, #2f1025 0%, #200d20 44%, #100917 100%);
-}
 .sd-studio .sd-case-records-content {
   max-width: 74rem;
   padding-block: clamp(1rem, 2.6vw, 2.2rem);
@@ -19,22 +15,26 @@
 }
 .sd-case-records .sd-case-title { flex: 1 1 16rem; }
 .sd-case-records .sd-case-title h1 {
-  line-height: 1.1;
-  font-weight: 480;
-  letter-spacing: -.045em;
+  line-height: 1.05;
+  font-weight: 460;
+  letter-spacing: -.05em;
 }
 .sd-case-records :is(.sd-case-primary, .sd-case-secondary) {
   min-height: 2.65rem;
-  border-radius: .4rem;
+  border-radius: .6rem;
 }
+/* The step forward is the site's button: a pale pill. */
 .sd-case-records .sd-case-primary {
-  padding-inline: 1.1rem;
-  color: #301b2b;
-  background: #e5c8d7;
+  min-height: 2.9rem;
+  padding-inline: 1.5rem;
+  border-radius: 999px;
+  color: #160c14;
+  background: #efe6ea;
   border-color: transparent;
   box-shadow: none;
+  font-weight: 520;
 }
-.sd-case-records .sd-case-primary:not(:disabled):hover { background: #f0dce7; }
+.sd-case-records .sd-case-primary:not(:disabled):hover { background: #fff; }
 .sd-case-records .sd-case-save { color: var(--sd-text); }
 
 /* Photos take the width; the optional scans are a narrow column beside them. */
@@ -88,7 +88,8 @@
   max-block-size: max(9rem, calc(100svh - 24.5rem));
   inline-size: 100%;
   overflow: hidden;
-  background: #ffffff09;
+  border-radius: 1rem;
+  background: #ffffff0a;
   transition: background-color var(--sd-quick) var(--sd-ease);
 }
 label.sd-photo-frame { cursor: pointer; }
@@ -111,21 +112,11 @@ label.sd-photo-frame:hover { background: #ffffff12; }
   /* The whole photo, whatever its shape: the smile must not be cut off. */
   object-fit: contain;
 }
-.sd-photo-slot[data-filled] .sd-photo-frame { background: #0c0710; }
-.sd-photo-guide { inline-size: 2.4rem; block-size: 2.4rem; color: #e1c4d580; }
-/* Four short corners, as in a viewfinder. */
-.sd-photo-frame > i {
-  position: absolute;
-  inline-size: .95rem;
-  block-size: .95rem;
-  border: 0 solid #f1dfe9b0;
-  pointer-events: none;
-}
-.sd-photo-frame > i:nth-of-type(1) { inset: 0 auto auto 0; border-width: 1px 0 0 1px; }
-.sd-photo-frame > i:nth-of-type(2) { inset: 0 0 auto auto; border-width: 1px 1px 0 0; }
-.sd-photo-frame > i:nth-of-type(3) { inset: auto auto 0 0; border-width: 0 0 1px 1px; }
-.sd-photo-frame > i:nth-of-type(4) { inset: auto 0 0 auto; border-width: 0 1px 1px 0; }
-.sd-photo-slot[data-filled] .sd-photo-frame > i { border-color: #ffffffd0; }
+/* A photograph in its slot stands on the room's ground, whole and square: no dark bands beside it. */
+.sd-photo-slot[data-filled] .sd-photo-frame { background: transparent; border-radius: 0; }
+.sd-photo-guide { inline-size: 2.8rem; block-size: 2.8rem; color: #e1c4d566; }
+/* A slot is a plain rounded field; nothing is drawn on its corners. */
+.sd-photo-frame > i { display: none; }
 .sd-photo-caption {
   display: flex;
   align-items: baseline;
@@ -172,7 +163,7 @@ label.sd-photo-frame:hover { background: #ffffff12; }
 
 .sd-case-records :is(.sd-photo-slot, .sd-scan-slot)[data-drop="true"] :is(.sd-photo-frame, .sd-scan-add) {
   background: var(--sd-accent-quiet);
-  outline: 2px dashed var(--sd-focus-ring);
+  outline: 2px solid var(--sd-focus-ring);
   outline-offset: 2px;
 }
 
@@ -205,7 +196,7 @@ label.sd-photo-frame:hover { background: #ffffff12; }
 .sd-which-photo-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; padding: 1.4rem; }
 .sd-which-slot { display: grid; gap: .2rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .sd-which-slot .sd-photo-frame { background: #0c0710; }
-.sd-which-slot:hover .sd-photo-frame > i, .sd-which-slot:focus-visible .sd-photo-frame > i { border-color: var(--sd-trace-teal); inline-size: 1.6rem; block-size: 1.6rem; }
+.sd-which-slot:hover .sd-photo-frame { outline: 2px solid var(--sd-focus-ring); outline-offset: 2px; }
 .sd-which-slot:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 3px; }
 /* Photographs dragged over the files: the room takes them. */
 .sd-case-records[data-drop] { box-shadow: inset 0 0 0 2px var(--sd-focus-ring); }

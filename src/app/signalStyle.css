@@ -1,129 +1,17 @@
 /*
- * The signal treatment: what the home arch does, carried to the other screens
- * as a way of drawing edges and changes. It adds no thing to a screen — no
- * label, figure or ornament — and it never touches a photograph: it lives on
- * the frame around the work, on the controls, in a wait and in the moment a
- * screen or a window arrives.
- *
- * Four means, all from the arch:
- *   the split  — an edge parts into a teal trace on one side and a rose one on
- *                the other (a primary action, what is switched on, the frame);
- *   the raster — fine lines of the screen, only where there is no picture yet;
- *   the slip   — rows that jump sideways and settle, once, when something
- *                really arrives or really changes;
- *   the scan   — one line that passes, while the program really works.
+ * What is left of the signal treatment outside the home arch. The arch keeps it (`signalArch.ts`); the working
+ * screens are calm, like the site they stand on: no parted edges, no raster, nothing that slips or sweeps.
+ * This file holds the small card of a wait and the light buttons of the alignment tools.
  */
 
-.sd-root {
-  --sd-split-rest: -1px 0 0 #79b9c299, 1px 0 0 #c774a499;
-  --sd-split-near: -2px 0 0 var(--sd-trace-teal), 2px 0 0 var(--sd-trace-rose);
-  --sd-split-wide: -4px 0 0 var(--sd-trace-teal), 4px 0 0 var(--sd-trace-rose);
-  --sd-split-type: -.028em 0 #79b9c2b8, .036em 0 #c774a4b8;
-  --sd-raster: repeating-linear-gradient(to bottom, #f4e6ee0b 0 1px, transparent 1px 3px);
-}
-
-/* The split ---------------------------------------------------------------- */
-
-/* The name of what is open carries it, as the editor's bar already does: a project, a step, a window. */
-.sd-case-records .sd-case-title h1 { text-shadow: -.017em 0 #79b9c2c8, .022em 0 #c774a4c8; }
-.sd-record-heading h2,
-.sd-app .sd-mobile-panel-bar strong { text-shadow: var(--sd-split-type); }
-
-/* What the pointer is on parts a little: a word, a sign. */
-.sd-case-workspace .sd-case-link:not(:disabled):hover,
-.sd-record-align .sd-button:not(:disabled):hover,
-.sd-app .sd-records-return:hover { text-shadow: var(--sd-split-type); }
-.sd-app :is(.sd-icon-button, .sd-switch):not(:disabled, [data-active], [data-on]):hover svg,
-.sd-case-workspace :is(.sd-case-link, .sd-case-icon-button):not(:disabled):hover svg {
-  filter: drop-shadow(-1px 0 0 #79b9c2c0) drop-shadow(1px 0 0 #c774a4c0);
-}
-
-/* The step forward: Design smile, Continue, Done, Choose a photo. */
-.sd-case-records .sd-case-primary,
-.sd-record-tools .sd-button[data-tone="accent"],
-.sd-app .sd-window .sd-button[data-tone="accent"],
-.sd-app .sd-done-cancel .sd-button[data-tone="accent"],
-.sd-app .sd-empty .sd-button[data-tone="accent"] {
-  box-shadow: var(--sd-split-near);
-  transition: box-shadow var(--sd-quick) var(--sd-ease), background-color var(--sd-quick) var(--sd-ease);
-}
-.sd-case-records .sd-case-primary:not(:disabled):hover,
-.sd-record-tools .sd-button[data-tone="accent"]:not(:disabled):hover,
-.sd-app .sd-window .sd-button[data-tone="accent"]:not(:disabled):hover,
-.sd-app .sd-done-cancel .sd-button[data-tone="accent"]:not(:disabled):hover,
-.sd-app .sd-empty .sd-button[data-tone="accent"]:not(:disabled):hover { box-shadow: var(--sd-split-wide); }
-.sd-case-records .sd-case-primary:disabled,
-.sd-record-tools .sd-button[data-tone="accent"]:disabled { box-shadow: none; }
 .sd-record-tools .sd-button[data-tone="accent"] {
-  color: #2b1b27;
-  background: #ead4e0;
-  border-radius: .4rem;
+  color: #160c14;
+  background: #efe6ea;
+  border-radius: 999px;
 }
-.sd-record-tools .sd-button[data-tone="accent"]:not(:disabled):hover { background: #f2e6ed; }
-
-/* What is switched on: a tool, a display switch, a part of a stage, a chosen tooth. */
-.sd-app :is(.sd-tooth[aria-pressed="true"], .sd-icon-button[data-active], .sd-switch[data-on]),
-.sd-app .sd-choice-word[data-on],
-.sd-stage-parts button[aria-pressed="true"],
-.sd-collection-card[aria-pressed="true"],
-.sd-record-tools .sd-button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--sd-accent-edge), var(--sd-split-rest);
-}
-.sd-app .sd-bar-export:hover,
-.sd-app .sd-bar-export[data-active] { box-shadow: inset 0 0 0 1px var(--sd-accent-edge), var(--sd-split-rest); }
-
-/* The long hairlines of the frame run from the one trace to the other. */
-.sd-studio-bar,
-.sd-app .sd-bar { border-image: linear-gradient(to right, #79b9c28c, var(--sd-line) 24%, var(--sd-line) 76%, #c774a48c) 1; }
-.sd-home-footer { border-image: linear-gradient(to right, #79b9c28c, var(--sd-line) 24%, var(--sd-line) 76%, #c774a48c) 1; }
-
-/* The frame around the work, and a window beside it. */
-.sd-app > .sd-scene { box-shadow: -1px 0 0 #79b9c270, 1px 0 0 #c774a470; }
-.sd-app .sd-window { box-shadow: var(--sd-shadow-window), -1px 0 0 #79b9c266, 1px 0 0 #c774a466; }
-.sd-record-pane { box-shadow: -1px 0 0 #79b9c270, 1px 0 0 #c774a470; }
+.sd-record-tools .sd-button[data-tone="accent"]:not(:disabled):hover { background: #fff; }
 .sd-record-tools input[type="range"] { accent-color: var(--sd-trace-rose); }
 
-/* The module's own drawing in the empty editor: artwork in empty space. */
-.sd-empty-mark .sd-smile-mark { filter: drop-shadow(-.14rem 0 0 #79b9c2a6) drop-shadow(.17rem 0 0 #c774a4a6); }
-
-/* The raster --------------------------------------------------------------- */
-
-/* A slot without its photo is a raster with four corners; the photo, once there, covers it whole. */
-.sd-photo-slot:not([data-filled]) .sd-photo-frame { background-image: var(--sd-raster); }
-.sd-photo-slot:not([data-filled]) .sd-photo-frame > i {
-  filter: drop-shadow(-1px 0 0 var(--sd-trace-teal)) drop-shadow(1px 0 0 var(--sd-trace-rose));
-}
-.sd-photo-slot:not([data-filled]) .sd-photo-guide { filter: drop-shadow(-1px 0 0 #79b9c299) drop-shadow(1px 0 0 #c774a499); }
-/* The empty editor is the same raster, before its photograph. */
-.sd-app .sd-empty { background-image: var(--sd-raster); }
-/* A file held over a slot: the corners close on it and the frame parts. */
-.sd-case-records .sd-photo-slot[data-drop="true"] .sd-photo-frame {
-  outline: 1px solid #f1dfe9b0;
-  outline-offset: 0;
-  box-shadow: var(--sd-split-wide);
-  background-color: var(--sd-accent-quiet);
-  background-image: var(--sd-raster);
-}
-.sd-case-records .sd-photo-slot[data-drop="true"] .sd-photo-frame > i { inline-size: 2.1rem; block-size: 2.1rem; }
-.sd-case-records .sd-scan-slot[data-drop="true"] .sd-scan-add { outline: 1px solid #f1dfe9b0; outline-offset: 0; box-shadow: var(--sd-split-near); }
-
-/* The wait ----------------------------------------------------------------- */
-
-/* The mark of a wait: three rows of a picture that have not settled yet. */
-.sd-work-card .sd-wheel,
-.sd-case-workspace .sd-case-status::before {
-  flex: none;
-  inline-size: 1.15rem;
-  block-size: .875rem;
-  border: 0;
-  border-radius: 0;
-  animation: none;
-  background:
-    linear-gradient(var(--sd-trace-teal), var(--sd-trace-teal)) 0 0 / 62% 2px no-repeat,
-    linear-gradient(var(--sd-text), var(--sd-text)) 100% 50% / 84% 2px no-repeat,
-    linear-gradient(var(--sd-trace-rose), var(--sd-trace-rose)) 30% 100% / 56% 2px no-repeat;
-}
-.sd-work-card { overflow: hidden; }
 /* Reading files, opening a design: the same small card, in the middle, and nothing moves to make room for it. */
 .sd-case-workspace .sd-case-status {
   position: fixed;
@@ -144,73 +32,17 @@
   /* A wait that is over at once is never shown. */
   animation: sd-fade-in var(--sd-calm) var(--sd-ease) .16s both;
 }
-.sd-case-workspace .sd-case-status::before { content: ""; }
+.sd-case-workspace .sd-case-status::before {
+  content: "";
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 2px solid var(--sd-line);
+  border-top-color: var(--sd-accent-text);
+  border-radius: 50%;
+  animation: sd-spin .8s linear infinite;
+}
 /* Among the project's files the card stands at the foot of the screen, clear of the photographs. */
 .sd-case-records .sd-case-status { inset: auto auto .9rem 50%; translate: -50% 0; }
 /* While a photo is being opened the card stands where the invitation to drop one was. */
 .sd-app > .sd-scene:has(> .sd-work-card) > .sd-empty > :not(.sd-empty-mark) { visibility: hidden; }
-.sd-work-card::after,
-.sd-case-workspace .sd-case-status::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(to right, transparent 55%, #79b9c21c calc(100% - 1px), #79b9c2e0 calc(100% - 1px));
-  transform: translateX(-100%);
-}
-
-/* The slip: motion, only for those who have not asked for less ------------- */
-
-@media (prefers-reduced-motion: no-preference) {
-  /* A screen arrives: its name and its actions slip into place. Nothing sweeps over the screen or a slot. */
-  .sd-case-records .sd-case-heading,
-  .sd-record-heading,
-  .sd-app > .sd-bar > *,
-  .sd-app > :is(.sd-objects, .sd-tools, .sd-display) { animation: sd-slip-in .3s steps(1, end) backwards; }
-  .sd-app > .sd-tools { animation-delay: .06s; }
-  .sd-app > .sd-display { animation-delay: .12s; }
-  .sd-case-records .sd-case-title h1,
-  .sd-record-heading h2,
-  .sd-app .sd-name,
-  .sd-home-stage .sd-case-heading h1 { animation: sd-type-settle .42s steps(1, end) backwards; }
-
-  /* A window arrives, a control goes on: its edges part wide and close. */
-  .sd-app .sd-window { animation: sd-fade-in var(--sd-quick) var(--sd-ease), sd-window-lock .3s steps(1, end); }
-  .sd-app :is(.sd-icon-button[data-active], .sd-switch[data-on], .sd-choice-word[data-on]),
-  .sd-stage-parts button[aria-pressed="true"] { animation: sd-control-lock .24s steps(1, end); }
-
-  .sd-photo-frame > i { transition: inline-size var(--sd-quick) var(--sd-ease), block-size var(--sd-quick) var(--sd-ease); }
-
-  /* A real wait: the rows keep slipping and a line keeps passing, for as long as the work lasts. */
-  .sd-work-card .sd-wheel,
-  .sd-case-workspace .sd-case-status::before { animation: sd-rows-slip 1.6s steps(1, end) infinite; }
-  .sd-work-card::after,
-  .sd-case-workspace .sd-case-status::after { animation: sd-wait-scan 1.9s linear infinite; }
-
-  @keyframes sd-slip-in {
-    0% { clip-path: inset(0 0 58% 0); transform: translateX(-.7rem); }
-    34% { clip-path: inset(42% 0 0 0); transform: translateX(.4rem); }
-    67% { clip-path: inset(0); transform: translateX(-.12rem); }
-  }
-  @keyframes sd-type-settle {
-    0% { text-shadow: -.2em 0 var(--sd-trace-teal), .24em 0 var(--sd-trace-rose); }
-    30% { text-shadow: -.07em 0 var(--sd-trace-teal), .1em 0 var(--sd-trace-rose); }
-    60% { text-shadow: .03em 0 var(--sd-trace-teal), -.02em 0 var(--sd-trace-rose); }
-  }
-  @keyframes sd-window-lock {
-    0% { box-shadow: var(--sd-shadow-window), -9px 0 0 #79b9c2b0, 9px 0 0 #c774a4b0; }
-    34% { box-shadow: var(--sd-shadow-window), 4px 0 0 #79b9c2b0, -5px 0 0 #c774a4b0; }
-    67% { box-shadow: var(--sd-shadow-window), -3px 0 0 #79b9c299, 2px 0 0 #c774a499; }
-  }
-  @keyframes sd-control-lock {
-    0% { box-shadow: inset 0 0 0 1px var(--sd-accent-edge), -5px 0 0 var(--sd-trace-teal), 5px 0 0 var(--sd-trace-rose); }
-    50% { box-shadow: inset 0 0 0 1px var(--sd-accent-edge), 2px 0 0 var(--sd-trace-teal), -3px 0 0 var(--sd-trace-rose); }
-  }
-  @keyframes sd-rows-slip {
-    0% { background-position: 0 0, 100% 50%, 30% 100%; }
-    25% { background-position: 100% 0, 100% 50%, 30% 100%; }
-    50% { background-position: 100% 0, 0 50%, 30% 100%; }
-    75% { background-position: 40% 0, 0 50%, 100% 100%; }
-  }
-  @keyframes sd-wait-scan { to { transform: translateX(100%); } }
-}

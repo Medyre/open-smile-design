@@ -1,15 +1,18 @@
-@font-face {font-family:Geist;src:url("../ui/fonts/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;}
 .sd-studio {
-  height: 100%; display: grid; grid-template-rows: 3.65rem minmax(0,1fr);
-  background: linear-gradient(132deg, var(--sd-frame-left), var(--sd-frame-foot) 70%);
+  position: relative; height: 100%; display: grid; grid-template-rows: 3.65rem minmax(0,1fr);
+  /* One ground under the bar and the room below it: no seam and no line between them. */
+  background: linear-gradient(106deg, #2f1025 0%, #200d20 44%, #100917 100%);
 }
-.sd-studio-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-inline:clamp(1rem,4vw,4rem); border-bottom:1px solid var(--sd-line); }
+/* On the first screen the bar lies over the room, so the haze runs behind it. */
+.sd-studio:has(.sd-case-home) { grid-template-rows: minmax(0,1fr); }
+.sd-studio:has(.sd-case-home) > .sd-studio-bar { position: absolute; inset: 0 0 auto; z-index: 2; block-size: 3.65rem; }
+.sd-studio-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-inline:clamp(1rem,4vw,4rem); }
 .sd-studio[data-bare] { grid-template-rows:minmax(0,1fr); }
 /* A host page may lay its header over the module's top edge: the home screen runs under it, every other
    screen without a bar keeps `--sd-host-top` clear. */
 .sd-studio[data-bare]:not(:has(.sd-case-home)) { box-sizing:border-box; padding-top:var(--sd-host-top,0px); }
 .sd-studio-brand { display:inline-flex; align-items:center; gap:.65rem; }
-.sd-studio-brand {font-size:1.06rem;font-weight:620;letter-spacing:-.035em;}
+.sd-studio-brand {font-size:1.06rem;font-weight:600;letter-spacing:-.02em;}
 .sd-case-home-content, .sd-case-records-content { max-width:72rem; }
 .sd-case-primary { background:var(--sd-accent); box-shadow:inset 0 1px 0 #ffffff10; min-height:2.6rem; }
 .sd-studio .sd-case-record-group h2 svg { color:var(--sd-accent-text); }
@@ -41,28 +44,33 @@
 .sd-home-stage {
   position:relative; isolation:isolate; overflow:hidden; min-height:100%;
   display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
+  /* The arch is screened onto this ground: it has to be painted inside the stage, under the whole arch. */
   background:linear-gradient(106deg,#2f1025 0%,#200d20 44%,#100917 100%);
 }
+/* The haze of the site's first screen, in a colder light, at the top and the foot of the room (`silk.ts`). */
+.sd-home-haze {
+  position:absolute; inset:0; z-index:0; display:block; inline-size:100%; block-size:100%; pointer-events:none;
+  opacity:0; filter:hue-rotate(-26deg) saturate(.92);
+  mask-image:linear-gradient(to bottom,#000 0,#0000 36%,#0000 60%,#000 100%);
+}
+.sd-home-haze[data-live] {opacity:.8;}
 .sd-home-stage .sd-case-home-content {
   position:relative; z-index:1; display:flex; flex-direction:column; align-items:flex-start;
   align-self:center; width:36%; max-width:none; margin:0 0 0 11%; padding:clamp(2rem,7vh,5rem) 0;
 }
 .sd-home-stage .sd-case-heading {display:grid;justify-items:start;justify-content:start;gap:1.9rem;margin:0;}
 .sd-home-stage .sd-case-heading h1 {
-  font-family:Geist,sans-serif;max-width:11.2ch;font-size:clamp(3.1rem,5.55vw,5.4rem);line-height:1.04;letter-spacing:-.046em;font-weight:480;
+  max-width:11.2ch;font-size:clamp(3.1rem,5.8vw,5.8rem);line-height:.92;letter-spacing:-.055em;font-weight:460;margin-left:-.04em;
 }
-.sd-home-actions {display:grid;grid-template-columns:max-content max-content;gap:.62rem .8rem;justify-items:center;}
+.sd-home-actions {display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;}
 .sd-home-stage .sd-case-primary {
-  display:grid;grid-column:1 / -1;grid-template-columns:subgrid;column-gap:inherit;align-items:center;justify-items:center;
-  min-height:2.95rem;padding:.55rem 0;border-width:0;
-  background:transparent;color:#f3e6ef;border-color:transparent;border-radius:0;box-shadow:none;
-  font-family:Geist,sans-serif;font-size:1.2rem;font-weight:570;
-  text-shadow:-.025em 0 #8bacba,.035em 0 #aa698f;
+  min-height:0;padding:.95rem 1.6rem;border:0;border-radius:999px;box-shadow:none;white-space:nowrap;
+  background:#efe6ea;color:#160c14;font-size:1.05rem;font-weight:520;
 }
-.sd-home-stage .sd-case-primary svg {width:1.3em;height:1.3em;transform:rotate(-35deg);}
-.sd-home-stage .sd-case-primary:not(:disabled):hover {background:transparent;text-shadow:-.05em 0 #79b9c2,.07em 0 #c774a4;}
+.sd-home-stage .sd-case-primary:not(:disabled):hover {background:#fff;}
 .sd-home-stage .sd-case-primary:focus-visible {outline:2px solid #fff5f8;outline-offset:4px;}
-.sd-home-stage .sd-case-link {grid-column:1;padding-inline:0;color:#d6c1d3;}
+.sd-home-stage .sd-case-link {min-height:0;padding:0 0 2px;border:0;border-bottom:1px solid #efe6ea38;border-radius:0;color:#efe6ea;font-size:1.05rem;}
+.sd-home-stage .sd-case-link:hover {background:transparent;border-bottom-color:#efe6ea;}
 .sd-home-stage .sd-case-list {width:100%;max-height:32vh;overflow-y:auto;grid-template-columns:minmax(0,1fr);margin:1.15rem 0 0;scrollbar-width:thin;}
 /* The arch: the module's own render, drawn as a slipping signal by `signalArch.ts`.
    The plain render stands in until that drawing has a frame, and where it cannot run. */
@@ -78,9 +86,10 @@
 .sd-glass-arch[data-live] .sd-glass-base {opacity:0;}
 .sd-glass-arch[data-live] .sd-glass-signal {opacity:1;}
 @media (prefers-reduced-motion:no-preference) {
-  .sd-home-stage .sd-case-primary svg {transition:transform .23s ease-out;}
-  .sd-home-stage .sd-case-primary:is(:hover,:focus-visible) svg {transform:translate(.1rem,-.1rem) rotate(-35deg);}
+  .sd-home-stage .sd-case-primary {transition:transform .25s ease-out,background-color .25s;}
+  .sd-home-stage .sd-case-primary:not(:disabled):hover {transform:translateY(-1px);}
   .sd-glass-base,.sd-glass-signal {transition:opacity .5s ease-out;}
+  .sd-home-haze {transition:opacity .9s ease-out;}
 }
 @media(max-width:38rem) {
   .sd-home-stage {align-content:center;grid-template-rows:auto auto auto;row-gap:.6rem;}
@@ -96,7 +105,7 @@
 
 /* The foot of the home screen holds still and says one thing: what the page is for; then the
    legal links and the source. */
-.sd-home-footer {position:relative;z-index:1;grid-row:2;min-width:0;border-top:1px solid var(--sd-line);}
+.sd-home-footer {position:relative;z-index:1;grid-row:2;min-width:0;}
 .sd-home-about {display:grid;gap:.4rem;padding:.9rem clamp(1rem,4vw,4rem) 0;letter-spacing:-.01em;}
 .sd-home-purpose {margin:0;color:var(--sd-text);font-size:.95rem;}
 .sd-home-legal {display:flex;align-items:center;justify-content:space-between;gap:1rem;
