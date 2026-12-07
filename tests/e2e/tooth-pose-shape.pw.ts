@@ -84,7 +84,10 @@ test("Outline: the outline is taken anywhere and lit whole; neck, tilt, turn and
   // outline is taken between its points.
   const near = await zonePoint(page, 11, "body");
   await page.mouse.move(near.x, near.y);
-  await page.mouse.wheel(0, -180);
+  // A pinch, the one way near that every browser's wheel gives alike: by half as large again.
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -40);
+  await page.keyboard.up("Control");
   await expect(d(page, 11)).not.toHaveAttribute("d", asDesigned!);
   await page.waitForTimeout(300);
   // The same tooth, as the screen draws it nearer.
@@ -171,4 +174,29 @@ test("hovering beside the chosen tooth paints nothing, and a drag paints the who
   await page.waitForTimeout(300);
   expect(await paints()).toBe(before);
   await page.mouse.up();
+});
+
+test("Single | Pair is a field of the tooth's window, nothing comes up beside it; Compare carries no points", async ({ page }) => {
+  const dialog = await chosenCentral(page);
+  // With the window open the choice is its field; no switch stands over the scene.
+  const reach = page.getByRole("radiogroup", { name: "Tooth edit scope" });
+  await expect(reach).toHaveCount(1);
+  await expect(dialog.getByRole("radiogroup", { name: "Tooth edit scope" })).toBeVisible();
+  await expect(page.locator(".sd-tooth-scope-quick")).toHaveCount(0);
+  await expect(page.locator(".sd-scene-dot").first()).toBeVisible();
+  // Compare is a picture to look at: the chosen tooth keeps its window and its field, its points leave the picture.
+  const shown = page.getByRole("toolbar", { name: "Display" });
+  await shown.getByText("Compare", { exact: true }).click();
+  await expect(page.locator(".sd-scene-dot")).toHaveCount(0);
+  await expect(page.locator(".sd-scene-handle")).toHaveCount(0);
+  await expect(dialog.getByRole("radiogroup", { name: "Tooth edit scope" })).toBeVisible();
+  // Pressing through the stages leaves it so.
+  await page.getByRole("button", { name: "Gingiva", exact: true }).click();
+  await expect(page.locator(".sd-scene-handle")).toHaveCount(0);
+  await page.getByRole("button", { name: "Colour", exact: true }).click();
+  await expect(page.locator(".sd-scene-handle")).toHaveCount(0);
+  // Back in After, with the window closed, the points and the choice over the scene's corner are there again.
+  await page.keyboard.press("Escape");
+  await shown.getByText("After", { exact: true }).click();
+  await expect(page.locator(".sd-scene-dot").first()).toBeVisible();
 });

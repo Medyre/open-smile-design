@@ -7,7 +7,9 @@ export type DentalIconProps = Omit<SVGProps<SVGSVGElement>, "children" | "name">
  * its own sign: a face is a face with its eyes, a tooth is the molar everyone
  * reads as a tooth, the teeth to design are a row with the chosen ones filled,
  * a scan is the arch seen from the bite, a retracted photograph is the two rows
- * of front teeth closed on each other. A filled part says "chosen" or "built".
+ * of front teeth closed on each other, the gum is the gum itself, filled, with
+ * its scalloped margin and zeniths over three necks. A filled part says
+ * "chosen" or "built", or is the thing the sign is about.
  */
 const drawings = {
   case: <><path d="M3 7V5.5A1.5 1.5 0 0 1 4.5 4h5L12 7h7.5A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5ZM3 9h18"/><path d="M9 14h6"/></>,
@@ -15,7 +17,7 @@ const drawings = {
   landmarks: <><circle cx="12" cy="12" r="9"/><circle cx="8.8" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.2" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><path d="M7.8 14.2q4.2 4 8.4 0"/></>,
   placement: <><rect x="1.5" y="6" width="3" height="8.4" rx="1.5"/><rect x="6.6" y="6" width="3.9" height="11.6" rx="1.8" fill="currentColor"/><rect x="13.5" y="6" width="3.9" height="11.6" rx="1.8" fill="currentColor"/><rect x="19.5" y="6" width="3" height="8.4" rx="1.5"/></>,
   shape: <><path d="M12 6.2C10.6 5 9 4.2 7.4 4.2 5 4.2 3.8 6 3.8 8.3c0 2.2 1 3.6 1.5 5.6.6 2.6.9 6 2.6 6 1.6 0 1.5-4.7 4.1-4.7s2.5 4.7 4.1 4.7c1.7 0 2-3.4 2.6-6 .5-2 1.5-3.4 1.5-5.6 0-2.3-1.2-4.1-3.6-4.1-1.6 0-3.2.8-4.6 2Z"/></>,
-  gingiva: <><path d="M2.5 14c2.5 0 2.8-5.4 5.3-5.4 2 0 2.7 4.2 4.2 4.2s2.2-4.2 4.2-4.2c2.5 0 2.8 5.4 5.3 5.4M5 15.5v3.3m7-3.8v4.4m7-3.9v3.3"/><circle cx="7.8" cy="8.6" r="1.35" fill="currentColor" stroke="none"/><circle cx="16.2" cy="8.6" r="1.35" fill="currentColor" stroke="none"/></>,
+  gingiva: <><path fill="currentColor" stroke="none" d="M1.5 6A1.5 1.5 0 0 1 3 4.5h18A1.5 1.5 0 0 1 22.5 6v9.1c-.4-4-1.4-6-3.5-6s-3 2-3.3 6c-.6-5.6-1.900-8.300-3.700-8.300s-3.100 2.700-3.700 8.300c-.3-4-1.200-6-3.300-6s-3.100 2-3.500 6Z"/><path d="M8 15.100c0 2.700.400 4.400 1.200 4.400h5.600c.800 0 1.200-1.700 1.200-4.400M1.500 15.100c0 2 .3 3.400 1 3.400h3.300M22.500 15.100c0 2-.3 3.400-1 3.400h-3.300"/></>,
   color: <><path d="M12 3c3.6 4.3 6 7.4 6 10.6a6 6 0 0 1-12 0C6 10.400 8.400 7.300 12 3Z"/><path d="M12 6.800c2.200 2.800 3.500 4.900 3.500 6.800a3.500 3.500 0 0 1-3.500 3.500Z" fill="currentColor" stroke="none"/></>,
   curve: <><path d="M3 7q9 15 18 0"/><circle cx="3" cy="7" r="1.4"/><circle cx="12" cy="14.5" r="1.4"/><circle cx="21" cy="7" r="1.4"/></>,
   mouth: <><path d="M2.5 12c3-3.5 6-5.4 7.7-5L12 8l1.8-1c1.7-.4 4.7 1.5 7.7 5-3.5 4.8-6.5 6-9.5 6s-6-1.2-9.5-6Z"/><path d="M2.5 12c4.5-1 7 .6 9.5.6s5-1.6 9.5-.6"/></>,

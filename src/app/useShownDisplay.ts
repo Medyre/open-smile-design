@@ -43,6 +43,9 @@ export function useShownDisplay({ view, doc, tools, scans, selection, activePair
       : morphPreview?.base === committedPlan ? { ...display, after: true } : display);
   // Before is the photographs as they were taken: the design's outlines and handles are not over it.
   const bare = !asked.after && asked.split === null;
+  // Compare is a picture to look at, the photographs as taken beside the design: nothing is taken by hand on it, so
+  // no points of a tooth or of the gum stand over the comparison.
+  const compared = asked.split !== null;
   // A layer switched off takes what belongs to it: the photograph its references, the teeth their outlines.
   const layered: Display = asked.hidden?.photo || asked.hidden?.teeth
     ? { ...asked, lines: asked.lines && !asked.hidden.photo, teeth: asked.teeth && !asked.hidden.teeth, measures: asked.measures && !asked.hidden.teeth } : asked;
@@ -59,7 +62,7 @@ export function useShownDisplay({ view, doc, tools, scans, selection, activePair
   // What the hand does on the photograph. The teeth are chosen and pulled by their outline whenever nothing else
   // holds the photograph (no stage needed); while Gingiva is open the zeniths stand on it instead, to be dragged.
   const photoHeld = scanInView || showWaxup || !!placing || pickingJunction || !!shadePick || !!archReference || !!registration.draft || !!gumPreview;
-  const gumOnPhoto = stage === "gingiva" && tool === "none" && !photoHeld && !bare;
+  const gumOnPhoto = stage === "gingiva" && tool === "none" && !photoHeld && !bare && !compared;
   // The pair as the photographs show it: with the gum's layer off nothing is fitted to the photograph's gum (no gum
   // line), so the crowns stand exactly as designed. The Gingiva stage works on the gum and always shows its layer.
   const gumLayerOff = !!display.hidden?.gum && stage !== "gingiva";
@@ -71,15 +74,17 @@ export function useShownDisplay({ view, doc, tools, scans, selection, activePair
   } : null, [stage, committedPlan, activePair]);
   const gumSource: "retracted" | "portrait" = activePair && (!portraitShown || activePair.alone) ? "retracted" : "portrait";
   const photoMarginCurves = gumGuides?.[gumSource];
-  const sceneTool: Tool = tool === "none" && hasPhoto && !photoHeld && !gumOnPhoto && !bare ? "teeth" : tool;
-  // Single | Pair over the scene, while a tooth with a twin is worked on the photograph (with its window open or none):
-  // the one place that says whether the twin follows; the scope it shows, or null.
-  const quickPair = sceneTool === "teeth" && (panel === null || panel === "tooth") && activeTooth && shapeScope.kind !== "group"
+  const sceneTool: Tool = tool === "none" && hasPhoto && !photoHeld && !gumOnPhoto && !bare && !compared ? "teeth" : tool;
+  // Single | Pair, while a tooth with a twin is worked on the photograph: the one place that says whether the twin
+  // follows; the scope it shows, or null. It is the first field of the tooth's window while that is open (`toothReach`)
+  // and stands over the scene's corner while no window is (`quickPair`).
+  const toothReach = !scanInView && activeTooth && shapeScope.kind !== "group"
     && resolveEditTargets(plan, activeTooth.fdi, { kind: "pair" }).affected.length === 2 ? shapeScope.kind : null;
+  const quickPair = sceneTool === "teeth" && panel === null ? toothReach : null;
 
   return {
     heldDisplay, shownDisplay, bare, displayOff, mirrorOff, haveViewOptions, referencesHeld, referencesAbsent,
-    gumOnPhoto, gumLayerOff, viewPair, gumGuides, gumSource, photoMarginCurves, sceneTool, quickPair,
+    gumOnPhoto, gumLayerOff, viewPair, gumGuides, gumSource, photoMarginCurves, sceneTool, quickPair, toothReach,
   };
 }
 export type ShownDisplay = ReturnType<typeof useShownDisplay>;
