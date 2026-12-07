@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { createCaseDesign } from "./caseDesignFixture";
 import fs from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -25,6 +26,7 @@ test("default natural after render with gingiva, closed contacts, photo-matched 
     mimeType: "image/jpeg",
     buffer: portrait,
   });
+  await leaveTeethProposed(page);
 
   // Portrait-to-proposal runs automatically with zero clicks using the default natural library
   // The facial references stand on the portrait of the pair (the retracted photograph keeps the room).

@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { openParameters } from "./designParameters";
 import { createCaseDesign } from "./caseDesignFixture";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -20,6 +21,7 @@ test("exports an offline presentation in one press and round-trips a project fil
   await page.goto("/?scans");
 
   await createCaseDesign(page, FRONTAL_PORTRAIT);
+  await leaveTeethProposed(page);
   // The front six: a new design ends at the canines (since 2 December; premolars only when marked).
   await expect(page.locator(".sd-scene-tooth .sd-scene-stroke")).toHaveCount(6);
 

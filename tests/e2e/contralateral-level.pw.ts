@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { createCaseDesign } from "./caseDesignFixture";
 import { expect, test } from "@playwright/test";
 import { syntheticPortrait } from "../../fixtures/syntheticPortrait";
@@ -10,6 +11,7 @@ test("single canine drag indicates contralateral level without snapping either o
   await createCaseDesign(page, {
     name: "synthetic.png", mimeType: "image/png", buffer: png,
   });
+  await leaveTeethProposed(page);
   await (await inTeeth(page, "Tooth 13")).click();
   await teethStage(page);
   const active = page.locator('.sd-scene-tooth[data-fdi="13"] .sd-scene-stroke');

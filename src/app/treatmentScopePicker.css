@@ -68,6 +68,8 @@
   stroke: var(--arch-line);
   stroke-width: 1.4;
 }
+.sd-treatment-scope__neck { stop-color: var(--arch-neck, var(--arch)); }
+.sd-treatment-scope__edge { stop-color: var(--arch-edge, var(--arch)); }
 .sd-treatment-scope__tooth[aria-disabled="true"] { cursor: default; }
 .sd-treatment-scope__tooth[aria-disabled="true"] path { stroke: var(--sd-off); stroke-dasharray: 3 3; }
 .sd-treatment-scope__number {

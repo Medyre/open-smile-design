@@ -66,7 +66,7 @@ function Studio({ bar = true, onChange }: StudioProps) {
     setRecordsForDesign({portraitId:portrait.id, retractedId:opened.pairedPhoto?.assetId});
     setSession(opened);
   }
-  if (session || legacy) return <App key={session?.draftId ?? "designs"} persist onChange={onChange} caseDesign={session ?? undefined}
+  if (session || legacy) return <App key={session?.draftId ?? "designs"} bar={bar} persist onChange={onChange} caseDesign={session ?? undefined}
     startInDesigns={legacy && location.hash !== "#editor"} onRecords={(align, jaw) => {
       setAlignJaw(jaw ?? "upper");
       setStartAlignment(!!align);

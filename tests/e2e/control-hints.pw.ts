@@ -31,8 +31,8 @@ async function controlsOnScreen(page: Page): Promise<Control[]> {
     for (const el of document.querySelectorAll<HTMLElement>("button, [role='button'], [role='radio'], [role='switch'], summary, input[type='file'], input.sd-slider-input")) {
       const box = el.getBoundingClientRect();
       if (box.width === 0 || box.height === 0 || el.closest("[hidden], [inert], [aria-hidden='true'], .sd-visually-hidden")) continue;
-      // Inside a closed disclosure a control keeps a box but is not drawn.
-      if (!el.checkVisibility()) continue;
+      // Inside a closed disclosure a control keeps a box but is not drawn; so does the editor under the page that asks the teeth.
+      if (!el.checkVisibility({ visibilityProperty: true })) continue;
       if (box.bottom < 0 || box.right < 0 || box.top > innerHeight || box.left > innerWidth) continue;
       if (el.closest(".sd-scene-overlay") || el.matches(".sd-slider-end, .sd-slider-value")) continue;
       const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 60);

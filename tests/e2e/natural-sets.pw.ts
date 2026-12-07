@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { createCaseDesign } from "./caseDesignFixture";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,6 +21,7 @@ test("the three built-in natural sets are offered, drawn, and each changes the d
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.goto("/");
   await createCaseDesign(page, FRONTAL_FIXTURE);
+  await leaveTeethProposed(page);
   // The facial references stand on the portrait of the pair (the retracted photograph keeps the room).
   await showPortrait(page);
   await expect(page.locator('.sd-scene-face-line[data-origin="detected"]')).toHaveCount(5, { timeout: 15_000 });

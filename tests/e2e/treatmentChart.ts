@@ -8,3 +8,14 @@ export async function chooseTreatment(page: Page, choose?: (chart: Locator) => P
   await dialog.getByRole("button", { name: "Done", exact: true }).click();
   await expect(dialog).toBeHidden();
 }
+
+/**
+ * The chart of a project's new design is a page over the editor: a test whose subject is not the chart leaves the
+ * teeth as proposed (Escape) and goes on to the editor.
+ */
+export async function leaveTeethProposed(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "Teeth to design" });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await dialog.press("Escape");
+  await expect(dialog).toBeHidden();
+}

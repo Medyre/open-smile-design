@@ -17,6 +17,7 @@ import { PHOTO_ACCEPT } from "./photo";
 import { ScanActions, ScanLayers } from "./ScanLayers";
 import { SceneWindows } from "./SceneWindows";
 import { TeethStrip } from "./TeethStrip";
+import { TeethToDesignPage } from "./TeethToDesignPage";
 import { ToolsRail } from "./ToolsRail";
 import { TopBar } from "./TopBar";
 import { useDesignEdits } from "./useDesignEdits";
@@ -43,6 +44,8 @@ export type AppProps = {
   readonly caseDesign?: CaseDesign;
   readonly onRecords?: (align?: boolean, jaw?: "upper" | "lower") => void;
   readonly startInDesigns?: boolean;
+  /** The module draws its own bar (not on a host page that lays its header over the module). */
+  readonly bar?: boolean;
 };
 
 /** The windows reached through Export in the top bar. */
@@ -67,7 +70,7 @@ const EXPORT_PANELS: ReadonlySet<Panel> = new Set<Panel>(["export", "stl"]);
  *    `ScanLayers`) with the bars and windows over it (`ScanActions`, `SceneWindows`, `PhotoPickBars`), the right rail
  *    (`ToolsRail`), the bottom rail (`DisplayRail`).
  */
-export function App({ onChange, persist = false, caseDesign, onRecords, startInDesigns = false }: AppProps) {
+export function App({ onChange, persist = false, caseDesign, onRecords, startInDesigns = false, bar = true }: AppProps) {
   const work = useWork();
   const root = useRef<HTMLDivElement>(null);
   const doc = useDesignHistory({ workUnsaved: work?.unsaved, onChange });
@@ -127,11 +130,35 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
     onError: setError,
   });
 
+  // The teeth to design of a project's new design are asked on a page of their own over the editor
+  // (`TeethToDesignPage`). The page's room stands from the first frame, before the chart opens, so the editor is
+  // never seen bare under it; once the teeth are chosen the page leaves and the photograph is there, placed.
+  // (A photograph chosen inside the editor, with no project, keeps the chart as a window: `SceneWindows`.)
+  const [introPage, setIntroPage] = useState(!!caseDesign?.first);
+  const introOpen = introPage && panel === "scope" && tools.introScope;
+  const [introLeaving, setIntroLeaving] = useState(false);
+  const introWasOpen = useRef(false);
+  useEffect(() => {
+    if (!introPage) return;
+    if (introOpen) { introWasOpen.current = true; return; }
+    if (!introWasOpen.current) {
+      // The chart opens with the design (`useDesignSession`); should it not, the room does not stand over the editor.
+      const id = window.setTimeout(() => setIntroPage(false), 1500);
+      return () => window.clearTimeout(id);
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setIntroPage(false); return; }
+    setIntroLeaving(true);
+    const id = window.setTimeout(() => { setIntroLeaving(false); setIntroPage(false); }, 560);
+    return () => window.clearTimeout(id);
+  }, [introOpen, introPage]);
+
   return (
     <EditorContext.Provider value={editor}>
     <div
       ref={root}
       className="sd-app"
+      // Under the page that asks the teeth the editor is neither seen nor reached, until the page leaves.
+      data-intro={introPage && !introLeaving ? "" : undefined}
       onPointerDownCapture={() => error && setError(null)}
       onKeyDownCapture={() => error && setError(null)}
       {...intake.dropHandlers}
@@ -229,7 +256,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
 
         <SceneWindows doc={doc} view={view} tools={tools} scans={scans} selection={selection} scope={scope}
           picks={picks} shown={shown} session={session} intake={intake} edits={edits} exports={exports} teethStrip={teethStrip}
-          activePair={activePair} inCase={!!caseDesign} canExport={canExport} error={error} />
+          activePair={activePair} inCase={!!caseDesign} canExport={canExport} error={error} introPage={introPage} />
 
         {/* A wait says what is being done. */}
         {scans.records.waxupOpening && !opening && <WorkCard step="Opening the wax-up" />}
@@ -240,6 +267,13 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
         {exports.comparing && !opening && <WorkCard step="Preparing the comparison" />}
         {exports.step && !opening && <WorkCard step={exports.step} />}
       </main>
+
+      {introPage && (
+        // (`introWasOpen`: the frame between the teeth chosen and the page told to leave keeps the chart, so it fades with the page.)
+        <TeethToDesignPage bar={bar} open={introOpen || introWasOpen.current} leaving={introLeaving} value={scope.scopeDraft} onChange={scope.setScopeDraft}
+          onDone={() => void scope.applyTreatmentSelection()} onClose={scope.closeScope}
+          onBack={caseDesign && onRecords ? () => void backToRecords() : undefined} />
+      )}
 
       <ToolsRail plan={plan} alone={!!activePair?.alone} tools={tools} scans={scans} selection={selection}
         startRegistration={session.startRegistration} />

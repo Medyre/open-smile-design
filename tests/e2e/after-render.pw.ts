@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { detailed, openParameters, slider } from "./designParameters";
 import { createCaseDesign } from "./caseDesignFixture";
 import fs from "node:fs";
@@ -25,6 +26,7 @@ test("natural after render with soft mouth edge, shade/translucency, before/afte
     mimeType: "image/jpeg",
     buffer: portrait,
   });
+  await leaveTeethProposed(page);
 
   // Portrait-to-proposal runs automatically with zero clicks
   // The facial references stand on the portrait of the pair (the retracted photograph keeps the room).

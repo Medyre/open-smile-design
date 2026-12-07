@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Tooltip } from "../ui/controls";
 import { CHART_TEETH, CHART_VIEWBOX } from "./treatmentChartShapes";
 import "./treatmentScopePicker.css";
@@ -14,6 +14,11 @@ const CHART_ORDER: readonly number[] = ARCHES.flatMap((arch) => [...arch.fdis]);
  * at the canines).
  */
 export const DEFAULT_TREATMENT_SCOPE: readonly number[] = ARCHES[0].fdis.filter((id) => id % 10 <= 3);
+/** The numbers of an arch stand in one row, clear of its highest neck: a row reads calmer than numbers that ride each tooth. */
+const NUMBER_ROW = {
+  upper: Math.min(...CHART_TEETH.filter((tooth) => tooth.fdi < 30).map((tooth) => tooth.label[1])),
+  lower: Math.max(...CHART_TEETH.filter((tooth) => tooth.fdi > 30).map((tooth) => tooth.label[1])),
+} as const;
 /** What the chart's drawing does, said once for all its teeth. */
 const TEETH_HINT = "Press a tooth, or drag across several, to design it new or leave it as in the photo";
 const PRESETS = [
@@ -34,6 +39,7 @@ function inChartOrder(selected: Set<number>) {
 
 export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) {
   const scroll = useRef<HTMLDivElement>(null);
+  const shade = "sd-chart-shade-" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const anchor = useRef<number | null>(null);
   // A press on a tooth and a drag over others paints them all the way the first one went:
   // started on a free tooth it marks, started on a marked one it clears.
@@ -161,6 +167,13 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
               // The drawing is one anchor: a tip on each small tooth would hide its neighbours.
               <Tooltip hint={TEETH_HINT} side={jaw === "upper" ? "top" : "bottom"}>
               <svg className="sd-treatment-scope__drawing" viewBox={CHART_VIEWBOX}>
+                {/* A chosen tooth is filled from its neck to its edge (one colour unless the screen sets two). */}
+                <defs>
+                  <linearGradient id={`${shade}${jaw}`} x1="0" x2="0" y1={jaw === "upper" ? 0 : 1} y2={jaw === "upper" ? 1 : 0}>
+                    <stop offset="0" className="sd-treatment-scope__neck" />
+                    <stop offset="1" className="sd-treatment-scope__edge" />
+                  </linearGradient>
+                </defs>
                 {CHART_TEETH.filter((tooth) => (tooth.fdi < 30) === (jaw === "upper")).map((tooth) => {
                   const on = selected.has(tooth.fdi);
                   const disabled = !on && !available.has(tooth.fdi);
@@ -183,10 +196,10 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
                         press(event.shiftKey);
                       }}
                     >
-                      <path d={tooth.d} vectorEffect="non-scaling-stroke" />
+                      <path d={tooth.d} vectorEffect="non-scaling-stroke" style={on ? { fill: `url(#${shade}${jaw})` } : undefined} />
                       {/* The number takes the press too: a back tooth shows only a sliver from the front. */}
-                      <rect className="sd-treatment-scope__number-hit" x={tooth.label[0] - 1.4} y={tooth.label[1] - (jaw === "upper" ? 1.8 : 0.4)} width={2.8} height={2.2} />
-                      <text x={tooth.label[0]} y={tooth.label[1]} className="sd-treatment-scope__number">
+                      <rect className="sd-treatment-scope__number-hit" x={tooth.label[0] - 1.4} y={NUMBER_ROW[jaw] - (jaw === "upper" ? 1.8 : 0.4)} width={2.8} height={2.2} />
+                      <text x={tooth.label[0]} y={NUMBER_ROW[jaw]} className="sd-treatment-scope__number">
                         {tooth.fdi}
                       </text>
                     </g>

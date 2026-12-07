@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { facelessPhoto } from "./faceless";
+import { leaveTeethProposed } from "./treatmentChart";
 
 /**
  * The way in (DESIGN "Project files and the editor"): New project opens the empty project and no chooser; the
@@ -24,6 +25,8 @@ test("New project opens no chooser; a retracted photograph in its slot and Desig
   await files.getByRole("button", { name: "Design smile", exact: true }).click();
   const chart = page.getByRole("dialog", { name: "Teeth to design" });
   await expect(chart).toBeVisible({ timeout: 30_000 });
+  // The chart is a page over the editor; with the teeth left as proposed the photograph is there.
+  await leaveTeethProposed(page);
   await expect(page.getByRole("group", { name: "Retracted design photo" })).toBeVisible();
 });
 

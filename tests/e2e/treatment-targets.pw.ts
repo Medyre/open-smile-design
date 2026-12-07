@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { ONE_CROWN } from "../../fixtures/crownArchive";
 import { syntheticPortrait } from "../../fixtures/syntheticPortrait";
 import { inTeeth, showPortrait, toggleParameters, libraryCard } from "./stages";
-import { chooseTreatment } from "./treatmentChart";
+import { chooseTreatment, leaveTeethProposed } from "./treatmentChart";
 import { readFile } from "node:fs/promises";
 import { slider } from "./designParameters";
 
@@ -58,6 +58,7 @@ test("the widths along the row are drawn choices on view, W/H stays separate and
   await page.goto("/?scans");
   const portrait = Buffer.from(await page.evaluate(syntheticPortrait), "base64");
   await createCaseDesign(page, { name: "synthetic.png", mimeType: "image/png", buffer: portrait });
+  await leaveTeethProposed(page);
   await toggleParameters(page);
   const target = page.getByRole("region", { name: "Design targets" });
   // The widths along the row are four drawings on view (no average among them: a proposal's own widths are none of
@@ -135,6 +136,7 @@ test("compares saved local OBJ masters by their assigned FDI and mesh dimensions
   await page.goto("/?scans");
   const portrait = Buffer.from(await page.evaluate(syntheticPortrait), "base64");
   await createCaseDesign(page, { name: "synthetic.png", mimeType: "image/png", buffer: portrait });
+  await leaveTeethProposed(page);
   await (await inTeeth(page, "Tooth 13")).click();
   const openGallery = { click: async () => (await inTeeth(page, "Crown library")).click() };
   await openGallery.click();

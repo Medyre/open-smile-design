@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { detailed, slider } from "./designParameters";
 import { expect, test, type Page } from "@playwright/test";
 import { syntheticPortrait } from "../../fixtures/syntheticPortrait";
@@ -10,6 +11,7 @@ async function chosenCentral(page: Page) {
   await page.goto("/");
   const portrait = Buffer.from(await page.evaluate(syntheticPortrait), "base64");
   await createCaseDesign(page, { name: "synthetic-portrait.png", mimeType: "image/png", buffer: portrait });
+  await leaveTeethProposed(page);
   await (await inTeeth(page, "Tooth 11")).click();
   await (await inTeeth(page, "Tooth settings")).click();
   const dialog = page.getByRole("dialog", { name: "Tooth 11 settings" });
@@ -78,6 +80,15 @@ test("Outline: the outline is taken anywhere and lit whole; neck, tilt, turn and
   // A piece of the outline pulled; it stays through a typed tilt and a turn, and Back to proposal takes it away (the
   // pull and the turn: the tooth's form as proposed, where it stands).
   const back = dialog.getByRole("button", { name: "Back to proposal" });
+  // The photograph stands whole in the middle at first, the teeth small: the wheel brings them near, and the
+  // outline is taken between its points.
+  const near = await zonePoint(page, 11, "body");
+  await page.mouse.move(near.x, near.y);
+  await page.mouse.wheel(0, -180);
+  await expect(d(page, 11)).not.toHaveAttribute("d", asDesigned!);
+  await page.waitForTimeout(300);
+  // The same tooth, as the screen draws it nearer.
+  const asDesignedNear = await d(page, 11).getAttribute("d");
   const piece = await zonePoint(page, 11, "line", 22);
   await page.mouse.move(piece.x - 1, piece.y);
   await page.mouse.move(piece.x, piece.y);
@@ -97,7 +108,7 @@ test("Outline: the outline is taken anywhere and lit whole; neck, tilt, turn and
   await expect(dialog.getByLabel("Turn about long axis", { exact: true })).toHaveValue("0");
   // Every one of those was one step.
   for (let i = 0; i < 4; i++) await undo.click();
-  await expect(d(page, 11)).toHaveAttribute("d", asDesigned!);
+  await expect(d(page, 11)).toHaveAttribute("d", asDesignedNear!);
   expect(errors).toEqual([]);
 });
 

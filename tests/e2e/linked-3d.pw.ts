@@ -8,7 +8,7 @@ import { projectSourceToPhoto, type Matrix4, type PhotoCamera, type Point3 } fro
 import { parseScan } from "../../src/scan";
 import { fitCamera, toScreen } from "../../src/scene/camera";
 import { DEFAULT_SCAN_CAMERA, projectScanPoint, scanView } from "../../src/scene/scanCamera";
-import { chooseTreatment } from "./treatmentChart";
+import { chooseTreatment, leaveTeethProposed } from "./treatmentChart";
 import { exportRow } from "./exportMenu";
 import { inTeeth, showPortrait } from "./stages";
 import { dragFrom, zonePoint } from "./toothZones";
@@ -63,6 +63,7 @@ test("portrait to proposal without presses shows the smile proportions and updat
 
   // Load real synthetic portrait -> face, lips, facial lines, and the six selected anterior teeth
   await createCaseDesign(page, FRONTAL_PORTRAIT);
+  await leaveTeethProposed(page);
   // The front six: a new design ends at the canines (since 2 December; premolars only when marked).
   await expect(page.locator(".sd-scene-tooth .sd-scene-stroke")).toHaveCount(6, { timeout: 15_000 });
   // The facial references stand on the portrait of the pair (the retracted photograph keeps the room).

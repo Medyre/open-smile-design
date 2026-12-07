@@ -56,9 +56,11 @@ export function SceneWindows(props: {
   readonly inCase: boolean;
   readonly canExport: boolean;
   readonly error: string | null;
+  /** The teeth of this new design are asked on a page over the editor (`TeethToDesignPage`), not in a window here. */
+  readonly introPage: boolean;
 }) {
   const { doc, view, tools, scans, selection, scope, picks, shown, session, intake, edits, exports, teethStrip,
-    activePair, inCase, canExport, error } = props;
+    activePair, inCase, canExport, error, introPage } = props;
   const { plan, history, historyNow, push, jumpHistory } = doc;
   const { display, setDisplay, displayWindows, showPhotoMargin, setShowPhotoMargin, setPeekingOriginal } = view;
   const { panel, setPanel, stage, paramGroup, setParamGroup, introScope, finishTool, setLinesFor, enterTool, gumPreview,
@@ -142,8 +144,9 @@ export function SceneWindows(props: {
           onEditPoints={startRegistration} />
       )}
 
-      {panel === "scope" && (
+      {panel === "scope" && !(introScope && introPage) && (
         // Chosen again inside the Teeth stage, the chart is the stage's Select part: it stands beside the teeth with the others.
+        // (For a project's new design it is a page of its own over the editor: `TeethToDesignPage`, drawn by `App`.)
         <Window label="Teeth to design" className={introScope || scanInView || !hasPhoto ? "sd-selection-window" : "sd-selection-window sd-scope-stage-window"}
           title={introScope || scanInView || !hasPhoto ? undefined : "Teeth"} stay={!introScope && !scanInView && hasPhoto} onClose={scope.closeScope}>
           {!introScope && teethStrip}

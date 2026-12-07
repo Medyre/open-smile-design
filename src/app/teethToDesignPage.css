@@ -1,0 +1,85 @@
+/* The teeth to design, asked after new photographs: a page in the room of the home screen and the project files,
+   over the whole editor (`TeethToDesignPage.tsx`). Its header is the project files' header, so the title and the
+   step forward stand where they stood a page before. */
+.sd-app > .sd-intro-room {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  transition: opacity .5s var(--sd-ease, ease);
+}
+.sd-app > .sd-intro-room[data-leaving] { opacity: 0; pointer-events: none; }
+/* Under the page the editor is neither drawn nor reached; it is back the moment the page starts to leave. */
+.sd-app[data-intro] > :not(.sd-intro-room) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .sd-app > .sd-intro-room { transition: none; } }
+
+/* The page is the window: no card, no head with a cross (Done goes on; Escape leaves the teeth proposed). */
+.sd-app .sd-window.sd-scope-intro {
+  position: relative;
+  z-index: 1;
+  inset: auto;
+  inline-size: 100%;
+  max-block-size: none;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  translate: none;
+  animation: none;
+}
+.sd-app .sd-scope-intro > .sd-mobile-panel-bar { display: none; }
+.sd-scope-intro .sd-case-title h1 { user-select: none; }
+
+/* The chart is what the page is for: as wide as the page, as long as it stays whole on the screen. */
+.sd-scope-intro .sd-treatment-scope {
+  inline-size: min(100%, max(23rem, calc((100svh - 22rem) * 3.05)));
+  margin-block-start: clamp(.25rem, 4svh, 3rem);
+}
+.sd-scope-intro .sd-treatment-scope__chart { row-gap: clamp(.8rem, 2.4svh, 1.6rem); }
+.sd-scope-intro .sd-treatment-scope__arch[data-jaw="upper"] {
+  --arch-line: #f2a8bd;
+  --arch-neck: color-mix(in srgb, #f2a8bd 46%, transparent);
+  --arch-edge: #f7c9d5;
+}
+.sd-scope-intro .sd-treatment-scope__arch[data-jaw="lower"] {
+  --arch-line: #a9b6f6;
+  --arch-neck: color-mix(in srgb, #a9b6f6 46%, transparent);
+  --arch-edge: #cdd5fb;
+}
+.sd-scope-intro .sd-treatment-scope__presets { justify-content: center; gap: .5rem; }
+.sd-scope-intro .sd-treatment-scope__jaw {
+  inline-size: auto;
+  margin-inline-end: .7rem;
+  font-size: 1.15rem;
+  font-weight: 480;
+  letter-spacing: -.02em;
+}
+.sd-scope-intro .sd-treatment-scope__presets button {
+  min-block-size: 2.2rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #fff 7%, transparent);
+  box-shadow: none;
+  color: var(--sd-text);
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+}
+.sd-scope-intro .sd-treatment-scope__presets button:not(:disabled):hover { background: color-mix(in srgb, #fff 13%, transparent); }
+.sd-scope-intro .sd-treatment-scope__presets button[aria-pressed="true"] {
+  background: var(--arch-line);
+  box-shadow: none;
+  color: #160c14;
+}
+.sd-scope-intro .sd-treatment-scope__tooth path {
+  fill: color-mix(in srgb, #fff 4%, transparent);
+  stroke: color-mix(in srgb, #fff 36%, transparent);
+  stroke-width: 1.2;
+}
+.sd-scope-intro .sd-treatment-scope__tooth[aria-pressed="true"] path { stroke: var(--arch-edge); stroke-width: 1.4; }
+.sd-scope-intro .sd-treatment-scope__number { fill: color-mix(in srgb, #fff 46%, transparent); }
+.sd-scope-intro .sd-treatment-scope__tooth[aria-pressed="true"] .sd-treatment-scope__number { fill: var(--arch-line); font-weight: 600; }
+/* The numbers are set in millimetres of the drawing: on a wide chart they would grow with it. */
+@container (min-width: 40rem) { .sd-scope-intro .sd-treatment-scope__number { font-size: 1.2px; } }
+@container (min-width: 60rem) { .sd-scope-intro .sd-treatment-scope__number { font-size: 1px; } }
+@container (min-width: 80rem) { .sd-scope-intro .sd-treatment-scope__number { font-size: .86px; } }
+/* On a narrow screen the chart scrolls sideways: its sets stand at the start, where the chart begins. */
+@container (max-width: 34rem) { .sd-scope-intro .sd-treatment-scope__presets { justify-content: flex-start; } }

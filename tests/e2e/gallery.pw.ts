@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { detailed, openParameters, slider } from "./designParameters";
 import { createCaseDesign } from "./caseDesignFixture";
 import fs from "node:fs";
@@ -79,6 +80,7 @@ test("switches starter libraries, shades, texture, translucency and arch length 
     mimeType: "image/png",
     buffer: portrait,
   });
+  await leaveTeethProposed(page);
 
   const outlines = page.locator(".sd-scene-tooth .sd-scene-stroke");
   const central11 = page.locator('.sd-scene-tooth[data-fdi="11"] .sd-scene-stroke');

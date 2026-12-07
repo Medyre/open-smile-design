@@ -1,3 +1,4 @@
+import { leaveTeethProposed } from "./treatmentChart";
 import { openParameters, slider } from "./designParameters";
 import { createCaseDesign } from "./caseDesignFixture";
 import { readFile } from "node:fs/promises";
@@ -16,6 +17,7 @@ test("tracks a moving local clip and gives a playable before-and-after video at 
   await createCaseDesign(page, {
     name: "frontal-synthetic.jpg", mimeType: "image/jpeg", buffer: portrait,
   });
+  await leaveTeethProposed(page);
   // The facial references stand on the portrait of the pair (the retracted photograph keeps the room).
   await showPortrait(page);
   await expect(page.locator('.sd-scene-face-line[data-origin="detected"]')).toHaveCount(5);

@@ -2,7 +2,7 @@ import { createCaseDesign } from "./caseDesignFixture";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { chooseTreatment } from "./treatmentChart";
+import { chooseTreatment, leaveTeethProposed } from "./treatmentChart";
 import { changedTeeth, stillBox, toothPaths } from "./photoSpace";
 import { inTeeth, teethStage, stageDone } from "./stages";
 import { slider, detailed } from "./designParameters";
@@ -156,6 +156,7 @@ test("mirrors a local canine shape change, skips a protected group member and mo
 test("selects a chart range in arch order and toggles one group member", async ({ page }) => {
   await page.goto("/");
   await createCaseDesign(page, path.resolve("fixtures/frontal-synthetic.jpg"));
+  await leaveTeethProposed(page);
   const tooth = (fdi: number) => inTeeth(page, `Tooth ${fdi}`);
   await (await tooth(13)).click();
   await (await tooth(23)).click({ modifiers: ["Shift"] });
@@ -174,6 +175,7 @@ test("selects a chart range in arch order and toggles one group member", async (
 test("previews a grouped drag on the photo live, commits once and rolls back a cancelled drag", async ({ page }) => {
   await page.goto("/");
   await createCaseDesign(page, path.resolve("fixtures/frontal-synthetic.jpg"));
+  await leaveTeethProposed(page);
   const settings = { click: async () => (await inTeeth(page, "Tooth settings")).click() };
   await chooseFront(page);
   await settings.click();
