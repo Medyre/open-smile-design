@@ -41,14 +41,20 @@ export function panBy(c: Camera, d: Point, photo: Size, view: Size): Camera {
   return clampCamera({ s: c.s, x: c.x + d.x, y: c.y + d.y }, photo, view);
 }
 
-/** Keep at least a strip of the photo on screen so it can't be lost. */
+/**
+ * The photograph stays in the scene. Along an axis where it fits, it stays whole in view; where it is larger than
+ * the scene, its edge may come into the scene by as much as it is larger, and no farther than the scene's middle
+ * (teeth at the photograph's edge can be brought out from under a window). A strip of 96 px was all that had to
+ * stay before: a scroll on a trackpad, with its momentum, sent the photograph almost out of the scene.
+ */
 export function clampCamera(c: Camera, photo: Size, view: Size): Camera {
-  const keep = Math.min(96, view.w / 4, view.h / 4);
-  const w = photo.w * c.s;
-  const h = photo.h * c.s;
-  const x = Math.min(view.w - keep, Math.max(keep - w, c.x));
-  const y = Math.min(view.h - keep, Math.max(keep - h, c.y));
-  return { s: c.s, x, y };
+  const along = (at: number, size: number, room: number): number => {
+    const over = size - room;
+    if (over <= 0) return Math.min(room - size, Math.max(0, at));
+    const slack = Math.min(room / 2, over);
+    return Math.min(slack, Math.max(room - size - slack, at));
+  };
+  return { s: c.s, x: along(c.x, photo.w * c.s, view.w), y: along(c.y, photo.h * c.s, view.h) };
 }
 
 /**

@@ -50,6 +50,29 @@ describe("camera", () => {
     expect(clampCamera(c, photo, view)).toEqual(c);
   });
 
+  it("a photograph that fits stays whole in the scene; a larger one brings its edge no farther than the middle", () => {
+    const fit = fitCamera(photo, view);
+    for (const d of [{ x: 1e6, y: 1e6 }, { x: -1e6, y: -1e6 }]) {
+      const far = panBy(fit, d, photo, view);
+      expect(far.x).toBeGreaterThanOrEqual(-1e-9);
+      expect(far.y).toBeGreaterThanOrEqual(-1e-9);
+      expect(far.x + photo.w * far.s).toBeLessThanOrEqual(view.w + 1e-9);
+      expect(far.y + photo.h * far.s).toBeLessThanOrEqual(view.h + 1e-9);
+    }
+    // Three times nearer: the photograph is larger than the scene both ways.
+    const near = zoomAt(fit, 3, { x: view.w / 2, y: view.h / 2 }, photo, view);
+    const down = panBy(near, { x: 1e6, y: 1e6 }, photo, view);
+    expect(down.x).toBeCloseTo(view.w / 2);
+    expect(down.y).toBeCloseTo(view.h / 2);
+    const up = panBy(near, { x: -1e6, y: -1e6 }, photo, view);
+    expect(up.x + photo.w * up.s).toBeCloseTo(view.w / 2);
+    expect(up.y + photo.h * up.s).toBeCloseTo(view.h / 2);
+    // A little nearer than the fit: its edge comes in only by as much as it is larger.
+    const little = zoomAt(fit, 1.1, { x: view.w / 2, y: view.h / 2 }, photo, view);
+    const over = photo.h * little.s - view.h;
+    if (over > 0) expect(panBy(little, { x: 0, y: 1e6 }, photo, view).y).toBeCloseTo(Math.min(view.h / 2, over));
+  });
+
   it("a resize keeps the centre", () => {
     const c = { s: 1, x: 10, y: 20 };
     const k = keepCentre(c, view, { w: 1380, h: 700 });
