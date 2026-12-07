@@ -196,9 +196,11 @@ Then K and I (trust and speed on a public page), J, D, G, H, L, F, M.
 
 ## Not asked of the free version
 
-Accounts, cloud, collaboration, a video from a single still, the lower jaw
-as a design target, orthodontic movement, anything that claims a diagnosis
-or reads as treatment planning.
+Accounts, cloud, collaboration, a video from a single still, adapting the
+lower gum to a design (lower teeth are designed, painted and edited as upper
+ones: `tests/e2e/lower-teeth.pw.ts`; their gum stays the photograph's),
+orthodontic movement, anything that claims a diagnosis or reads as treatment
+planning.
 
 ## How to hand a section to an agent
 

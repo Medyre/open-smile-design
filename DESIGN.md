@@ -452,6 +452,38 @@ there, it was not the margin (a gum blanched white, a wet highlight, a worn
 crown), and the centrals' margin is taken at the laterals' level
 (`face/gumLine.ts`).
 
+## The lower teeth
+
+A lower tooth chosen in the chart is a designed crown like an upper one: the
+same library crown under the same skeleton, standing on its neck, painted by
+the same renderer in the same shade and the photograph's light, taken by the
+same handles and moved by the same windows. Upper and lower teeth stand in one
+design. The first lower row is an even one on what the photograph shows of the
+lower arch (`face/lowerRow.ts`, `scene/lowerRow.ts`): the lower gum line under
+the necks, the contacts between the lower teeth, their free edge where the
+mouth is open; the lower centrals meet at the contact nearest the upper
+midline. Where the lower row is not read, it stands under the upper row at the
+best estimate: nothing is asked and nothing is pressed (Rule 16). In a closed
+bite the upper teeth stand in front: a lower crown is cut along the upper
+teeth's edge as read, and is drawn before the upper crowns. With a portrait
+the lower teeth come once the lower jaw is matched (Match lower teeth), as the
+upper ones come with the photographs' match.
+
+The lower gum is not adapted to a design: no woven gum, no papillae, no neck
+drawn again on the gum line, no Gingiva pattern for the lower row (Photo line
+and the patterns leave lower necks as they are). A lower crown's neck is shown
+as it is generated, and the gum beside it is the photograph's. So where a new
+lower crown is narrower at the neck than the person's own tooth, or its
+gingival embrasure opens, the old tooth shows there.
+
+In a design of lower teeth alone Teeth › Arrange is about the lower front row:
+the three proportions are its own (43 : 42 : 41), shown without the upper row's
+drawings and reported bands, and Row size, Midline, Incisal level and Cant move
+it. With both rows designed the proportions are the upper row's, Row size is
+both rows', and Midline, Incisal level and Cant move both together. The
+photograph's light is read under the person's own upper front teeth either
+way, so lower crowns are the colour upper ones would be.
+
 ## The chosen tooth
 
 In the Teeth stage a tooth's form is changed as a curve is in a drawing
@@ -715,7 +747,9 @@ row a bracket under each front tooth with its visible width as a share of the
 central on its side (13 : 12 : 11, as a frontal photograph shows them) and the
 centrals' width / length; the level of each central's zenith across to its
 canine, with how far the zeniths of 12 and 13 stand from it; the long axis of
-11 and 21 with its tilt to the midline. A length is in mm only once the
+11 and 21 with its tilt to the midline. A designed lower front row has the
+same under its necks (43 : 42 : 41, the zeniths' steps of 42 and 43, the tilt
+of 41 and 31 beside their widths). A length is in mm only once the
 photograph is measured (Real width of 11), then beside the share; until then
 a zenith's step is a share of the central's length. Before has none.
 

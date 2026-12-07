@@ -14,7 +14,9 @@ A map for whoever changes the code, person or agent. The rules are in
    (MediaPipe, `detectFace.ts`: in a worker, or on the page where the browser
    gives a worker no WebGL), lips, facial lines. On the retracted photograph:
    the upper row (`upperRow.ts`), its edges and gum line (`gumLine.ts`,
-   `gingivalMargin.ts`). The two are matched on tooth contacts
+   `gingivalMargin.ts`), and the lower row (`lowerRow.ts`: the upper row's
+   reader on the photograph turned upside down, and the upper teeth's edge
+   over the lower crowns). The two are matched on tooth contacts
    (`matchPhotos.ts`, `pairPoints.ts`).
 3. **The teeth to design** (`src/app/TreatmentScopePicker.tsx`). A chart of
    both arches drawn from the default crown set
@@ -23,7 +25,9 @@ A map for whoever changes the code, person or agent. The rules are in
 4. **The first design** (`src/scene/fitPairedCrowns.ts`, `placeRow.ts`,
    `src/arch/`). Crowns are laid on the teeth the photograph shows; the teeth
    behind the canines stand on a fitted arch. The proportions it aims at are in
-   `src/core/aesthetics.ts`.
+   `src/core/aesthetics.ts`. Lower teeth stand as an even row on the lower
+   row's reading (`scene/lowerRow.ts`), or under the upper row where it is
+   not read.
 5. **The editor** (`src/app/App.tsx`): one scene, stages on the right (Face,
    Lips, Teeth, Gingiva, Colour), project and objects on the left, what is shown
    at the bottom (Before / Compare / After, References, Outline, Measures,
@@ -101,10 +105,14 @@ The largest part. `Scene.tsx` holds one canvas (the picture), one SVG overlay
   shown as the hand put it; with the gum layer on, a neck that reaches above the
   photograph's gum goes under it (`seatNecks.ts`) and the gum comes down to a
   neck moved below it (`designedGum.ts`, painted by `carryGumDown`). The gum
-  layer off is a plan without a gum line.
+  layer off is a plan without a gum line. The gum passes are the upper
+  row's: a lower crown is shown with the neck it is generated with, cut
+  along the upper teeth's edge where they stand in front of it
+  (`ViewPlan.upperCover`), and drawn before the upper crowns.
 - **A crown.** Its outline is a skeleton (zenith, contacts, corners, edge,
   `crownSkeleton.ts`); the library crown is generated under it as a mesh
-  (`crownShape.ts`) and rendered as enamel over dentin (`crownRender.ts`, its
+  (`crownShape.ts`; a lower tooth is the same crown on a frame turned half a
+  turn, its mesial side by `mesialSign` in `teeth2d.ts`) and rendered as enamel over dentin (`crownRender.ts`, its
   shaders in `crownShader.ts`, the white spots, cracks and coloured mamelons
   grown from noise in `crownCharacter.ts`, its meshes in `crownMesh.ts`,
   `restorationOptics.ts`); the library windows' pictures are drawn by the same
