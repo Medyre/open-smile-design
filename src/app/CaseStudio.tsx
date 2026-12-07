@@ -37,6 +37,20 @@ function Studio({ bar = true, onChange }: StudioProps) {
   useEffect(() => () => { if (pairedUrl) URL.revokeObjectURL(pairedUrl); }, [pairedUrl]);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
+  // A file let go outside a place that takes files must not replace the page: the browser would open the file in
+  // this tab, and the work — kept nowhere but in the page — would go with it.
+  useEffect(() => {
+    const carriesFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes("Files");
+    const over = (event: DragEvent) => {
+      if (!carriesFiles(event) || event.defaultPrevented) return;
+      event.preventDefault();
+      event.dataTransfer!.dropEffect = "none";
+    };
+    const drop = (event: DragEvent) => { if (carriesFiles(event) && !event.defaultPrevented) event.preventDefault(); };
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => { window.removeEventListener("dragover", over); window.removeEventListener("drop", drop); };
+  }, []);
   function select(record: LocalCase | null) {
     setRecordId(record?.id ?? null);
     const url = new URL(location.href);

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { chooseTreatment } from "./treatmentChart";
 import { openParameters } from "./designParameters";
+import { photoNumbers, samePath } from "./photoSpace";
 
 test("a drag off the teeth frames them; a corner of their frame scales them together; the wheel held moves the photograph", async ({ page }) => {
   await page.goto("/?scans");
@@ -58,13 +59,15 @@ test("a drag off the teeth frames them; a corner of their frame scales them toge
   await expect.poll(camera).not.toBe(was);
   await expect(page.locator(".sd-scene-group-frame").first()).toBeVisible();
   // The row's form changes reach the teeth chosen together, and none beside them.
-  const paths = async () => Object.fromEntries(await Promise.all([11, 12, 13, 21, 22, 23].map(async (fdi) => [fdi, await tooth(fdi).getAttribute("d")] as const)));
+  // Outlines are read in the photograph's own pixels: the picture moves over when the Form window opens beside it,
+  // and may still be gliding from the wheel-held move.
+  const paths = async () => Object.fromEntries(await Promise.all([11, 12, 13, 21, 22, 23].map(async (fdi) => [fdi, await photoNumbers(tooth(fdi))] as const)));
   const formBefore = await paths();
   const form = await openParameters(page, "Form");
   const edges = form.getByRole("radiogroup", { name: "Incisal edges" });
   await edges.getByRole("radio", { checked: false }).first().click();
-  await expect.poll(async () => (await paths())[11] !== formBefore[11]).toBe(true);
+  await expect.poll(async () => samePath((await paths())[11], formBefore[11])).toBe(false);
   const after = await paths();
   // (13, 12, 11, 21 and 22 are chosen; 23 is not.)
-  expect(after[23], "tooth 23 is not chosen").toBe(formBefore[23]);
+  expect(samePath(after[23], formBefore[23]), "tooth 23 is not chosen").toBe(true);
 });

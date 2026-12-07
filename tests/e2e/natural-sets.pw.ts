@@ -43,8 +43,6 @@ test("the three built-in natural sets are offered, drawn, and each changes the d
   await expect(cards[0]!).toHaveAttribute("aria-pressed", "true");
   await expect(cards[1]!.locator("img")).toBeVisible({ timeout: 15_000 });
   await expect(cards[2]!.locator("img")).toBeVisible({ timeout: 15_000 });
-  await expect(dialog).toContainText("figshare");
-  await expect(dialog).toContainText("University of Dundee");
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
   await dialog.screenshot({ path: path.join(EVIDENCE_DIR, `gallery-${browserName}.png`) });
 

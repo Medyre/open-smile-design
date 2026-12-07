@@ -12,7 +12,7 @@ const onlyOwnFiles = (): Plugin => ({
     m => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`),
 });
 
-// Two pages: the application, and the scene alone on a stand for its own work.
+// Three pages: the application, the scene alone on a stand for its own work, and the credits the licences ask for.
 export default defineConfig({
   plugins: [react(), onlyOwnFiles()],
   build: {
@@ -20,6 +20,7 @@ export default defineConfig({
       input: {
         app: "index.html",
         scene: "scene.html",
+        licences: "licences.html",
       },
     },
   },

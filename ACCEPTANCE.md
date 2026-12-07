@@ -88,7 +88,7 @@ On both face sets:
 ## E. Libraries
 
 1. The built-in natural library (`public/libraries/natural/`, the first of three sets) is the default;
-   its credit line is visible where libraries are listed.
+   its credit line stands on the Licences page, linked from the home screen.
 2. No library file and no face model is requested before a photo is chosen.
 3. Changing the library keeps every tooth's position, width and length within
    0.1 mm.

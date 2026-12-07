@@ -368,12 +368,6 @@
 .sd-measures > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .5rem; border-block-end: 1px solid var(--sd-line); }
 .sd-measures dt { color: var(--sd-text); font-size: var(--sd-text-sm); }
 .sd-measures dd { margin: 0; font-size: var(--sd-text-sm); font-variant-numeric: tabular-nums; color: var(--sd-text); }
-/* What is needed rarely stays one press away: the source points, the credits. */
-.sd-credits { margin-block-start: .9rem; font-size: var(--sd-text-sm); color: var(--sd-muted); }
-.sd-credits > summary { cursor: pointer; padding-block: .3rem; list-style: none; }
-.sd-credits > summary::-webkit-details-marker { display: none; }
-.sd-credits > summary::after { content: " +"; }
-.sd-credits[open] > summary::after { content: " −"; }
 
 .sd-scope-result[hidden] { display: none; }
 .sd-params[data-group="landmarks"] .sd-aesthetic-targets { border: 0; margin: 0; padding: 0; }

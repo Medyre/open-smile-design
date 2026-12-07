@@ -375,7 +375,7 @@ until the new picture is painted when the edits rest: a crown is never drawn
 flat or white in between.
 
 What of the old teeth would still show round the new crowns is covered by the
-design itself, never by pixels taken from the mouth's background (such a fill is close to patents in force): the crowns are laid
+design itself, never by pixels taken from the mouth's background: the crowns are laid
 over the old teeth, the designed gum covers what a gingival correction covers,
 and what still shows is the person's own old tooth, as the photograph has it.
 The designed gum is the photograph's own gum woven down, and only what is no
@@ -534,7 +534,9 @@ program got its values. The words «found», «proposed», «by hand» are not
 shown, nor a status nobody can change. A value that another part already
 shows is not repeated (the chosen library in Form, the chosen shade as a row,
 the black-and-white check in Colour, the image export in the presentation
-window). Credits for the crown forms stand behind **Credits** in the library.
+window). The credits a licence asks for (crown forms, face model, type) are
+not on the working screens: they stand on the page's own **Licences** page,
+one press from the foot of the home screen.
 
 A stage's window is 18 rem wide (`--sd-stage-window-width` in `tokens.css`;
 the scene leaves the photograph `--sd-stage-window-room` clear of it), so the

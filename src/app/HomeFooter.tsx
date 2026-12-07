@@ -6,6 +6,8 @@ const PURPOSE = "For learning and research in smile aesthetics, not for diagnosi
 /** Pages of medyre.com; the source link appears once the repository is public. */
 const SITE = "https://medyre.com";
 const SOURCE_URL = "";
+/** The credits the licences of the crown forms, the face model and the type ask for: the page's own (`licences.html`). */
+const LICENCES = `${import.meta.env.BASE_URL}licences.html`;
 
 export function HomeFooter({ hosted = false }: { hosted?: boolean }) {
   const site = hosted ? "" : SITE;
@@ -17,6 +19,7 @@ export function HomeFooter({ hosted = false }: { hosted?: boolean }) {
       <span>
         <a href={`${site}/privacy/`}>Privacy Policy</a>
         <a href={`${site}/terms/`}>Terms of Service</a>
+        <a href={LICENCES}>Licences</a>
       </span>
       {SOURCE_URL
         ? <a href={SOURCE_URL} rel="noopener"><GithubLogo aria-hidden="true" />Source on GitHub</a>

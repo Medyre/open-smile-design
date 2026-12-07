@@ -98,8 +98,7 @@ test("switches starter libraries, shades, texture, translucency and arch length 
   await expect(dialog.getByRole("listitem")).toHaveCount(4);
   await expect(dialog.getByRole("radiogroup", { name: "Crown family" })).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Natural 1", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog).toContainText("University of Dundee");
-  await expect(dialog).toContainText("CC BY 4.0");
+  await expect(dialog).not.toContainText("University of Dundee");
 
   // Verify the drawer sits beside the smile with zero horizontal overlap on desktop
   const dialogBox = await dialog.boundingBox();
@@ -181,7 +180,7 @@ test("auto-stages preferred crown-only variant from multi-variant ZIP with Tooth
   await expect(panel.getByRole("button", { name: /AutoDemo/ })).toBeHidden();
 });
 
-test("uses the built-in natural crown library by default after a photo is chosen and shows its credit line", async ({ page, browserName }) => {
+test("uses the built-in natural crown library by default after a photo is chosen; its credit stands on the Licences page, not in the window", async ({ page, browserName }) => {
   const pageErrors: Error[] = [];
   const requestedPaths: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err));
@@ -198,7 +197,7 @@ test("uses the built-in natural crown library by default after a photo is chosen
 
   // Opening the empty gallery is also a pre-photo path.
   await (await inTeeth(page, "Crown library")).click();
-  await expect(page.getByRole("dialog", { name: "Crown library" })).toContainText("CC BY 4.0");
+  await expect(page.getByRole("dialog", { name: "Crown library" })).not.toContainText("CC BY");
   await page.keyboard.press("Escape");
   // No library file and no face model requested before a photo is chosen
   expect(requestedPaths.some((p) => p.includes("/libraries/natural/"))).toBe(false);
@@ -212,12 +211,11 @@ test("uses the built-in natural crown library by default after a photo is chosen
   expect(requestedPaths.some((p) => p.includes("/libraries/natural/library.json"))).toBe(true);
   expect(requestedPaths.some((p) => p.includes("/libraries/natural/21.stl"))).toBe(true);
 
-  // Open Crown library -> Natural is active by default and shows the Dundee CC BY 4.0 credit line
+  // Open Crown library -> Natural is active by default; the window holds the crowns and no credit line
   await (await inTeeth(page, "Crown library")).click();
   const dialog = page.getByRole("dialog", { name: "Crown library" });
   await expect(dialog.getByRole("button", { name: "Natural 1", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog).toContainText("University of Dundee");
-  await expect(dialog).toContainText("CC BY 4.0");
+  await expect(dialog).not.toContainText("University of Dundee");
 
   const sectionDir = evidenceDir("E");
   fs.mkdirSync(sectionDir, { recursive: true });
@@ -238,4 +236,16 @@ test("uses the built-in natural crown library by default after a photo is chosen
   }
   await page.screenshot({ path: path.join(NATURAL_EVIDENCE_DIR, `after-${browserName}.png`) });
   expect(pageErrors).toEqual([]);
+});
+
+test("the credits the licences ask for stand on the Licences page, one press from the home screen", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Licences", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Licences", exact: true })).toBeVisible();
+  const credits = page.getByRole("main");
+  for (const words of ["Xiang Li", "10.6084/m9.figshare.26965903", "University of Dundee", "CC BY 4.0", "Changed:", "MediaPipe", "Open Font License"]) {
+    await expect(credits).toContainText(words);
+  }
+  await page.getByRole("link", { name: /Open Smile Design/ }).click();
+  await expect(page.getByRole("button", { name: "New project", exact: true })).toBeVisible();
 });

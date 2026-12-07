@@ -89,3 +89,20 @@ test("a picture given as the face photo with neither a face nor teeth in it is s
   await expect(slotFiles(page, "portrait")).toHaveText("blank.png");
   await expect(slotFiles(page, "retracted")).toHaveCount(0);
 });
+
+test("a file let go where nothing takes files is refused, not opened in place of the page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await files(page).getByLabel("Add retracted photo", { exact: true }).setInputFiles(await retracted(page));
+  await files(page).getByRole("button", { name: "Design smile", exact: true }).click();
+  const chart = page.getByRole("dialog", { name: "Teeth to design" });
+  await expect(chart).toBeVisible({ timeout: 30_000 });
+  // The browser opens a dropped file in the tab unless the page says no to both the drag over it and the drop.
+  const refused = await chart.evaluate((node) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" }));
+    return ["dragover", "drop"].map((type) => !node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer })));
+  });
+  expect(refused).toEqual([true, true]);
+  await expect(chart).toBeVisible();
+});

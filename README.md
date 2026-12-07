@@ -28,7 +28,7 @@ picture or a presentation page on the computer.
 Run it locally:
 
 ```sh
-pnpm install --ignore-workspace --frozen-lockfile
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
@@ -41,6 +41,8 @@ stay hidden unless the page is opened with `?scans`.
 
 ## Licence
 
+Copyright © 2026 the Open Smile Design authors.
+
 Open Smile Design is free software under the GNU Affero General Public
 License, version 3 (`LICENSE`). Anyone may use, study, change and share it;
 whoever passes a changed version on, or lets others use it over a network,
@@ -50,11 +52,16 @@ The licence does not give the names "Open Smile Design" and "Medyre": a
 changed copy passed on to others carries another name.
 
 Third-party code, models, fonts and data keep their own licences — the crown
-sets, for one, are under CC BY 4.0. They are listed in `THIRD_PARTY.md`; test
-photographs and their sources in `fixtures/SOURCES.md`.
+sets, for one, are under CC BY 4.0. They are listed in `THIRD_PARTY.md` and credited on
+the page's Licences page (`licences.html`); test photographs and their sources
+are in `fixtures/SOURCES.md`.
 
 ## Contributing
 
 Changes are welcome. By sending a change, its author agrees that it is
 published under the project's licence and lets the project's owner use it in
 other versions of the project as well.
+
+## Contact
+
+Questions, reports of a fault and anything about security: contact@medyre.com.

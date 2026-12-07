@@ -110,6 +110,8 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
   const [unsure, setUnsure] = useState<{ assetId: string; thenDesign: boolean } | null>(null);
   const [screenDrop, setScreenDrop] = useState(false);
   const [homeDrop, setHomeDrop] = useState(false);
+  /** Photographs dropped on the home screen before the page's store was open: taken as soon as it is. */
+  const [early, setEarly] = useState<readonly File[] | null>(null);
   const replacementInput = useRef<HTMLInputElement>(null);
   const live = useRef(true);
   const busy = useRef(false);
@@ -272,6 +274,12 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
     });
   }
 
+  useEffect(() => {
+    if (!early || !repository) return;
+    setEarly(null);
+    if (!active && !working) startProject(early);
+  }, [early, repository]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (active && align && repository) return (
     <div className="sd-case-workspace"><RecordAlignment initialMovingId={selectedSecond?.id} initialReferenceId={designPhoto?.id} initialJaw={initialJaw} record={active} repository={repository} onChange={update}
       onClose={() => { setAlign(false); setAlignThenDesign(false); }}
@@ -291,7 +299,7 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
   if (!active) return (
     <section className="sd-case-workspace sd-case-home" aria-label="Projects" data-drop={homeDrop || undefined}
       onDragOver={event => {
-        if (!event.dataTransfer.types.includes("Files") || !repository || working) return;
+        if (!event.dataTransfer.types.includes("Files") || working) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "copy";
         setHomeDrop(true);
@@ -302,7 +310,8 @@ export function CaseWorkspace({ hosted = false, initialCaseId, initialAlignment 
         event.preventDefault();
         setHomeDrop(false);
         const files = Array.from(event.dataTransfer.files);
-        if (files.length && repository && !working) startProject(files);
+        // In the page's first moments its store is not open yet: the photographs wait for it instead of being lost.
+        if (files.length && !working) { if (repository) startProject(files); else setEarly(files); }
       }}>
       <div className="sd-home-stage">
         <GlassArch />

@@ -7,7 +7,6 @@ import {
   NATURAL_SETS,
   naturalCrownForm,
   type NaturalSetId,
-  naturalLibraryCredit,
   openUserLibrary,
   type UserLibrary,
 } from "../library";
@@ -37,7 +36,6 @@ type Filter = "all" | CollectionStyle;
 const OFFERED_COLLECTIONS: ReadonlySet<string> = new Set(["natural-soft"]);
 
 const VARIANTS_HINT = "Show the other sets of crowns the design can be drawn from";
-const CREDITS_HINT = "Show where the crown shapes come from and under which licence";
 
 /**
  * The library's pictures made while nothing else happens, one per idle moment, so that opening Teeth finds them
@@ -457,8 +455,6 @@ export function LibraryGallery({
       )}
 
       {error && <p className="sd-design-error" role="alert">{error}</p>}
-
-      <details className="sd-credits"><summary aria-description={CREDITS_HINT}><Tooltip hint={CREDITS_HINT} side="top"><span>Credits</span></Tooltip></summary><p className="sd-library-credit">{naturalLibraryCredit()}</p></details>
 
       <div className="sd-library-footer">
         {/* Crown libraries of one's own come as meshes: with the scans, behind `?scans` (photographs only). */}
