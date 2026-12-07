@@ -24,6 +24,8 @@ export type PairedPhoto = {
   readonly ownCanines?: readonly OwnToothOutline[];
   /** Its lower row as read (`face/lowerRow.ts`), its own pixels: what the lower teeth's first proposal stands on (`lowerRow.ts`). */
   readonly lowerRow?: LowerRowReading;
+  /** The gum's layer is off on screen: with `gumLine` taken away, nothing is laid on the lower gum either. */
+  readonly gumLayerOff?: boolean;
   /**
    * The project has this retracted photograph and no portrait: the design is made on it alone,
    * and the photograph is "matched" to itself. There is no face, no lip line and no second pane.
@@ -102,7 +104,8 @@ export function projectPairedDesign(portrait: ViewPlan, pair: PairedPhoto): View
   const scale = pair.upper ?? pair.lower;
   return {
     ...portrait, photo: pair.photo, teeth, lines, landmarks: [...pair.observations, ...pair.manual],
-    mouthOpening: [], mouthOpeningOrigin: undefined, gumLine: pair.gumLine, ...(pair.lowerRow?.cover.length ? { upperCover: pair.lowerRow.cover } : {}), exposed: true, ...(pair.alone ? { exposedAlone: true } : {}),
+    mouthOpening: [], mouthOpeningOrigin: undefined, gumLine: pair.gumLine, ...(pair.lowerRow?.cover.length ? { upperCover: pair.lowerRow.cover } : {}),
+    ...(pair.lowerRow && pair.lowerRow.margin.length >= 2 && !pair.gumLayerOff ? { lowerGum: pair.lowerRow.margin, lowerEdge: pair.lowerRow.edge } : {}), exposed: true, ...(pair.alone ? { exposedAlone: true } : {}),
     mmPerPx: portrait.mmPerPx !== null && scale ? portrait.mmPerPx * Math.hypot(scale[0], scale[3]) : null,
     // The photograph is registered by 2-D landmarks. It has no independent metric calibration for both arches.
     scaleApproximate: true,

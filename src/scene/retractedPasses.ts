@@ -202,6 +202,35 @@ function closeContactsOf(pixels: Uint8ClampedArray, original: Uint8ClampedArray,
   } else if (embrasure) rollBackStreaks(pixels, original, rw, rh, embrasure, ids);
 }
 
+/**
+ * The person's own lower teeth covered round the designed lower crowns: the upper row's own pass
+ * (`closeRetractedContacts`: the papilla between two crowns, the gum continued to a neck that stands off it, the shade
+ * of an embrasure, each from the photograph's own pixels and rolled back where it does not come out clean) on the
+ * window turned upside down. Turned so, a lower tooth is exactly an upper one (quadrant 4 as 1, 3 as 2), the lower
+ * gum line is a gum line over the row, and the lower teeth's own edge is the edge the old teeth end at. `keep`: per
+ * pixel, nonzero where the layer stays as it is whatever the pass lays (the upper crowns, what stands above the
+ * lower teeth). Nothing of the lower gum is fitted or planned: this only covers the old teeth.
+ */
+export function coverOwnLowerTeeth(pixels: Uint8ClampedArray, original: Uint8ClampedArray, lower: readonly ToothDesign[], lowerGum: readonly Point[], lowerEdge: readonly Point[] | undefined, rw: number, rh: number, scale: number, ox: number, oy: number, keep?: Uint8Array): void {
+  if (lower.length < 2 || lowerGum.length < 2) return;
+  const turn = (data: Uint8ClampedArray) => {
+    const out = new Uint8ClampedArray(data.length), row = 4 * rw;
+    for (let y = 0; y < rh; y++) out.set(data.subarray(y * row, (y + 1) * row), (rh - 1 - y) * row);
+    return out;
+  };
+  const up = (p: Point) => ({ x: p.x, y: -p.y });
+  const teeth = lower.map((tooth) => ({ ...tooth, fdi: tooth.fdi - 30, outline: tooth.outline.map(up) }) as ToothDesign);
+  const gum = [...lowerGum].map(up).sort((a, b) => a.x - b.x);
+  const turned = turn(pixels);
+  closeRetractedContacts(turned, turn(original), teeth, gum, rw, rh, scale, ox, rh - 1 - oy, lowerEdge?.length ? lowerEdge.map(up) : undefined);
+  const back = turn(turned);
+  for (let i = 0; i < rw * rh; i++) {
+    if (keep?.[i]) continue;
+    const o = 4 * i;
+    pixels[o] = back[o]!; pixels[o + 1] = back[o + 1]!; pixels[o + 2] = back[o + 2]!; pixels[o + 3] = back[o + 3]!;
+  }
+}
+
 /** A horizontal line or step this much (0-255 luminance) beyond what the photograph has there is a woven streak. */
 export const STREAK_EXCESS = 6;
 

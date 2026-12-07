@@ -28,7 +28,7 @@ import { toothFrame } from "./teeth2d";
 import { applyFeatheredMouthMask } from "./mouthMask";
 import { bezierPath, toothOutlinePath } from "./outlinePath";
 import { archAxes, contactDepthBetween, paintAfter, paintTooth2d, shadeEnamel } from "./paintAfter";
-import { CROWN_HUE_MARGIN, closeRetractedContacts, holdCrownHue, ownUpperEdge, photoHueOf, shadeRetractedEnds } from "./retractedPasses";
+import { CROWN_HUE_MARGIN, closeRetractedContacts, coverOwnLowerTeeth, holdCrownHue, ownUpperEdge, photoHueOf, shadeRetractedEnds } from "./retractedPasses";
 
 function eyeNeutralAnchors(plan: ViewPlan): EyeNeutralAnchors | undefined {
   const lm = plan.landmarks;
@@ -431,6 +431,47 @@ function paintLayers(p: PaintInput): void {
       addPhotoGrain(layerImg.data, rw, rh, lighting.noiseSigma, scale, tx - rx0, ty - ry0);
       if (image.jpeg) quantiseLikePhoto(layerImg.data, origImg, rw, rh, image.jpeg, scale, tx - rx0, ty - ry0);
       g.putImageData(layerImg, rx0, ry0);
+    }
+    // The person's own lower teeth round the designed lower crowns (`coverOwnLowerTeeth`), in a window of its own:
+    // the lower crowns, and under their necks the strip of the lower gum that is continued over an old neck.
+    const lowerTeeth = plan.lowerGum ? teeth.filter((tooth) => tooth.fdi > 30) : [];
+    if (plan.lowerGum && lowerTeeth.length >= 2) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const tooth of lowerTeeth) for (const q of tooth.outline) {
+        const px = q.x * scale + tx, py = q.y * scale + ty;
+        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      }
+      let gumBottom = y1;
+      for (const q of plan.lowerGum) {
+        const px = q.x * scale + tx, py = q.y * scale + ty;
+        if (px >= x0 - pad && px <= x1 + pad && py > gumBottom) gumBottom = py;
+      }
+      const length = y1 - y0;
+      const wx0 = Math.max(0, Math.floor(x0) - pad), wx1 = Math.min(W, Math.ceil(x1) + pad);
+      const wy0 = Math.max(0, Math.floor(y0) - pad);
+      const wy1 = Math.min(H, Math.ceil(Math.max(y1 + 0.25 * length, Math.min(gumBottom, y1 + 0.6 * length)) + 0.35 * length) + pad);
+      const ww = wx1 - wx0, wh = wy1 - wy0;
+      if (ww > 12 && wh > 12) {
+        const orig = ctx.getImageData(wx0, wy0, ww, wh).data;
+        const layer = g.getImageData(wx0, wy0, ww, wh);
+        // What stays whatever is laid: the upper crowns, and all that stands behind the upper teeth's edge.
+        const keepCanvas = document.createElement("canvas");
+        keepCanvas.width = ww; keepCanvas.height = wh;
+        const kg = keepCanvas.getContext("2d");
+        let keep: Uint8Array | undefined;
+        if (kg) {
+          kg.setTransform(scale, 0, 0, scale, tx - wx0, ty - wy0);
+          kg.fillStyle = "#fff";
+          for (const tooth of teeth) if (tooth.fdi < 30) kg.fill(toothOutlinePath(tooth));
+          const behind = upperCoverPath(plan);
+          if (behind) kg.fill(behind);
+          const k = kg.getImageData(0, 0, ww, wh).data;
+          keep = new Uint8Array(ww * wh);
+          for (let i = 0; i < ww * wh; i++) if (k[4 * i + 3]! > 0) keep[i] = 1;
+        }
+        coverOwnLowerTeeth(layer.data, orig, lowerTeeth, plan.lowerGum, plan.lowerEdge, ww, wh, scale, tx - wx0, ty - wy0, keep);
+        g.putImageData(layer, wx0, wy0);
+      }
     }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);

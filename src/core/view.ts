@@ -95,6 +95,13 @@ export type ViewPlan = {
    */
   readonly upperCover?: readonly Point[];
   /**
+   * The lower gum line and the lower teeth's own edge as read on this photograph, left to right in its pixels: what
+   * covers the person's own lower teeth round the designed lower crowns stands on them (`coverOwnLowerTeeth`). Set on a
+   * plan projected for showing, like `gumLine`; never saved; absent with the gum's layer off.
+   */
+  readonly lowerGum?: readonly Point[];
+  readonly lowerEdge?: readonly Point[];
+  /**
    * The photograph shows the teeth with the lips held away (a retracted
    * photograph): the crowns are drawn on it as they are, without a mouth
    * opening. Set on a plan projected for showing, like `gumLine`.

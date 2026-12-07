@@ -66,7 +66,7 @@ export function useShownDisplay({ view, doc, tools, scans, selection, activePair
   // The pair as the photographs show it: with the gum's layer off nothing is fitted to the photograph's gum (no gum
   // line), so the crowns stand exactly as designed. The Gingiva stage works on the gum and always shows its layer.
   const gumLayerOff = !!display.hidden?.gum && stage !== "gingiva";
-  const viewPair = useMemo(() => activePair && gumLayerOff ? { ...activePair, gumLine: undefined } : activePair, [activePair, gumLayerOff]);
+  const viewPair = useMemo(() => activePair && gumLayerOff ? { ...activePair, gumLine: undefined, gumLayerOff: true } : activePair, [activePair, gumLayerOff]);
   // The photographs' own gum margins, drawn over the design while Gingiva is open.
   const gumGuides = useMemo(() => stage === "gingiva" ? {
     portrait: photographedGingivalCurves(committedPlan, "portrait"),
