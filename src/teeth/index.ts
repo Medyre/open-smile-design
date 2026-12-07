@@ -41,6 +41,7 @@ export {
   ARCH_TIP_DEG,
   ARCH_TORQUE_DEG,
   ARCH_TURN_DEG,
+  archTurnDeg,
   CROWN_MM,
   VESTIBULAR_WALL_Z_FRAC,
   filterVestibularTriangles,

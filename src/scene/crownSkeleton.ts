@@ -82,6 +82,22 @@ export const SKELETON_NORMS: Readonly<Record<ToothClass, Norm>> = {
   molar2: { mesialContact: 0.6, distalContact: 0.55, zenithDistal: 0.03, mesialCorner: [0.4, 0.87], distalCorner: [-0.4, 0.85], tipW: 0.1 },
 };
 
+/**
+ * The lower front teeth's own: a lower incisor is nearly symmetric, its zenith in the middle, its two contacts high
+ * and almost level near the edge, its corners square (the distal one of a lateral a little rounder); a lower
+ * canine's contacts stand higher than an upper one's. Behind the canine the upper classes' norms serve.
+ */
+const LOWER_NORMS: Partial<Record<ToothClass, Norm>> = {
+  central: { mesialContact: 0.86, distalContact: 0.84, zenithDistal: 0, mesialCorner: [0.45, 0.98], distalCorner: [-0.44, 0.97], tipW: null },
+  lateral: { mesialContact: 0.85, distalContact: 0.8, zenithDistal: 0.02, mesialCorner: [0.45, 0.98], distalCorner: [-0.42, 0.95], tipW: null },
+  canine: { mesialContact: 0.76, distalContact: 0.66, zenithDistal: 0, mesialCorner: [0.36, 0.86], distalCorner: [-0.37, 0.78], tipW: 0.03 },
+};
+/** The norm of a tooth's skeleton: its class's, of its arch. */
+export function skeletonNorm(fdi: number): Norm {
+  const cls = toothClassOf(fdi);
+  return (fdi > 30 ? LOWER_NORMS[cls] : undefined) ?? SKELETON_NORMS[cls];
+}
+
 /** How far each contact moves (box lengths) for a unit of M/D asymmetry beyond the class's. */
 const ASYMMETRY_SPREAD = 0.05;
 
@@ -116,7 +132,7 @@ export type SkeletonOptions = {
 export function toothSkeleton(tooth: ToothDesign, options: SkeletonOptions = {}): Skeleton | null {
   if (!generatesCrown(tooth.fdi)) return null;
   const cls = toothClassOf(tooth.fdi);
-  const norm = SKELETON_NORMS[cls];
+  const norm = skeletonNorm(tooth.fdi);
   const carried = readLayoutSkeleton(tooth) ?? (options.carriedFrom ? readLayoutSkeleton(options.carriedFrom) : null);
   const src = resolveCrownSource(tooth, options.fallbackFamily);
   if (!src) return null;
@@ -216,10 +232,10 @@ export function shapePointsOf(tooth: ToothDesign): Record<ShapePoint, { x: numbe
   return Object.fromEntries(SHAPE_POINTS.map((k) => [k, tooth.outline[LAYOUT[k]]!])) as Record<ShapePoint, { x: number; y: number }>;
 }
 
-/** Neighbours in a row of upper teeth, mesial one first. */
+/** A tooth's mesial neighbour in its row: the next tooth of its side, or the other central across the midline. */
 function mesialNeighbour(fdi: number): number | null {
   const q = Math.floor(fdi / 10), i = fdi % 10;
-  if (i === 1) return q === 1 ? 21 : q === 2 ? 11 : null;
+  if (i === 1) return q === 1 ? 21 : q === 2 ? 11 : q === 3 ? 41 : q === 4 ? 31 : null;
   return q * 10 + i - 1;
 }
 
@@ -263,7 +279,7 @@ export function regenerateRow(
     const m = mesialNeighbour(fdi);
     const mb = m !== null ? boxes.get(m) : undefined;
     // The central pair is one contact, taken once.
-    if (m === null || !mb || !byFdi.get(m) || fdi === 21) continue;
+    if (m === null || !mb || !byFdi.get(m) || fdi === 21 || fdi === 31) continue;
     // This tooth's mesial contact meets the neighbour's (distal, or mesial at the midline).
     const neighbourSide: "mesial" | "distal" = fdi % 10 === 1 ? "mesial" : "distal";
     const own = defaults.get(fdi)?.mesialContact.y;

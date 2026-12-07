@@ -17,7 +17,7 @@
  * so a pull that stands out beyond the box does not grow at every regeneration.
  */
 import type { Point, ToothDesign } from "../core/view";
-import { onPhotoLeft, toothFrame, type ToothFrame } from "./teeth2d";
+import { mesialSign, toothFrame, type ToothFrame } from "./teeth2d";
 
 export const PULL_COUNT = 127;
 export const STATIONS = 64;
@@ -81,7 +81,7 @@ export function pullAt(pull: Pull, i: number): Point {
 }
 
 type Box = ToothFrame & { readonly ms: number };
-const boxOf = (outline: readonly Point[], fdi: number): Box => ({ ...toothFrame(outline), ms: onPhotoLeft(fdi) ? 1 : -1 });
+const boxOf = (outline: readonly Point[], fdi: number): Box => ({ ...toothFrame(outline), ms: mesialSign(fdi) });
 
 /** A box displacement (box units) as photo px in a box. */
 function boxToPhoto(b: Box, d: Point): Point {

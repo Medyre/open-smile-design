@@ -18,8 +18,7 @@
 import { lchToSrgb, shadeLch, type Lch } from "../core/shade";
 import type { CrownFamily, Point, ToothDesign, ToothShade } from "../core/view";
 import {
-  ARCH_TORQUE_DEG,
-  ARCH_TURN_DEG,
+  archTurnDeg,
   defaultLineAngleTaper,
   opticsOf,
   readSurfaceCharacter,
@@ -40,7 +39,8 @@ import {
 } from "./restorationOptics";
 import { srgbToLch } from "../core/shade";
 import { portraitCentralProjection } from "./portraitCentralProjection";
-import { toothClassOf, toothFrame, type ToothClass } from "./teeth2d";
+import { mesialSign, toothClassOf, toothFrame, type ToothClass } from "./teeth2d";
+import { archTorqueDeg } from "./crownShape";
 import { type PackedMesh, getOrPackCachedMesh, resolveMeshForTooth, rotatedBoundsX } from "./crownMesh";
 import { FRAG_SRC, VERT_SRC } from "./crownShader";
 import { characterSeedOf, crackLayout, crackUniforms } from "./crownCharacter";
@@ -75,9 +75,6 @@ export type GlRenderer = {
 };
 
 const MAX_SURFACE_PX = 1400;
-/** Arch yaw in degrees (positive turns normal toward photo right / +X). */
-const CLASS_YAW_DEG = ARCH_TURN_DEG;
-
 /** Slight arch depth offset (0 = centrals closest to camera, increasing distally). */
 const CLASS_ARCH_DEPTH: Readonly<Record<ToothClass, number>> = {
   central: 0.0,
@@ -165,7 +162,7 @@ export function getRenderer(): GlRenderer | null {
       "uBaseColor", "uLightTint", "uMouthDark",
       "uExposure", "uHighlightCeiling", "uBlackFloor", "uKeyX",
       "uLobeRelief", "uMicroTexture", "uTranslucency", "uLineAngleWidth", "uLineAngleTaper", "uLineAngleSharpness", "uFaceTurn", "uGloss", "uHighlightStrength",
-      "uIsUserMesh", "uPhotoMatched", "uExposedDentition", "uTargetLum", "uGumColor", ...Array.from({ length: CLASS_LOOK_VEC4S }, (_, i) => `uLook${i}`), "uToothSeed", "uToothMirror",
+      "uIsUserMesh", "uPhotoMatched", "uExposedDentition", "uTargetLum", "uGumColor", ...Array.from({ length: CLASS_LOOK_VEC4S }, (_, i) => `uLook${i}`), "uToothSeed", "uToothMirror", "uHang",
       "uWhite", "uVeneer", "uSubstrate", "uSpecularHeadroom", "uVeneerReference",
       "uEnamelS", "uEnamelK", "uDentinInf", "uDentinS", "uEnamelProfile", "uCrownLengthMm", "uLingualScale", "uMamelonMm",
       "uTranslucencyZone", "uCervicalChroma", "uCervical", "uIncisal", "uOpal", "uHalo", "uCharacter", "uCrackTint", "uCharacterSeed", "uCrackA", "uCrackB",
@@ -546,9 +543,10 @@ export function renderCrowns3d(
     const mirror = onLeft ? 1 : -1;
     // Each crown turns with the arch only, the same turn its outline was traced at
     // (`naturalLibrary.ts`), so the drawn crown fills its outline exactly.
-    const rawYaw = (-mirror * (tooth.fdi < 30 ? 1 : -1) * CLASS_YAW_DEG[cls] * Math.PI) / 180;
+    // In the crown's own frame, where a lower crown is an upper one turned half round (`mesialSign`).
+    const rawYaw = (-mesialSign(tooth.fdi) * archTurnDeg(tooth.fdi) * Math.PI) / 180;
     const yawRad = Math.max(-1.4, Math.min(1.4, rawYaw));
-    const torqueRad = ((tooth.fdi < 30 ? 1 : -0.6) * ARCH_TORQUE_DEG[cls] * Math.PI) / 180;
+    const torqueRad = (archTorqueDeg(tooth.fdi) * Math.PI) / 180;
     const packed = getOrPackCachedMesh(r, resolved.key, resolved.mesh, resolved.isUserMesh, cls, yawRad, torqueRad);
     if (!packed) continue;
     const [rotMinX, rotMaxX] = rotatedBoundsX(packed.xzHull, yawRad);
@@ -617,7 +615,7 @@ export function renderCrowns3d(
     // photographs are lit as a dome, their light highest just mesial of the ridge and falling 10–15 L* to either
     // edge, as a roof turned by the drawn turn (14°) is.
     const generated = (resolved.mesh as { readonly generated?: { readonly turnDeg: number } }).generated;
-    const faceTurnDeg = generated ? generated.turnDeg : CLASS_YAW_DEG[cls];
+    const faceTurnDeg = generated ? generated.turnDeg : archTurnDeg(tooth.fdi);
     gl.uniform1f(uniforms.uFaceTurn!, (faceTurnDeg * Math.PI) / 180);
     gl.uniform1f(uniforms.uGloss!, surface.gloss);
     gl.uniform1f(uniforms.uHighlightStrength!, surface.highlightStrength ?? 1);
@@ -638,7 +636,8 @@ export function renderCrowns3d(
     const cracks = crackUniforms(crackLayout(characterSeedOf(toothSeed, optics.characterSeed), optics.cracks, -optics.crackTint));
     gl.uniform4fv(uniforms.uCrackA!, cracks.a);
     gl.uniform4fv(uniforms.uCrackB!, cracks.b);
-    gl.uniform1f(uniforms.uToothMirror!, mirror);
+    gl.uniform1f(uniforms.uToothMirror!, mesialSign(tooth.fdi));
+    gl.uniform1f(uniforms.uHang!, tooth.fdi < 30 ? 1 : -1);
     gl.uniform1f(uniforms.uShadeChosen!, tooth.shade ? 1 : 0);
     const ownGum = marginalGum?.get(tooth.fdi);
     if (ownGum) gl.uniform3f(uniforms.uGumColor!, ownGum[0], ownGum[1], ownGum[2]);

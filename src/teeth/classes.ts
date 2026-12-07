@@ -51,6 +51,20 @@ export const ARCH_TURN_DEG: Readonly<Record<ToothClass, number>> = {
 };
 
 /**
+ * The same turn for a tooth of either arch. A lower incisor is narrow across and deep from lip to tongue, so the same
+ * turn shows far more of its side than an upper one's: at an upper lateral's 22° the lower lateral's silhouette is a
+ * skewed wedge, its neck pushed to one side, where a frontal photograph shows the four lower incisors as four
+ * upright faces. The lower incisors are seen at about half the upper ones' turn (an estimate: chosen so that the
+ * built-in sets' lower incisors show an upright face); behind them the lower arch turns as the upper one.
+ */
+const LOWER_ARCH_TURN_DEG: Readonly<Record<ToothClass, number>> = {
+  central: 4, lateral: 10, canine: 30, premolar1: 42, premolar2: 48, molar1: 52, molar2: 56,
+};
+export function archTurnDeg(fdi: number): number {
+  return (fdi < 30 ? ARCH_TURN_DEG : LOWER_ARCH_TURN_DEG)[toothClassOf(fdi)];
+}
+
+/**
  * Vestibulo-oral crown inclination (torque around the tooth-local X axis),
  * degrees, grounded in Andrews' Six Keys (Key 3):
  * positive = labial crown inclination (+5° central, +2° lateral relative to scan),

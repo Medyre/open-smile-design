@@ -47,9 +47,10 @@ function placed(set: NaturalSetId, fdi: CrownFdi, width: number, length: number,
 }
 
 describe("a side tooth drawn as a body", () => {
-  it("is the canine and every upper tooth behind it, never an incisor or a lower tooth", () => {
-    expect([11, 12, 21, 22, 31, 33, 44].map(drawnAsBody)).toEqual([false, false, false, false, false, false, false]);
-    expect([13, 14, 15, 16, 23, 24, 25, 26].every(drawnAsBody)).toBe(true);
+  it("is the canine and every tooth behind it, of either arch, never an incisor", () => {
+    // A lower tooth is designed as an upper one is (7 December 2026): its canine and the teeth behind it are bodies too.
+    expect([11, 12, 21, 22, 31, 32, 41, 42].map(drawnAsBody)).toEqual([false, false, false, false, false, false, false, false]);
+    expect([13, 14, 15, 16, 23, 24, 25, 26, 33, 34, 35, 36, 43, 44, 45, 46].every(drawnAsBody)).toBe(true);
   });
 
   it("is rigid: below its neck every distance of a canine's buccal half is the crown's own at one scale", () => {

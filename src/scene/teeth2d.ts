@@ -46,6 +46,15 @@ export const onPhotoLeft = (fdi: number): boolean => {
   return q === 1 || q === 4;
 };
 
+/**
+ * On which side of a tooth's own frame its mesial side lies: +1 towards the frame's v, -1 against it. A frame's long
+ * axis runs from the neck to the edge and v is that axis turned (`toothFrame`), so a lower tooth's frame is an upper
+ * one's turned half round: v is the photo's right on an upper tooth and its left on a lower one. Mesial is the
+ * photo's right on the person's right side (quadrants 1 and 4), which makes it +v in quadrants 1 and 3 — the sides
+ * whose crowns are not mirrored (`teeth/index.ts`, `isReflected`).
+ */
+export const mesialSign = (fdi: number): 1 | -1 => ((onPhotoLeft(fdi) ? 1 : -1) * (fdi < 30 ? 1 : -1)) as 1 | -1;
+
 /** Apparent width in a frontal view, as a share of the central's. */
 export const APPARENT_WIDTH: Readonly<Record<ToothClass, number>> = {
   central: 1,

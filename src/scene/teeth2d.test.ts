@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { curveThrough, pointInPolygon, polygonCentroid, sampleCurve } from "./geometry";
-import { counterpartOf, toothClassOf, toothFrame, toothOutline, UPPER_FRONT, unitOutline, type ToothClass } from "./teeth2d";
+import { counterpartOf, mesialSign, toothClassOf, toothFrame, toothOutline, UPPER_FRONT, unitOutline, type ToothClass } from "./teeth2d";
 
 const CLASSES: ToothClass[] = ["central", "lateral", "canine", "premolar1", "premolar2"];
 
@@ -83,5 +83,18 @@ describe("numbering", () => {
     expect(counterpartOf(11)).toBe(21);
     expect(counterpartOf(25)).toBe(15);
     expect(counterpartOf(43)).toBe(33);
+  });
+
+  it("the mesial side in a tooth's own frame: a lower tooth is an upper one turned half round", () => {
+    // The frame's v is the photo's right for an upper tooth and its left for a lower one (`toothFrame`).
+    expect([11, 13, 16].map(mesialSign)).toEqual([1, 1, 1]);
+    expect([21, 23, 26].map(mesialSign)).toEqual([-1, -1, -1]);
+    expect([31, 33, 36].map(mesialSign)).toEqual([1, 1, 1]);
+    expect([41, 43, 46].map(mesialSign)).toEqual([-1, -1, -1]);
+    // In the photograph the mesial side of 41 and of 11 is towards the midline, on their right.
+    for (const fdi of [11, 41, 21, 31]) {
+      const f = toothFrame(toothOutline(fdi, { zenith: { x: 100, y: fdi < 30 ? 50 : 150 }, width: 40, length: 60, tilt: fdi < 30 ? 0 : Math.PI }));
+      expect(Math.sign(mesialSign(fdi) * f.v.x), String(fdi)).toBe(fdi === 11 || fdi === 41 ? 1 : -1);
+    }
   });
 });

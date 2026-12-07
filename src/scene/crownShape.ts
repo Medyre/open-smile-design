@@ -48,7 +48,7 @@ import { userCrownPreview } from "../library/runtimeCatalogue";
 import { crownFaceOutline, projectUserCrownSilhouette } from "../library/silhouette";
 import {
   ARCH_TORQUE_DEG,
-  ARCH_TURN_DEG,
+  archTurnDeg,
   createCrownForm,
   createCrownFormFromRecord,
   filterVestibularTriangles,
@@ -56,7 +56,7 @@ import {
   type CrownParameters,
 } from "../teeth";
 import { curveThrough, distToPolyline, pointInPolygon, polygonCentroid, sampleCurve } from "./geometry";
-import { onPhotoLeft, toothClassOf, toothFrame, type ToothClass, type ToothFrame } from "./teeth2d";
+import { mesialSign, toothClassOf, toothFrame, type ToothClass, type ToothFrame } from "./teeth2d";
 import { baseOutline, withPull } from "./toothPull";
 import { morphDefaults, typeShares } from "../teeth/morphology";
 
@@ -101,22 +101,28 @@ export function resolveCrownSource(tooth: ToothDesign, fallbackFamily: CrownFami
   return { key: `f:${tooth.fdi}:${fallbackFamily}`, vertices: fallback.vertices, triangles: fallback.triangles, parameters: fallback.parameters, isUserMesh: false };
 }
 
-/** Teeth this path generates. The lower arch stays on the box-mapped path for now. */
+/** Teeth this path generates: every crown of both arches. */
 export function generatesCrown(fdi: number): boolean {
-  return isCrownFdi(fdi) && fdi < 30;
+  return isCrownFdi(fdi);
 }
 
 // Turn of a crown --------------------------------------------------------------
 
-/** Mesial is the photo's right for the patient's right side (quadrants 1, 4). */
-const mesialSign = (fdi: number) => (onPhotoLeft(fdi) ? 1 : -1);
-
-/** Signed yaw the renderer gives an upper crown of this side turned by `turnDeg`. */
+/** Signed yaw the renderer gives a crown of this side turned by `turnDeg` (in the crown's own frame). */
 function yawOf(fdi: number, turnDeg: number): number {
   return (-mesialSign(fdi) * turnDeg * Math.PI) / 180;
 }
 
-const torqueOf = (fdi: number) => (ARCH_TORQUE_DEG[toothClassOf(fdi)] * Math.PI) / 180;
+/**
+ * The inclination a crown of the arch is drawn at, degrees, about its own row (positive: the edge leans to the lip).
+ * A lower crown is seen from the front leaning the other way, by six tenths as much (the renderer's own reading of
+ * lower crowns since they were first drawn).
+ */
+export function archTorqueDeg(fdi: number): number {
+  return (fdi < 30 ? 1 : -0.6) * ARCH_TORQUE_DEG[toothClassOf(fdi)];
+}
+
+const torqueOf = (fdi: number) => (archTorqueDeg(fdi) * Math.PI) / 180;
 
 /**
  * How far a crown may turn from its class turn to show its own proportion in
@@ -187,7 +193,7 @@ function faceAspect(src: CrownSource, fdi: number, turnDeg: number): number {
 /** The turn at which the crown shows the proportion of its place (quantized, so the design and the renderer agree). */
 export function crownTurnDeg(src: CrownSource, fdi: number, boxAspect: number): number {
   const cls = toothClassOf(fdi);
-  const base = ARCH_TURN_DEG[cls];
+  const base = archTurnDeg(fdi);
   const [lo, hi] = TURN_RANGE[cls];
   if (!(boxAspect > 0) || lo === hi) return base;
   let best = base, bestCost = Infinity;
@@ -310,7 +316,7 @@ export function crownFace(src: CrownSource, fdi: number, turnDeg: number, torque
   if (!landmarks) return null;
   let minZ = Infinity, maxZ = -Infinity;
   for (const [, , z] of view) { if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
-  const result: CrownFace = { turnDeg, yaw, torque, pivot, ms: ms as 1 | -1, polygon, landmarks, zMid: (minZ + maxZ) / 2, depth: Math.max(0.5, maxZ - minZ) };
+  const result: CrownFace = { turnDeg, yaw, torque, pivot, ms, polygon, landmarks, zMid: (minZ + maxZ) / 2, depth: Math.max(0.5, maxZ - minZ) };
   if (faceCache.size > 400) faceCache.clear();
   faceCache.set(key, result);
   return result;
@@ -495,8 +501,8 @@ export type ToothBox = ToothFrame & { readonly ms: 1 | -1 };
 
 export function toothBox(tooth: ToothDesign): ToothBox {
   const frame = toothFrame(baseOutline(tooth)); // a pulled outline's box is its base's (`toothPull.ts`)
-  // v points to the photo's right with u down; mesial is the photo's right on the patient's right side.
-  return { ...frame, ms: mesialSign(tooth.fdi) as 1 | -1 };
+  // v points to the photo's right with u down (an upper tooth); mesial is the photo's right on the person's right side.
+  return { ...frame, ms: mesialSign(tooth.fdi) };
 }
 
 const boxMid = (b: ToothBox) => (b.vMin + b.vMax) / 2;
@@ -933,7 +939,10 @@ function layOutline(
   for (let i = 1; i < cervical.length; i++) if (Math.abs(cervical[i]!.x - centroid.x) < Math.abs(cervical[ai]!.x - centroid.x)) ai = i;
   // The zenith's level is the top of the box (u = 0); the arc between the axis and the
   // zenith, within a fraction of a pixel of it, is held there.
-  const top = Math.min(target.zenith.y, ...cervical.map((p) => p.y));
+  // A lower crown's neck is shown as it is generated (an upper one's is drawn again on the gum, `seatNecks.ts`): where
+  // its arch ends a hair under the place's zenith (a body that does not reach it), the axis point put at the zenith
+  // stood over the arch as a barb. Its top is its arch's own, and the box is kept by the scaling below.
+  const top = tooth.fdi > 30 ? Math.min(...cervical.map((p) => p.y)) : Math.min(target.zenith.y, ...cervical.map((p) => p.y));
   const near = cervical[ai]!.y;
   // Where the zenith stands away from the axis (a canine seen turned), the arch at the axis is lower than its
   // top, and an axis point put at the top's level would stand over the arch as a barb. The arch is lifted to
@@ -1206,7 +1215,7 @@ export function setCrownBodies(on: boolean): void {
 
 /** The turn a body is drawn at: the arch's (or its class's), and the hand's on top. */
 export function bodyTurnDeg(tooth: ToothDesign): number {
-  const arch = archTurnOf(tooth) ?? ARCH_TURN_DEG[toothClassOf(tooth.fdi)];
+  const arch = archTurnOf(tooth) ?? archTurnDeg(tooth.fdi);
   const cls = toothClassOf(tooth.fdi);
   const base = cls === "canine" ? Math.min(arch, CANINE_SEEN_TURN) : PREMOLAR(cls) ? Math.min(arch, PREMOLAR_SEEN_TURN) : arch;
   return base + handPoseOf(tooth).turnDeg;
@@ -1218,7 +1227,7 @@ export function bodyTurnDeg(tooth: ToothDesign): number {
  * its distal slope nearly edge-on and dark.
  */
 export function bodyLightTurnDeg(tooth: ToothDesign): number {
-  return (archTurnOf(tooth) ?? ARCH_TURN_DEG[toothClassOf(tooth.fdi)]) + handPoseOf(tooth).turnDeg;
+  return (archTurnOf(tooth) ?? archTurnDeg(tooth.fdi)) + handPoseOf(tooth).turnDeg;
 }
 
 /**

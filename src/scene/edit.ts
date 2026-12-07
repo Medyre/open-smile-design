@@ -167,9 +167,14 @@ const inRow = (plan: ViewPlan, fdi: number) => (plan.treatmentFdis?.some((id) =>
 /** Signed angle from a to b, radians. */
 export const angleBetween = (a: Point, b: Point): number => Math.atan2(cross(a, b), dot(a, b));
 
-/** Tilt of a tooth's long axis against the midline, degrees; + when the incisal edge leans to the photo's right. */
+/**
+ * Tilt of a tooth's long axis against the midline, degrees; + when the incisal edge of an upper tooth leans to the
+ * photo's right. A lower tooth's long axis runs the other way (its edge is up): its tilt is the same line's, and the
+ * same turn of the tooth has the same sign (read whole, a lower tooth standing upright had a tilt of 180°).
+ */
 export function toothTiltDeg(frame: ToothFrame, axis: Point): number {
-  return (-angleBetween(axis, frame.u) * 180) / Math.PI;
+  const deg = (-angleBetween(axis, frame.u) * 180) / Math.PI;
+  return deg > 90 ? deg - 180 : deg < -90 ? deg + 180 : deg;
 }
 
 // Lines ---------------------------------------------------------------------

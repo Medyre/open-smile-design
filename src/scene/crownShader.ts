@@ -29,6 +29,7 @@ uniform vec2 uIncisalCorrection;
 uniform vec4 uRoi; // minX, minY, invW, invH
 uniform float uYawRad;
 uniform float uTorqueRad;
+uniform float uHang; // +1 a crown hanging from its neck (an upper tooth), -1 one standing on it (a lower tooth)
 
 out vec3 vNormal;
 out vec2 vUv;
@@ -80,8 +81,10 @@ void main() {
 
   // Rotate local normal into photo-space view coordinates and apply matching torque then yaw
   vec2 n2 = normalize(uAxisV) * aNorm.x + normalize(uAxisU) * aNorm.y;
-  // Flip Y so view-space +Y points upward (consistent with lighting vectors)
-  vec3 nView = vec3(n2.x, -n2.y, -aNorm.z);
+  // Flip Y so view-space +Y points upward (consistent with lighting vectors). The view is the crown's own, its neck
+  // up: a lower crown's normals are turned half round with it (uHang), and the lights with them (the fragment
+  // shader), so the form's sculpt, which is laid out along the crown, needs no second sense.
+  vec3 nView = vec3(n2.x * uHang, -n2.y * uHang, -aNorm.z);
   vec3 nTorque = vec3(
     nView.x,
     nView.y * ct + nView.z * st,
@@ -130,7 +133,8 @@ uniform float uLineAngleTaper;     // -1 convex (oval) … 0 parallel (square) �
 uniform float uLineAngleSharpness; // 0 delicate (a soft, rounded turn) … 1 strong (a crisp line)
 uniform float uFaceTurn;           // radians the face is lit turned along the arch, its distal side from the lens
 uniform float uToothSeed;
-uniform float uToothMirror; // +1 photo-left (Q1), -1 photo-right (Q2)
+uniform float uToothMirror; // +1 mesial towards the frame's +v (Q1, Q3), -1 against it (Q2, Q4)
+uniform float uHang;        // +1 an upper crown, -1 a lower one: the lights are turned half round with the crown's own view
 uniform vec4 uRoi;          // minX, minY, invW, invH of the drawn region, in photo pixels
 uniform vec3 uWhite;        // what a white surface facing the light is in the photo (linear RGB)
 uniform float uVeneer;      // 0 = crown, opaque; 1 = veneer, a thin layer over the tooth that is there
@@ -552,8 +556,8 @@ void main() {
 
   if (uPhotoMatched < 0.5) {
     // Studio thumbnails: key and fill over the layered colour, a softbox mirrored in the wet surface.
-    vec3 Lkey = normalize(vec3(uKeyX, 0.28, 0.92));
-    vec3 Lfill = normalize(vec3(-uKeyX * 0.82 - 0.14, 0.10, 0.86));
+    vec3 Lkey = normalize(vec3(vec2(uKeyX, 0.28) * uHang, 0.92));
+    vec3 Lfill = normalize(vec3(vec2(-uKeyX * 0.82 - 0.14, 0.10) * uHang, 0.86));
     float wrapKey = clamp((dot(N, Lkey) + 0.20) / 1.20, 0.0, 1.0);
     float wrapFill = clamp((dot(N, Lfill) + 0.28) / 1.28, 0.0, 1.0);
     vec3 albedo = refl * uWhite;
@@ -562,8 +566,8 @@ void main() {
     float fres = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(N, V)), 5.0);
     float gloss = clamp(uGloss, 0.0, 1.0);
     float soft = mix(0.28, 0.13, gloss);
-    float keyBox = softboxLight(R, vec2(uKeyX * 0.72, 0.22), vec2(0.15, 0.30), soft);
-    float fillBox = softboxLight(R, vec2(-uKeyX * 0.65 - 0.18, 0.16), vec2(0.13, 0.26), soft * 1.35);
+    float keyBox = softboxLight(R, vec2(uKeyX * 0.72, 0.22) * uHang, vec2(0.15, 0.30), soft);
+    float fillBox = softboxLight(R, vec2(-uKeyX * 0.65 - 0.18, 0.16) * uHang, vec2(0.13, 0.26), soft * 1.35);
     float specMask = smoothstep(0.06, 0.22, v) * (1.0 - edgeProx * 0.58);
     vec3 specular = vec3(1.0, 0.992, 0.975) * (keyBox * 0.26 + fillBox * 0.08) * (0.45 + 0.65 * gloss) * min(4.0, fres / 0.03) * 0.5 * specMask;
     color = (diffuse) * uLightTint * uExposure + specular * uExposure * uHighlightStrength;
@@ -690,8 +694,8 @@ void main() {
     // Directional key/fill on the form, normalised so that a surface facing the camera is lit
     // exactly as the white was measured: the middle third then shows the shade.
     // A retracted close-up is lit by a flash at the lens: the key comes from the camera.
-    vec3 Lp = normalize(mix(vec3(uKeyX * 0.78, 0.30, 0.92), vec3(uKeyX * 0.2, 0.08, 1.0), uExposedDentition));
-    vec3 Lf = normalize(vec3(-uKeyX * 0.52, -0.16, 0.90));
+    vec3 Lp = normalize(mix(vec3(vec2(uKeyX * 0.78, 0.30) * uHang, 0.92), vec3(vec2(uKeyX * 0.2, 0.08) * uHang, 1.0), uExposedDentition));
+    vec3 Lf = normalize(vec3(vec2(-uKeyX * 0.52, -0.16) * uHang, 0.90));
     // Under a flash at the lens a tooth is lit almost as a matte solid: little of the light wraps round it.
     float wrap = mix(0.20, 0.12, uExposedDentition);
     float falloff = mix(1.18, 1.28, uExposedDentition);
@@ -828,7 +832,7 @@ void main() {
     // up towards it: none on the centrals' faces, where the portraits' own teeth show a broad sheen over 8–21 %
     // of the face (more than 4 L* over its middle), centred at 0.4–0.66 of its length and the middle of its
     // width (the man, pairs 01, 02, 06); ours showed 0–1 %.
-    vec3 Ls = normalize(vec3(uKeyX * 0.2, 0.08, 1.0));
+    vec3 Ls = normalize(vec3(vec2(uKeyX * 0.2, 0.08) * uHang, 1.0));
     // As strong as the portrait's own teeth show it: where they show next to none (the light's image under 1 %
     // of their face on the girl and on pairs 03, 04, 07), next to none on ours.
     float portraitSheen = uHighlightShare >= 0.0 ? clamp(uHighlightShare / 0.08, 0.15, 1.0) : 1.0;

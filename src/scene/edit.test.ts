@@ -81,6 +81,21 @@ describe("tooth edits", () => {
   });
 });
 
+describe("the tilt of a lower tooth", () => {
+  it("is 0 for a lower tooth standing upright, and the same turn has the same sign as on an upper tooth", () => {
+    const axis = { x: 0, y: 1 };
+    const frame = (u: { x: number; y: number }) => ({ ...toothFrame(tooth(plan, 11).outline), u });
+    expect(toothTiltDeg(frame({ x: 0, y: 1 }), axis)).toBeCloseTo(0, 6);
+    expect(toothTiltDeg(frame({ x: 0, y: -1 }), axis)).toBeCloseTo(0, 6);
+    const a = (5 * Math.PI) / 180;
+    // The same turn of the tooth (its long axis turned by `a`): an upper tooth's edge goes one way, a lower one's the other.
+    const upper = toothTiltDeg(frame({ x: Math.sin(a), y: Math.cos(a) }), axis);
+    const lower = toothTiltDeg(frame({ x: -Math.sin(a), y: -Math.cos(a) }), axis);
+    expect(upper).toBeCloseTo(5, 6);
+    expect(lower).toBeCloseTo(5, 6);
+  });
+});
+
 describe("line and mouth edits", () => {
   it("moves one point or a whole line", () => {
     const p = moveLinePoint(plan, "midline", 0, { x: 1, y: 2 });
