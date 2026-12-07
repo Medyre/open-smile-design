@@ -2,7 +2,7 @@
 import { paintSilk, type SilkPainter } from "./silk";
 
 // The haze drawn off the page's thread: the page hands its canvas over and tells the size and whether it is seen.
-type Told = { canvas: OffscreenCanvas; calm: boolean } | { size: [number, number, number] } | { visible: boolean } | { redraw: true };
+type Told = { canvas: OffscreenCanvas; calm: boolean } | { size: [number, number, number] } | { visible: boolean } | { redraw: true } | { rest: boolean };
 
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 let painter: SilkPainter | null = null;
@@ -19,5 +19,6 @@ worker.onmessage = ({ data }: MessageEvent<Told>) => {
     if (!painter) worker.postMessage("failed");
   } else if ("size" in data) painter?.size(...data.size);
   else if ("visible" in data) painter?.show(data.visible);
+  else if ("rest" in data) painter?.rest(data.rest);
   else painter?.redraw();
 };

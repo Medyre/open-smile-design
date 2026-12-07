@@ -52,6 +52,8 @@ export type SilkPainter = {
   show(visible: boolean): void;
   /** Draw again even where one still frame is all that is drawn. */
   redraw(): void;
+  /** Held still as it stands (one frame, drawn again only for a new size), or let move again. */
+  rest(still: boolean): void;
   stop(): void;
 };
 
@@ -88,17 +90,20 @@ export function paintSilk(canvas: HTMLCanvasElement | OffscreenCanvas, calm: boo
   };
   let visible = true, sized = false, last = 0, request = 0, stopped = false, drawn = false, told = false;
   const offset = 97;
+  // Held still the haze keeps the moment it stopped at.
+  let resting = calm, clock = offset;
   const start = () => { if (!request && visible && sized && !stopped && !failed) request = ask(frame); };
   function frame(now: number) {
     request = 0;
     if (!visible || stopped) return;
     if (!linked && !link()) { start(); return; }
-    if (!calm) start();
-    if ((calm && drawn) || (now - last < 32 && last)) return;
+    if (!resting) start();
+    if ((resting && drawn) || (now - last < 32 && last && !resting)) return;
     last = now; drawn = true;
+    if (!resting) clock = now / 1000 + offset;
     gl!.viewport(0, 0, canvas.width, canvas.height);
     gl!.uniform2f(resolution, canvas.width, canvas.height);
-    gl!.uniform1f(time, calm ? offset : now / 1000 + offset);
+    gl!.uniform1f(time, clock);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     if (!told) { told = true; onFrame(); }
   }
@@ -114,12 +119,13 @@ export function paintSilk(canvas: HTMLCanvasElement | OffscreenCanvas, calm: boo
     },
     show(now) { visible = now; start(); },
     redraw() { drawn = false; start(); },
+    rest(still) { resting = calm || still; start(); },
     stop() { stopped = true; drop(request); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 }
 
 /** What a page holds of a haze it started: drawn again on demand, and stopped. */
-export type Silk = { redraw(): void; stop(): void };
+export type Silk = { redraw(): void; rest(still: boolean): void; stop(): void };
 
 /**
  * Runs the haze on a canvas of the page until stopped; `null` where it cannot be started at all. `offMain`: drawn
@@ -143,6 +149,7 @@ export function runSilk(canvas: HTMLCanvasElement, offMain: boolean, onFrame: ()
         size: (width, height, pixelRatio) => to.postMessage({ size: [width, height, pixelRatio] }),
         show: (visible) => to.postMessage({ visible }),
         redraw: () => to.postMessage({ redraw: true }),
+        rest: (still) => to.postMessage({ rest: still }),
         stop: () => to.terminate(),
       };
     } catch {
@@ -160,6 +167,7 @@ export function runSilk(canvas: HTMLCanvasElement, offMain: boolean, onFrame: ()
   size();
   return {
     redraw: () => { size(); drawing.redraw(); },
+    rest: (still) => drawing.rest(still),
     stop: () => { resized.disconnect(); seen.disconnect(); drawing.stop(); },
   };
 }

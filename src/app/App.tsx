@@ -18,6 +18,7 @@ import { ScanActions, ScanLayers } from "./ScanLayers";
 import { SceneWindows } from "./SceneWindows";
 import { TeethStrip } from "./TeethStrip";
 import { TeethToDesignPage } from "./TeethToDesignPage";
+import { SilkHaze } from "./SilkHaze";
 import { ToolsRail } from "./ToolsRail";
 import { TopBar } from "./TopBar";
 import { useDesignEdits } from "./useDesignEdits";
@@ -181,6 +182,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
         selection={selection} framing={framing} setFraming={view.setFraming} setDisplay={setDisplay} choosePhoto={intake.choosePhoto}
         backToRecords={backToRecords} />
 
+      <SilkHaze still />
       <main
         className="sd-scene"
         data-drop={intake.dropReady ? "" : undefined}
