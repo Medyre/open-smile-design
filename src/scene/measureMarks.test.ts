@@ -10,6 +10,23 @@ function crown(cx: number, top: number, w: number, h: number): Point[] {
   });
 }
 
+/** A lower crown standing on its zenith at (cx, bottom). */
+function lowerCrown(cx: number, bottom: number, w: number, h: number): Point[] {
+  return Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2;
+    return { x: cx - (Math.sin(a) * w) / 2, y: bottom - h / 2 + (Math.cos(a) * h) / 2 };
+  });
+}
+
+const lowerRow: ViewPlan["teeth"] = [
+  { fdi: 43, outline: lowerCrown(363, 326, 50, 84), origin: "proposed" },
+  { fdi: 42, outline: lowerCrown(417, 330, 56, 80), origin: "proposed" },
+  { fdi: 41, outline: lowerCrown(473, 330, 54, 80), origin: "proposed" },
+  { fdi: 31, outline: lowerCrown(527, 330, 54, 80), origin: "proposed" },
+  { fdi: 32, outline: lowerCrown(583, 330, 56, 80), origin: "proposed" },
+  { fdi: 33, outline: lowerCrown(637, 326, 50, 84), origin: "proposed" },
+];
+
 const plan = (over: Partial<ViewPlan> = {}): ViewPlan => ({
   ...EMPTY_PLAN,
   photo: { url: "blob:t", name: "t", widthPx: 1000, heightPx: 600 },
@@ -50,5 +67,29 @@ describe("the design's measures on the photo", () => {
 
   it("is nothing without a central", () => {
     expect(designMeasures(plan({ teeth: [] }))).toBeNull();
+  });
+
+  it("measures the lower front row as the upper one, under its necks", () => {
+    const upper = designMeasures(plan())!;
+    const both = designMeasures(plan({ teeth: [...plan().teeth, ...lowerRow] }))!;
+    // The upper row's measures are what they are without the lower one.
+    expect(both.widths.filter((w) => w.fdi < 30)).toEqual(upper.widths);
+    expect(both.widthsAt).toBe(upper.widthsAt);
+    const of = (fdi: number) => both.widths.find((w) => w.fdi === fdi)!;
+    expect(of(41).lines[0]).toBe("1");
+    expect(Math.abs(Number(of(42).lines[0]) - 56 / 54)).toBeLessThan(0.011);
+    expect(Math.abs(Number(of(33).lines[0]) - 50 / 54)).toBeLessThan(0.011);
+    expect(of(31).lines.some((l) => /^W\/L 6\d %$/.test(l))).toBe(true);
+    // Under the lowest neck of the lower front teeth, and a lower central's tilt with its width (an upright tooth: 0°).
+    expect(of(41).at).toBeCloseTo(330, 0);
+    expect(of(41).lines.at(-1)).toMatch(/^[+−]0\.0°$/);
+    expect(both.tilts.filter((t) => t.fdi > 30).map((t) => [t.fdi, t.label])).toEqual([[41, ""], [31, ""]]);
+    expect(both.zeniths.find((z) => z.fdi === 43)!.label).toBe("5 %");
+  });
+
+  it("measures a design of lower teeth alone", () => {
+    const m = designMeasures(plan({ teeth: lowerRow }))!;
+    expect(m.widths.map((w) => w.fdi).sort()).toEqual([31, 32, 33, 41, 42, 43]);
+    expect(m.tilts.map((t) => t.fdi).sort()).toEqual([31, 41]);
   });
 });

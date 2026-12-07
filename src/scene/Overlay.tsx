@@ -307,10 +307,11 @@ function MeasureMarks({ plan, S }: { plan: ViewPlan; S: (p: Point) => Point }) {
   const line = (a: Point, b: Point) => `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
   const brackets: string[] = [];
   const labels: { x: number; y: number; lines: readonly string[]; anchor: "middle" | "start"; key: string }[] = [];
-  // The brackets stand a little under the lowest edge, the same distance at any zoom.
-  const base = S({ x: 0, y: m.widthsAt }).y + 10;
+  // The brackets stand a little under the lowest edge, the same distance at any zoom; the lower row's under its lowest
+  // neck, a line further down (its zeniths' steps are written just under the necks).
   for (const w of m.widths) {
-    const a = S({ x: w.from, y: m.widthsAt }).x + 1.5, b = S({ x: w.to, y: m.widthsAt }).x - 1.5;
+    const base = S({ x: 0, y: w.at }).y + (w.fdi > 30 ? 26 : 10);
+    const a = S({ x: w.from, y: w.at }).x + 1.5, b = S({ x: w.to, y: w.at }).x - 1.5;
     brackets.push(`M${a.toFixed(1)} ${(base - 4).toFixed(1)}V${base.toFixed(1)}H${b.toFixed(1)}V${(base - 4).toFixed(1)}`);
     labels.push({ x: (a + b) / 2, y: base + 13, lines: w.lines, anchor: "middle", key: `w${w.fdi}` });
   }
@@ -318,10 +319,11 @@ function MeasureMarks({ plan, S }: { plan: ViewPlan; S: (p: Point) => Point }) {
   const steps = m.zeniths.map((z) => line(S(z.level), S(z.zenith))).join("");
   for (const z of m.zeniths) {
     const at = S(z.zenith), from = S(z.level);
-    labels.push({ x: at.x + 5, y: Math.min(at.y, from.y) - 5, lines: [z.label], anchor: "start", key: `z${z.fdi}` });
+    labels.push({ x: at.x + 5, y: z.fdi > 30 ? Math.max(at.y, from.y) + 13 : Math.min(at.y, from.y) - 5, lines: [z.label], anchor: "start", key: `z${z.fdi}` });
   }
   const axes = m.tilts.map((t) => line(S(t.from), S(t.to))).join("");
   for (const t of m.tilts) {
+    if (!t.label) continue;
     const at = S(t.from);
     labels.push({ x: at.x, y: at.y - 6, lines: [t.label], anchor: "middle", key: `t${t.fdi}` });
   }
