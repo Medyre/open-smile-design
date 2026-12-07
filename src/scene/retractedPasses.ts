@@ -83,6 +83,10 @@ export function litFrontOf(pixels: Uint8ClampedArray, inside: Uint8Array, colTop
  * contact's incisal end), the nearer of the two its mesial one.
  */
 export function closeRetractedContacts(pixels: Uint8ClampedArray, original: Uint8ClampedArray, teeth: readonly ToothDesign[], gumLine: readonly Point[] | undefined, rw: number, rh: number, scale: number, ox: number, oy: number, ownEdge?: readonly Point[]): void {
+  // Gum is told from an old neck in the photograph's own light (`inLightOf`).
+  inLightOf(gumYellowOf(original), () => closeContactsOf(pixels, original, teeth, gumLine, rw, rh, scale, ox, oy, ownEdge));
+}
+function closeContactsOf(pixels: Uint8ClampedArray, original: Uint8ClampedArray, teeth: readonly ToothDesign[], gumLine: readonly Point[] | undefined, rw: number, rh: number, scale: number, ox: number, oy: number, ownEdge?: readonly Point[]): void {
   if (teeth.length < 2 || teeth.length > 250) return;
   const canvas = document.createElement("canvas");
   canvas.width = rw; canvas.height = rh;
@@ -593,7 +597,55 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
  * has about as much blue as green, an orange neck far less.
  */
 export function pinkGum(r: number, g: number, b: number): number {
-  return gumLikeness(r / 255, g / 255, b / 255) * clamp01(1 - ((g - b) / 255 - 0.06) / 0.1);
+  return gumLikeness(r / 255, g / 255, b / 255) * clamp01(1 - ((g - b) / 255 - 0.06 - warmCast) / 0.1);
+}
+
+/** The green over blue (0-1) that gum has at most in a photograph of neutral light: up to this, `pinkGum` is as it was drawn up. */
+export const NEUTRAL_GUM_YELLOW = 0.04;
+/** No cast is followed further than this (0-1, green over blue): beyond it the gum is as yellow as enamel. */
+export const MOST_WARM_CAST = 0.1;
+/**
+ * How much yellower than in neutral light the gum of the photograph in hand is (0-1, green over blue; 0 in neutral
+ * light). `pinkGum` tells gum from an old tooth's neck by "pink, not orange"; in a photograph of warm light all its
+ * gum is orange by that measure (median green over blue 29 of 255, against -6 to 15 on the others), none was found,
+ * and the designed gum came out a dark flat patch with a hard edge. With the cast the measure moves with the
+ * photograph's own gum, and a neck is still what is yellower than that gum. Set for the length of one pass over one
+ * photograph (`closeRetractedContacts`), 0 otherwise.
+ */
+let warmCast = 0;
+/**
+ * The green over blue (0-1) of the gum in `original` (RGBA): the median over what is as red as gum. Measured on the
+ * pixels the pass reads, not taken from the photograph's lighting: that sample lies by the teeth and reads 0.04 to
+ * 0.14 yellower than the gum itself, and with it old necks stood beside the new crowns as gum on photographs of
+ * neutral light. None where too little is gum-like to say.
+ */
+export function gumYellowOf(original: Uint8ClampedArray): number | undefined {
+  const counts = new Uint32Array(511);
+  let n = 0;
+  for (let q = 0; q < original.length; q += 4) {
+    if (original[q + 3]! < 200) continue;
+    const r = original[q]!, g = original[q + 1]!, b = original[q + 2]!;
+    if (!(gumLikeness(r / 255, g / 255, b / 255) > 0.5)) continue;
+    counts[g - b + 255]!++;
+    n++;
+  }
+  if (n < 400) return undefined;
+  let seen = 0;
+  for (let i = 0; i < counts.length; i++) {
+    seen += counts[i]!;
+    if (seen * 2 >= n) return (i - 255) / 255;
+  }
+  return undefined;
+}
+/** The cast of a photograph whose gum has `yellow` green over blue (0-1), for `pinkGum`. */
+export function warmCastOf(yellow: number | undefined): number {
+  return yellow === undefined ? 0 : Math.max(0, Math.min(MOST_WARM_CAST, yellow - NEUTRAL_GUM_YELLOW));
+}
+/** `run` with `pinkGum` reading a photograph whose gum has `yellow` green over blue (0-1; none: neutral light). */
+export function inLightOf<T>(yellow: number | undefined, run: () => T): T {
+  const before = warmCast;
+  warmCast = warmCastOf(yellow);
+  try { return run(); } finally { warmCast = before; }
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Point, ToothDesign } from "../core/view";
 import { EMBRASURE_DARK, shadeEmbrasures } from "./photoComposite";
-import { carryGumDown, oldToothBetween, ownUpperEdge, pinkGum, rollBackStreaks, shadedGum, STREAK_EXCESS } from "./retractedPasses";
+import { carryGumDown, gumYellowOf, inLightOf, oldToothBetween, ownUpperEdge, pinkGum, rollBackStreaks, shadedGum, STREAK_EXCESS, warmCastOf } from "./retractedPasses";
 import { toothJoints } from "./joints";
 
 const GUM = [200, 110, 118] as const, NECK = [205, 160, 100] as const, ENAMEL = [225, 215, 195] as const, DARK = [40, 18, 22] as const;
@@ -391,5 +391,36 @@ describe("the photograph back where the woven gum came out in streaks", () => {
       const i = y * rw + x;
       expect(lum(original, i) - seen(t, i)).toBeLessThan(2 * STREAK_EXCESS);
     }
+  });
+});
+
+describe("gum in a photograph of warm light", () => {
+  // Lab photograph 20: its gum is (156, 92, 56) in the middle, green over blue 19 to 41 where the other photographs
+  // have -6 to 15 in the middle; its old teeth's necks stand at green over blue 70 and more.
+  const WARM_GUM: [number, number, number] = [156, 92, 56];
+  const WARM_NECK: [number, number, number] = [200, 150, 75];
+  const NEUTRAL_GUM: [number, number, number] = [171, 96, 91];
+  const patch = (rgb: readonly number[], n = 900) => Uint8ClampedArray.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 255 : rgb[i % 4]!));
+  it("is no gum by the measure drawn up in neutral light, and gum once the measure follows the photograph's own", () => {
+    const yellow = gumYellowOf(patch(WARM_GUM));
+    expect(yellow).toBeCloseTo((92 - 56) / 255, 5);
+    expect(pinkGum(...WARM_GUM)).toBeLessThan(0.3);
+    inLightOf(yellow, () => {
+      expect(pinkGum(...WARM_GUM)).toBeGreaterThan(0.75);
+      // An old tooth's neck is still what is yellower than that gum.
+      expect(pinkGum(...WARM_NECK)).toBeLessThan(0.1);
+    });
+    // Only for the length of the pass.
+    expect(pinkGum(...WARM_GUM)).toBeLessThan(0.3);
+  });
+  it("leaves a photograph of neutral light as it was, and follows no cast beyond its limit", () => {
+    expect(warmCastOf(undefined)).toBe(0);
+    expect(warmCastOf(gumYellowOf(patch(NEUTRAL_GUM)))).toBe(0);
+    expect(warmCastOf(0.5)).toBeCloseTo(0.1, 5);
+  });
+  it("measures the gum itself: enamel and necks beside it do not move the measure, and a patch too small says nothing", () => {
+    const mixed = new Uint8ClampedArray([...patch(NEUTRAL_GUM, 600), ...patch(WARM_NECK, 500), ...patch([236, 226, 205], 500)]);
+    expect(gumYellowOf(mixed)).toBeCloseTo((96 - 91) / 255, 5);
+    expect(gumYellowOf(patch(WARM_GUM, 100))).toBeUndefined();
   });
 });
