@@ -45,12 +45,28 @@ void main() {
 // About a million pixels whatever the screen: the field is soft, so it is drawn small and scaled up.
 const BUDGET = 900_000;
 
-/** Runs the haze on a canvas until the returned function is called; `null` where the browser cannot draw it.
- *  `onFrame` is told of the first frame drawn. */
-export function runSilk(canvas: HTMLCanvasElement, onFrame: () => void): (() => void) | null {
-  const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+/** The haze being drawn on one canvas: told its size and whether it is seen, and stopped. */
+export type SilkPainter = {
+  /** The canvas's size on the page (CSS pixels) and the screen's pixels per CSS pixel. */
+  size(width: number, height: number, pixelRatio: number): void;
+  show(visible: boolean): void;
+  /** Draw again even where one still frame is all that is drawn. */
+  redraw(): void;
+  stop(): void;
+};
+
+/**
+ * Draws the haze on a canvas, on the page or off it (an `OffscreenCanvas` in a worker); `null` where WebGL is not
+ * to be had. Nothing is drawn until `size` is told. `onFrame` is told of the first frame drawn, `onFail` if the
+ * shader cannot be made. `calm`: one still frame, motion is not wanted.
+ */
+export function paintSilk(canvas: HTMLCanvasElement | OffscreenCanvas, calm: boolean, onFrame: () => void, onFail: () => void): SilkPainter | null {
+  const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false, powerPreference: "low-power" }) as WebGLRenderingContext | null;
   if (!gl) return null;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A worker of an older browser has no frame clock of its own: thirty a second by the timer.
+  const framed = typeof requestAnimationFrame === "function";
+  const ask = (run: (now: number) => void): number => framed ? requestAnimationFrame(run) : setTimeout(() => run(performance.now()), 33) as unknown as number;
+  const drop = (id: number) => { if (framed) cancelAnimationFrame(id); else clearTimeout(id); };
   const shader = (type: number, source: string) => { const made = gl.createShader(type)!; gl.shaderSource(made, source); gl.compileShader(made); return made; };
   const program = gl.createProgram()!;
   gl.attachShader(program, shader(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }"));
@@ -61,7 +77,7 @@ export function runSilk(canvas: HTMLCanvasElement, onFrame: () => void): (() => 
   let resolution: WebGLUniformLocation | null = null, time: WebGLUniformLocation | null = null, linked = false, failed = false;
   const link = () => {
     if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) return false;
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { failed = true; return false; }
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { failed = true; onFail(); return false; }
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -70,15 +86,9 @@ export function runSilk(canvas: HTMLCanvasElement, onFrame: () => void): (() => 
     resolution = gl.getUniformLocation(program, "uRes"); time = gl.getUniformLocation(program, "uTime");
     return (linked = true);
   };
-  const size = () => {
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    const scale = Math.min(devicePixelRatio || 1, Math.sqrt(BUDGET / Math.max(1, width * height)));
-    canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
-    drawn = false;
-  };
-  let visible = true, last = 0, request = 0, stopped = false, drawn = false, told = false;
+  let visible = true, sized = false, last = 0, request = 0, stopped = false, drawn = false, told = false;
   const offset = 97;
-  const start = () => { if (!request && visible && !stopped && !failed) request = requestAnimationFrame(frame); };
+  const start = () => { if (!request && visible && sized && !stopped && !failed) request = ask(frame); };
   function frame(now: number) {
     request = 0;
     if (!visible || stopped) return;
@@ -92,11 +102,64 @@ export function runSilk(canvas: HTMLCanvasElement, onFrame: () => void): (() => 
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     if (!told) { told = true; onFrame(); }
   }
-  size();
-  const resized = new ResizeObserver(() => { size(); start(); });
+  return {
+    size(width, height, pixelRatio) {
+      if (!(width > 0 && height > 0)) return;
+      const scale = Math.min(pixelRatio || 1, Math.sqrt(BUDGET / (width * height)));
+      const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+      if (sized && canvas.width === w && canvas.height === h) return;
+      canvas.width = w; canvas.height = h;
+      sized = true; drawn = false;
+      start();
+    },
+    show(now) { visible = now; start(); },
+    redraw() { drawn = false; start(); },
+    stop() { stopped = true; drop(request); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+  };
+}
+
+/** What a page holds of a haze it started: drawn again on demand, and stopped. */
+export type Silk = { redraw(): void; stop(): void };
+
+/**
+ * Runs the haze on a canvas of the page until stopped; `null` where it cannot be started at all. `offMain`: drawn
+ * by a worker on the canvas handed over to it, so that no work of the page — a photograph read, a design opened —
+ * holds the haze still; the canvas then cannot be drawn from the page again, and a worker without WebGL tells
+ * `onFail` (the caller starts once more on a fresh canvas with `offMain` off). `onFrame` is told of the first frame.
+ */
+export function runSilk(canvas: HTMLCanvasElement, offMain: boolean, onFrame: () => void, onFail: () => void): Silk | null {
+  const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let painter: SilkPainter | null = null, worker: Worker | null = null;
+  if (offMain) {
+    if (typeof Worker === "undefined" || typeof canvas.transferControlToOffscreen !== "function") return null;
+    try {
+      worker = new Worker(new URL("./silk.worker.ts", import.meta.url), { type: "module" });
+      const surface = canvas.transferControlToOffscreen();
+      const to = worker;
+      to.onmessage = ({ data }: MessageEvent<"frame" | "failed">) => { if (data === "frame") onFrame(); else onFail(); };
+      to.onerror = () => onFail();
+      to.postMessage({ canvas: surface, calm }, [surface]);
+      painter = {
+        size: (width, height, pixelRatio) => to.postMessage({ size: [width, height, pixelRatio] }),
+        show: (visible) => to.postMessage({ visible }),
+        redraw: () => to.postMessage({ redraw: true }),
+        stop: () => to.terminate(),
+      };
+    } catch {
+      worker?.terminate();
+      return null;
+    }
+  } else painter = paintSilk(canvas, calm, onFrame, onFail);
+  if (!painter) return null;
+  const drawing = painter;
+  const size = () => drawing.size(canvas.clientWidth, canvas.clientHeight, devicePixelRatio || 1);
+  const resized = new ResizeObserver(size);
   resized.observe(canvas);
-  const seen = new IntersectionObserver(entries => { visible = entries.some(entry => entry.isIntersecting); start(); });
+  const seen = new IntersectionObserver(entries => drawing.show(entries.some(entry => entry.isIntersecting)));
   seen.observe(canvas);
-  start();
-  return () => { stopped = true; cancelAnimationFrame(request); resized.disconnect(); seen.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
+  size();
+  return {
+    redraw: () => { size(); drawing.redraw(); },
+    stop: () => { resized.disconnect(); seen.disconnect(); drawing.stop(); },
+  };
 }

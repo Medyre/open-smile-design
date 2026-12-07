@@ -43,10 +43,19 @@ readable on skin and enamel.
    scene closes the window and puts a Done / Cancel strip at the bottom of the
    scene; Escape cancels.
 6. **The program proposes, the hand corrects.** After a photo is dropped the
-   lines and teeth appear without a press, and the chart of the teeth to
-   design opens over them: both arches seen from the front in occlusion, drawn as
-   outlines from the default crown set (`scripts/build-treatment-chart.mjs`);
-   a chosen tooth is filled, burgundy above and plum below. A new design is
+   lines and teeth appear without a press, and the teeth to design of a
+   project's new design are asked first, on a page of their own
+   (`TeethToDesignPage.tsx`): the room, title and
+   step forward of the project files, and the chart large — both arches seen
+   from the front in occlusion, drawn as outlines from the default crown set
+   (`scripts/build-treatment-chart.mjs`), the numbers of each arch in one row;
+   a chosen tooth is filled from neck to edge, rose above and periwinkle below
+   (the colours of the two photographs on the files). Nothing of the editor
+   shows behind the page — a photograph coming up under the chart looked
+   home-made (7 December 2026); when the page leaves, the photograph is
+   there, placed. Chosen again inside the Teeth stage the chart is a window
+   beside the teeth, filled burgundy above and plum below; so it is, in the
+   centre, after a photograph chosen inside the editor with no project. A new design is
    the front six, 13–23 (as most smile design
    programs do, the design ends at the canines); the person's own premolars
    and molars stay on the picture untouched — nothing drawn, filled, lit or
@@ -101,8 +110,9 @@ readable on skin and enamel.
     image fits above the window. Closing puts the camera back at the same
     place and zoom unless the person moved it while the window was open.
     The chart that follows
-    new photographs is the one window in the centre: the design does not exist
-    yet; Enter finishes it, Escape leaves the teeth proposed.
+    new photographs is no window but a page over the editor (rule 6): the
+    design does not exist yet; Enter or Done finishes it, Escape leaves the
+    teeth proposed.
 13. **Three things at the bottom.** What is shown is one choice: Before,
     Compare, After. What is drawn over it are three switches: References (the
     facial references), Outline (the contour lines of the designed teeth) and
@@ -209,11 +219,16 @@ readable on skin and enamel.
 
 ## The haze
 
-The home screen and the project files stand in the site's haze (`silk.ts`, `SilkHaze.tsx`): the same field of
-paint as the site's first screen, in a colder light, masked to the top and the foot of the room so that the
-bar and the footer need no line. It draws about a million pixels thirty times a second, stops off screen, and
-is one still frame with `prefers-reduced-motion`. Behind the files it lies under the scrolling section, so it
-stays in place.
+The home screen, the project files and the page that asks the teeth to design stand in the site's haze
+(`silk.ts`, `SilkHaze.tsx`): the same field of paint as the site's first screen, in a colder light, masked to
+the top and the foot of the room so that the bar and the footer need no line. It draws about a million pixels
+thirty times a second, stops off screen, and is one still frame with `prefers-reduced-motion`. Behind the
+files it lies under the scrolling section, so it stays in place.
+
+It is one canvas handed from screen to screen, and it is drawn off the page's thread (`silk.worker.ts`; on the
+page where the browser cannot). Each screen starting its own haze brought it in a second late on the next
+page, and drawn on the page it stood still while a design opened — three and a half seconds of the page's
+thread at once (7 December 2026).
 
 Until 7 December 2026 the home screen carried an arch of crowns drawn as a faulty hologram, and its split
 edges, raster and slips ran over the other screens. Beside the site they read as noise and were taken out;
@@ -243,9 +258,9 @@ the program was wrong. The retracted slot comes first. The empty face slot
 says that it is optional with a retracted photograph.
 A picture given as the face photo in which neither a face is found nor teeth
 are read is shown in both slots, in a window, and the slot pressed takes it.
-Under a slot are its name and its files. The longer photographing instructions and their sources open from
-**Capture guide** as a window in the centre, over the photographs, which keep
-their place; Escape puts it away. A saved file opens on the design that was
+An empty slot says in words which photograph it takes and what it should show, each slot in its own colour
+(rose for the retracted photograph, a cold blue for the face); under a filled one are its name, in that colour,
+and its files. There is no guide to photographing on this screen (taken out 7 December 2026). A saved file opens on the design that was
 saved in it. The optional scans are narrow rows beside the photos, one per
 anatomy, and each whole row takes a file.
 
@@ -268,7 +283,7 @@ the matching opens with the two photographs, the places asked for by hand and
 photograph by itself and keeps the portrait in the project for later. A valid
 photograph never ends in a sentence that the program failed: no "No match
 found", only the way on and the hand's way beside it. A matched pair opens the
-design at once; **Align** beside the capture guide goes back to the matching,
+design at once; **Align** over the photographs goes back to the matching,
 to check or correct the points.
 
 The program offers five pairs on places that have names and can be checked

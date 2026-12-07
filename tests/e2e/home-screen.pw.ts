@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { syntheticPortrait } from "../../fixtures/syntheticPortrait";
+import { createCaseDesign } from "./caseDesignFixture";
 
 // The home screen is the title, the two ways in and the haze behind them (`src/app/silk.ts`): no object is drawn
 // beside the title, and when motion is not wanted the haze is one frame that stays.
@@ -40,7 +42,7 @@ test.describe("with motion", () => {
     await expect(files.locator('.sd-photo-slot[data-role="retracted"] .sd-photo-frame')).toContainText("Retracted photo");
     await expect(files.locator('.sd-photo-slot[data-role="portrait"] .sd-photo-frame')).toContainText("Face photo");
     await expect(files.locator(".sd-photo-frame svg")).toHaveCount(0);
-    await expect(page.locator(".sd-studio > .sd-home-haze")).toHaveCount(1);
+    await expect(page.locator(".sd-studio > .sd-home-haze-slot > .sd-home-haze")).toHaveCount(1);
     const sweeps = () => files.evaluate(el => el.getAnimations({ subtree: true })
       .map(animation => (animation as CSSAnimation).animationName ?? "").filter(name => /scan/.test(name)));
     expect(await sweeps()).toEqual([]);
@@ -50,4 +52,32 @@ test.describe("with motion", () => {
     expect(await files.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     expect(await files.evaluate(el => el.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(0);
   });
+});
+
+test("the teeth to design are asked on a page of their own: nothing of the editor shows behind the chart", async ({ page }) => {
+  await page.goto("/");
+  const portrait = Buffer.from(await page.evaluate(syntheticPortrait), "base64");
+  await createCaseDesign(page, { name: "synthetic.png", mimeType: "image/png", buffer: portrait });
+  const chart = page.getByRole("dialog", { name: "Teeth to design" });
+  await expect(chart.getByRole("heading", { name: "Teeth to design" })).toBeVisible();
+  // The page covers the whole editor, bars and photograph: every corner and the middle belong to it.
+  const room = page.locator(".sd-app > .sd-intro-room");
+  await expect(room).toHaveCount(1);
+  const covered = await page.evaluate(() => {
+    const w = innerWidth, h = innerHeight;
+    return [[4, 4], [w - 4, 4], [4, h - 4], [w - 4, h - 4], [w / 2, h / 2]]
+      .every(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".sd-intro-room"));
+  });
+  expect(covered).toBe(true);
+  await expect(room.locator(".sd-home-haze")).toHaveCount(1);
+  // The numbers of an arch stand in one row.
+  const rows = await chart.locator('[data-jaw="upper"] .sd-treatment-scope__number').evaluateAll((els) => new Set(els.map((el) => el.getAttribute("y"))).size);
+  expect(rows).toBe(1);
+  // The step forward is the files' pale pill, and it holds the focus: Enter goes on.
+  const done = chart.getByRole("button", { name: "Done", exact: true });
+  await expect(done).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(chart).toBeHidden();
+  await expect(room).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: "Display" })).toBeVisible();
 });
