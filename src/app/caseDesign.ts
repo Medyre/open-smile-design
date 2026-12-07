@@ -106,7 +106,7 @@ export async function loadCaseDesign(record: LocalCase, portrait: CaseAsset, sto
         observations: [], manual: record.photoMarks?.[secondary.asset.id] ?? [] };
       const native = await detectRetractedObservations(secondaryFile, signal);
       retractedRead = native.landmarks;
-      pairedPhoto = { ...pairedPhoto, observations: native.landmarks, gumLine: native.gumLine, ...(native.sideOcclusal ? { sideOcclusal: native.sideOcclusal } : {}), ...(native.ownCanines ? { ownCanines: native.ownCanines } : {}), ...(alone ? { alone: true } : {}) };
+      pairedPhoto = { ...pairedPhoto, observations: native.landmarks, gumLine: native.gumLine, ...(native.sideOcclusal ? { sideOcclusal: native.sideOcclusal } : {}), ...(native.ownCanines ? { ownCanines: native.ownCanines } : {}), ...(native.lowerRow ? { lowerRow: native.lowerRow } : {}), ...(alone ? { alone: true } : {}) };
       // The marked places also say how much more the row rises towards its ends in the portrait.
       const marked = record.registrations.find(r => r.kind === "photo" && (r.jaw ?? "upper") === "upper"
         && r.movingId === secondary.asset.id && r.referenceId === portrait.id);

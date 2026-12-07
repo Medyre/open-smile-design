@@ -1,5 +1,6 @@
 import type { SideOcclusalLine } from "../face/sideOcclusal";
 import type { OwnToothOutline } from "../face/ownTeeth";
+import type { LowerRowReading } from "../face/lowerRow";
 import { invertMatrix3, transformPoint2, type Matrix3 } from "../core/frames";
 import { inTreatmentScope, type Photo, type Point, type ToothDesign, type ViewPlan } from "../core/view";
 import { bendToPortrait, unbendFromPortrait, type PairBend } from "./pairBend";
@@ -21,6 +22,8 @@ export type PairedPhoto = {
   readonly sideOcclusal?: readonly SideOcclusalLine[];
   /** The person's own upper canines on it (`face/ownTeeth.ts`), its own pixels: the canines' first proposal (`ownCanine.ts`). */
   readonly ownCanines?: readonly OwnToothOutline[];
+  /** Its lower row as read (`face/lowerRow.ts`), its own pixels: what the lower teeth's first proposal stands on (`lowerRow.ts`). */
+  readonly lowerRow?: LowerRowReading;
   /**
    * The project has this retracted photograph and no portrait: the design is made on it alone,
    * and the photograph is "matched" to itself. There is no face, no lip line and no second pane.
@@ -99,7 +102,7 @@ export function projectPairedDesign(portrait: ViewPlan, pair: PairedPhoto): View
   const scale = pair.upper ?? pair.lower;
   return {
     ...portrait, photo: pair.photo, teeth, lines, landmarks: [...pair.observations, ...pair.manual],
-    mouthOpening: [], mouthOpeningOrigin: undefined, gumLine: pair.gumLine, exposed: true, ...(pair.alone ? { exposedAlone: true } : {}),
+    mouthOpening: [], mouthOpeningOrigin: undefined, gumLine: pair.gumLine, ...(pair.lowerRow?.cover.length ? { upperCover: pair.lowerRow.cover } : {}), exposed: true, ...(pair.alone ? { exposedAlone: true } : {}),
     mmPerPx: portrait.mmPerPx !== null && scale ? portrait.mmPerPx * Math.hypot(scale[0], scale[3]) : null,
     // The photograph is registered by 2-D landmarks. It has no independent metric calibration for both arches.
     scaleApproximate: true,

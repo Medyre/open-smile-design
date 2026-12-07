@@ -89,6 +89,12 @@ export type ViewPlan = {
    */
   readonly gumLine?: readonly Point[];
   /**
+   * The edge of the person's upper teeth where they stand over the lower ones on this photograph (a closed mouth),
+   * left to right in its pixels: a lower crown is behind them above it. Set on a plan projected for showing, like
+   * `gumLine`; never saved.
+   */
+  readonly upperCover?: readonly Point[];
+  /**
    * The photograph shows the teeth with the lips held away (a retracted
    * photograph): the crowns are drawn on it as they are, without a mouth
    * opening. Set on a plan projected for showing, like `gumLine`.

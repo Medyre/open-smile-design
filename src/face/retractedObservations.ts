@@ -2,6 +2,7 @@ import type { GingivalReference, Point, ViewPlan } from "../core/view";
 import { traceGingivalMargin } from "./gingivalMargin";
 import { mendCentralMargin, traceGumLine, type GumLineSeed } from "./gumLine";
 import { readUpperRow, type UpperRow } from "./upperRow";
+import { readLowerRow, type LowerRowReading } from "./lowerRow";
 import { readSideOcclusalLines, type SideOcclusalLine } from "./sideOcclusal";
 import type { OwnToothOutline } from "./ownTeeth";
 import { ownCanineShape } from "../scene/ownCanine";
@@ -105,6 +106,8 @@ export type RetractedObservations = {
   readonly sideOcclusal?: readonly SideOcclusalLine[];
   /** The person's own upper canines as the photograph shows them (`scene/ownCanine.ts`, `ownCanineShape`), photo pixels. */
   readonly ownCanines?: readonly OwnToothOutline[];
+  /** The lower row as far as its first design needs it: its gum, its contacts, its edge (`lowerRow.ts`), photo pixels. */
+  readonly lowerRow?: LowerRowReading;
 };
 const quantile = (values: number[], f: number) => values.sort((a, b) => a - b)[Math.floor((values.length - 1) * f)]!;
 const median = (values: number[]) => quantile(values, 0.5);
@@ -803,7 +806,16 @@ export function observationsFromPixels(pixels: Uint8ClampedArray, cw: number, ch
     const form = frame ? readCanineForm(raster, frame, fdi) : null;
     return form ? [form] : own ? [own] : [];
   });
-  return { width, height, landmarks, gingivalReference, ...(gumLine ? { gumLine } : {}), ...(sideOcclusal.length ? { sideOcclusal } : {}), ...(ownCanines.length ? { ownCanines } : {}) };
+  // The lower row, read on the same pixels and given at pixel centres as the marks are.
+  const sx = width / canvas.width, sy = height / canvas.height;
+  const lower = readLowerRow(pixels, canvas.width, canvas.height);
+  const lowerRow: LowerRowReading | null = lower && {
+    margin: lower.margin.map((p) => ({ x: (p.x + 0.5) * sx, y: (p.y + 0.5) * sy })),
+    edge: lower.edge.map((p) => ({ x: (p.x + 0.5) * sx, y: (p.y + 0.5) * sy, free: p.free })),
+    seams: lower.seams.map((q) => ({ x: (q.x + 0.5) * sx, s: q.s })),
+    cover: lower.cover.map((p) => ({ x: (p.x + 0.5) * sx, y: (p.y + 0.5) * sy })),
+  };
+  return { width, height, landmarks, gingivalReference, ...(gumLine ? { gumLine } : {}), ...(sideOcclusal.length ? { sideOcclusal } : {}), ...(ownCanines.length ? { ownCanines } : {}), ...(lowerRow ? { lowerRow } : {}) };
 }
 /**
  * The photograph read in a worker, so the page goes on answering meanwhile (the reading takes one to two seconds);
