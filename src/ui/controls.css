@@ -523,8 +523,9 @@
 .sd-slider[data-disabled] .sd-slider-input::-webkit-slider-thumb { background: var(--sd-off); }
 .sd-slider[data-disabled] .sd-slider-input::-moz-range-thumb { background: var(--sd-off); }
 
-button.sd-slider-end:hover:not(:disabled) { color: var(--sd-text); background: var(--sd-surface-hover); }
-button.sd-slider-end:active:not(:disabled) { color: var(--sd-accent-text); }
+button.sd-slider-end:hover:not(:disabled, [aria-disabled="true"]) { color: var(--sd-text); background: var(--sd-surface-hover); }
+button.sd-slider-end:active:not(:disabled, [aria-disabled="true"]) { color: var(--sd-accent-text); }
+button.sd-slider-end[aria-disabled="true"] { opacity: .35; cursor: default; }
 
 /* The range reported for the value: a band under the rail (the value's own fill is drawn over it). */
 .sd-slider-band {

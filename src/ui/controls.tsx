@@ -701,8 +701,11 @@ export function Slider(props: {
   const endButton = (i: 0 | 1) => {
     const dir = i === 0 ? -1 : 1;
     if (!ends) return <span className="sd-slider-end" aria-hidden="true" />;
+    // At its end of the range the button has nothing to give and says so; it is not switched off, so that a
+    // press held until the end still comes up as a press let go.
+    const spent = dir < 0 ? shown <= min + 1e-9 : shown >= max - 1e-9;
     return (
-      <button type="button" className="sd-slider-end" tabIndex={-1} disabled={disabled}
+      <button type="button" className="sd-slider-end" tabIndex={-1} disabled={disabled} aria-disabled={spent || undefined}
         aria-label={`${label}: ${props.endNames ? props.endNames[i] : dir < 0 ? "less" : "more"}`}
         onPointerDown={(e) => { e.preventDefault(); pressEnd(dir); }}
         onPointerUp={releaseEnd} onPointerLeave={releaseEnd} onPointerCancel={releaseEnd}

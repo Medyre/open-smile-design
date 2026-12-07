@@ -54,6 +54,9 @@ test("the shade ladder and the LCh sliders colour the drawn crowns and the expor
 
   const again = await openParameters(page, "Colour");
   await again.getByRole("radiogroup", { name: "Shade" }).getByRole("radio", { name: "Deep" }).click();
+  // Deep is the dark end of Lightness: the button that leads further says it has nothing more to give.
+  await expect(again.getByRole("button", { name: "Lightness: darker", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(again.getByRole("button", { name: "Lightness: lighter", exact: true })).not.toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   const deep = await exportedCentralLightness(page);
   // The darker step is darker on the exported picture.
