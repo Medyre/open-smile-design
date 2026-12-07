@@ -169,6 +169,12 @@ export function Overlay(props: OverlayProps) {
         {(showTeeth || showWorkingScope) && (
           // On a photograph of the teeth alone a crown is drawn where the photograph has room for it, and up to its edge.
           <g className="sd-scene-teeth" clipPath={plan.exposed ? `url(#${photoClip})` : undefined}>
+            {/* A lower crown stands behind the upper teeth of a closed mouth (`upperCover`): its outline is drawn where it is seen, as its crown is painted. */}
+            {plan.upperCover && plan.upperCover.length >= 2 && (
+              <clipPath id={`${photoClip}-under`}>
+                <path clipRule="evenodd" d={`M-100000 -100000H100000V100000H-100000Z${underCoverPath(plan.upperCover, S)}`} />
+              </clipPath>
+            )}
             {((seated) => seated.filter(t => showTeeth || shapeTargets.includes(t.fdi)).map((t) => (
               <Cased
                 key={t.fdi}
@@ -177,6 +183,7 @@ export function Overlay(props: OverlayProps) {
                 // A side tooth drawn as a body reaches behind its mesial neighbour, which covers that part of it:
                 // its outline is drawn where it is seen.
                 clip={drawnAsBody(t) ? behindClip(seated.find((n) => n.fdi === t.fdi - 1), S, `${photoClip}-${t.fdi}`) : undefined}
+                under={t.fdi > 30 && plan.upperCover && plan.upperCover.length >= 2 ? `${photoClip}-under` : undefined}
                 className={[
                   "sd-scene-tooth",
                   t.fdi === props.selectedTooth ? "is-selected" : "",
@@ -370,10 +377,16 @@ function behindClip(neighbour: ViewPlan["teeth"][number] | undefined, S: (p: Poi
   return { id, d: `M-1e5 -1e5H1e5V1e5H-1e5Z${toothPath(neighbour, S)}` };
 }
 
-function Cased(props: { d: string; className: string; hot: boolean; fdi?: number; origin?: GuideOrigin; clip?: { id: string; d: string } | undefined }) {
+/** What stands behind the upper teeth's edge, on screen: the part of a lower crown that is not seen. */
+function underCoverPath(cover: readonly Point[], S: (p: Point) => Point): string {
+  const pts = cover.map(S);
+  return `M${pts[0]!.x.toFixed(1)} -100000${pts.map((p) => `L${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("")}L${pts[pts.length - 1]!.x.toFixed(1)} -100000Z`;
+}
+
+function Cased(props: { d: string; className: string; hot: boolean; fdi?: number; origin?: GuideOrigin; clip?: { id: string; d: string } | undefined; under?: string | undefined }) {
   if (!props.d) return null;
   return (
-    <g className={props.hot ? `${props.className} is-hot` : props.className} data-fdi={props.fdi} data-origin={props.origin}>
+    <g className={props.hot ? `${props.className} is-hot` : props.className} data-fdi={props.fdi} data-origin={props.origin} clipPath={props.under ? `url(#${props.under})` : undefined}>
       {props.clip && <clipPath id={props.clip.id}><path d={props.clip.d} clipRule="evenodd" /></clipPath>}
       <g clipPath={props.clip ? `url(#${props.clip.id})` : undefined}>
         <path className="sd-scene-casing" d={props.d} />

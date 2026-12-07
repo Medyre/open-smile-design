@@ -105,10 +105,12 @@ The largest part. `Scene.tsx` holds one canvas (the picture), one SVG overlay
   shown as the hand put it; with the gum layer on, a neck that reaches above the
   photograph's gum goes under it (`seatNecks.ts`) and the gum comes down to a
   neck moved below it (`designedGum.ts`, painted by `carryGumDown`). The gum
-  layer off is a plan without a gum line. The gum passes are the upper
-  row's: a lower crown is shown with the neck it is generated with, cut
-  along the upper teeth's edge where they stand in front of it
-  (`ViewPlan.upperCover`), and drawn before the upper crowns.
+  layer off is a plan without a gum line. A lower crown is shown with the
+  neck it is generated with, cut along the upper teeth's edge where they
+  stand in front of it (`ViewPlan.upperCover`), and drawn before the upper
+  crowns; the person's own lower teeth round the lower crowns are covered by
+  the upper row's pass run on the window turned upside down
+  (`coverOwnLowerTeeth` in `retractedPasses.ts`, on `ViewPlan.lowerGum`).
 - **A crown.** Its outline is a skeleton (zenith, contacts, corners, edge,
   `crownSkeleton.ts`); the library crown is generated under it as a mesh
   (`crownShape.ts`; a lower tooth is the same crown on a frame turned half a

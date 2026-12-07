@@ -74,6 +74,16 @@ test("lower teeth chosen in the chart are designed and edited as the upper ones,
   if ((await outline.getAttribute("aria-pressed")) === "true") await outline.click();
   const picture = async () => (await page.screenshot({ clip: { x: Math.round(l41.x), y: Math.round(l41.y), width: Math.round(l41.width), height: Math.round(l41.height) } })).toString("base64");
   const after = await picture();
+  // Between two lower crowns, under their contact, the person's own tooth does not show: the photograph's gum is
+  // continued there (enamel is nearly grey, gum is red well over green).
+  const between = { x: Math.round((l41.x + l41.width + l31.x) / 2) - 1, y: Math.round(l41.y + 0.82 * l41.height), width: 3, height: 3 };
+  const shot = (await page.screenshot({ clip: between })).toString("base64");
+  const [red, green] = await page.evaluate(async (png) => {
+    const img = new Image(); img.src = "data:image/png;base64," + png; await img.decode();
+    const c = document.createElement("canvas"); c.width = 3; c.height = 3; const g = c.getContext("2d")!; g.drawImage(img, 0, 0);
+    const d = g.getImageData(1, 1, 1, 1).data; return [d[0]!, d[1]!];
+  }, shot);
+  expect(red - green).toBeGreaterThan(40);
   await display.getByRole("button", { name: "Before", exact: true }).click();
   await expect.poll(picture).not.toBe(after);
   await display.getByRole("button", { name: "After", exact: true }).click();

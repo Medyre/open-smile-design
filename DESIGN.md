@@ -480,12 +480,24 @@ teeth's edge as read, and is drawn before the upper crowns. With a portrait
 the lower teeth come once the lower jaw is matched (Match lower teeth), as the
 upper ones come with the photographs' match.
 
-The lower gum is not adapted to a design: no woven gum, no papillae, no neck
-drawn again on the gum line, no Gingiva pattern for the lower row (Photo line
-and the patterns leave lower necks as they are). A lower crown's neck is shown
-as it is generated, and the gum beside it is the photograph's. So where a new
-lower crown is narrower at the neck than the person's own tooth, or its
-gingival embrasure opens, the old tooth shows there.
+The first lower row covers the person's own lower teeth as the upper one covers
+theirs: neighbouring crowns lap into a contact, the two centrals stand on the
+lower of the two gums read under them, and a tooth longer than a lower central
+can be (an extruded one, a deep recession) gets a crown that ends at its old
+edge. What still shows round the crowns is covered by the upper row's own
+pass turned upside down (`coverOwnLowerTeeth`): the papilla between two
+crowns up to their contact, the photograph's gum continued to a neck that
+stands off it, the shade of the embrasure over a contact, each from the
+photograph's own pixels and rolled back where it does not come out clean.
+A lower tooth's outline, like its crown, is drawn where it is seen: not behind
+the upper teeth of a closed mouth.
+
+Beyond that the lower gum is not adapted to a design: no neck drawn again on
+the gum line, no Gingiva pattern or zenith handle for the lower row (Photo
+line and the patterns leave lower necks as they are), and with the gum's layer
+off nothing is laid on the lower gum either. A root bared further than a
+crown's reach, and the person's own teeth beside the last designed crown,
+stay as the photograph has them.
 
 In a design of lower teeth alone Teeth › Arrange is about the lower front row:
 the three proportions are its own (43 : 42 : 41), shown without the upper row's
