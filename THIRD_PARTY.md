@@ -31,6 +31,8 @@ The treatment of that arch — the Hologram: lilac light over the crowns, refres
 | @playwright/test | 1.65.1 | Apache-2.0 | Browser checks |
 
 Licences as declared in each package's `package.json` on 26 November 2026.
+The page carries these credits and the licence texts itself: `licences.html` and
+`public/licences/`, linked from the foot of the home screen.
 Synthetic fixtures and generated evidence are listed in `fixtures/SOURCES.md`.
 
 The MediaPipe runtime is by the MediaPipe Authors. Google confirms Apache-2.0

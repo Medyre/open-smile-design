@@ -246,6 +246,12 @@ test("the credits the licences ask for stand on the Licences page, one press fro
   for (const words of ["Xiang Li", "10.6084/m9.figshare.26965903", "University of Dundee", "CC BY 4.0", "Changed:", "MediaPipe", "Open Font License"]) {
     await expect(credits).toContainText(words);
   }
+  // Each licence's own text is carried with the page.
+  for (const link of await credits.locator('a[href^="licences/"], a[href^="face-detector/"]').all()) {
+    const answer = await page.request.get(new URL((await link.getAttribute("href"))!, page.url()).href);
+    expect(answer.ok(), await link.innerText()).toBe(true);
+    expect((await answer.text()).length).toBeGreaterThan(900);
+  }
   await page.getByRole("link", { name: /Open Smile Design/ }).click();
   await expect(page.getByRole("button", { name: "New project", exact: true })).toBeVisible();
 });
