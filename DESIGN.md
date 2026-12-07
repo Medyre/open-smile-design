@@ -548,6 +548,10 @@ across the row, with both centrals chosen, the midline between them stays.
 The photograph moves with two fingers on a trackpad or with the mouse wheel
 held down, as in the 3D view; on a touch screen and in the other stages a drag
 moves it too.
+It stays in the scene: a photograph that fits stays whole in view, a larger one
+brings its edge into the scene by as much as it is larger and no farther than
+the middle (a scroll with momentum sent it almost out of the window, 8
+December 2026).
 
 ## Less on the screen
 
