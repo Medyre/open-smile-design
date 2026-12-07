@@ -184,6 +184,8 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
                       }}
                     >
                       <path d={tooth.d} vectorEffect="non-scaling-stroke" />
+                      {/* The number takes the press too: a back tooth shows only a sliver from the front. */}
+                      <rect className="sd-treatment-scope__number-hit" x={tooth.label[0] - 1.4} y={tooth.label[1] - (jaw === "upper" ? 1.8 : 0.4)} width={2.8} height={2.2} />
                       <text x={tooth.label[0]} y={tooth.label[1]} className="sd-treatment-scope__number">
                         {tooth.fdi}
                       </text>

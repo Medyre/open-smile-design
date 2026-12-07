@@ -77,6 +77,7 @@
   fill: var(--sd-off);
   pointer-events: none;
 }
+.sd-treatment-scope__number-hit { fill: transparent; stroke: none; }
 .sd-treatment-scope__arch[data-jaw="upper"] .sd-treatment-scope__number { dominant-baseline: auto; }
 .sd-treatment-scope__arch[data-jaw="lower"] .sd-treatment-scope__number { dominant-baseline: hanging; }
 .sd-treatment-scope__tooth[aria-pressed="true"] .sd-treatment-scope__number { fill: var(--sd-text); font-weight: 650; }

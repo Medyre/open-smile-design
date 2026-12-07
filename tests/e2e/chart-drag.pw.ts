@@ -34,5 +34,11 @@ test("a drag over the chart marks the teeth it passes, and a drag from a marked 
     // a single press still marks one tooth
     await tooth(11).click();
     expect(await marked()).toEqual([13, 11, 23]);
+    // a back tooth shows only a sliver from the front: a press on its number marks it as well
+    for (const fdi of [15, 25]) {
+      const number = (await tooth(fdi).locator("text").boundingBox())!;
+      await page.mouse.click(number.x + number.width / 2, number.y + number.height / 2);
+    }
+    expect(await marked()).toEqual([15, 13, 11, 23, 25]);
   });
 });
