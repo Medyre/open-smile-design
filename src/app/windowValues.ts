@@ -12,14 +12,30 @@ import { PATTERN_ZENITH_DROP, type GingivalPattern } from "../scene/gingivalLine
 import { editTooth } from "../scene/edit";
 import { onPhotoLeft, toothFrame } from "../scene/teeth2d";
 
-/** The mean width of the designed centrals (11 and 21 where both are drawn), along their own axes, photo px. */
+/**
+ * The mean width of the designed centrals (11 and 21 where both are drawn), along their own axes, photo px; in a
+ * design without them, of its lower centrals (31 and 41).
+ */
 export function centralWidthPx(plan: ViewPlan): number | null {
-  const frames = plan.teeth
-    .filter((t) => (t.fdi === 11 || t.fdi === 21) && t.outline.length > 2 && t.state !== "kept")
-    .map((t) => toothFrame(t.outline));
-  if (!frames.length) return null;
-  const w = frames.reduce((s, f) => s + f.width, 0) / frames.length;
-  return w > 0 ? w : null;
+  for (const centrals of [[11, 21], [41, 31]]) {
+    const frames = plan.teeth
+      .filter((t) => centrals.includes(t.fdi) && t.outline.length > 2 && t.state !== "kept")
+      .map((t) => toothFrame(t.outline));
+    if (!frames.length) continue;
+    const w = frames.reduce((s, f) => s + f.width, 0) / frames.length;
+    return w > 0 ? w : null;
+  }
+  return null;
+}
+
+/**
+ * The front row Arrange measures and lays (its proportions, the centrals' width / length): the upper one, and in a
+ * design of lower teeth alone the lower one. Row size is both rows'.
+ */
+export function arrangedRow(plan: ViewPlan): "upper" | "lower" {
+  const designed = (fdi: number) => plan.teeth.some((t) => t.fdi === fdi && t.state !== "kept" && t.outline.length > 2
+    && (!plan.treatmentFdis || plan.treatmentFdis.includes(fdi as never)));
+  return [11, 12, 13, 21, 22, 23].some(designed) || ![31, 32, 33, 41, 42, 43].some(designed) ? "upper" : "lower";
 }
 
 /**
@@ -179,14 +195,15 @@ const xs = (t: ToothDesign) => {
 };
 
 /**
- * The upper front row laid again in place: each central takes `centralWidthPx`
+ * The front row (`arrangedRow`) laid again in place: each central takes `centralWidthPx`
  * (default: its own width), each lateral and canine the width the proportions
  * give it from its central (`weights`, default: the proportion it has now),
  * scaled about its own axis so its length, its neck and its edge's level stay.
  * The centrals' contact stays where it is and every tooth keeps the contact (or
  * the gap or overlap) it had with its mesial neighbour. Locked and kept teeth
  * are left as they are, and so is a tooth the hand has shaped (`origin: "hand"`); the next tooth meets them
- * where they stand.
+ * where they stand. A change of the row's size (`centralScale`) is laid on the lower front row of the same design as
+ * well, in the proportions it has.
  */
 export function layRow(plan: ViewPlan, options: {
   readonly centralWidthPx?: number;
@@ -196,14 +213,18 @@ export function layRow(plan: ViewPlan, options: {
 }): ViewPlan {
   let next = plan;
   const inScope = (fdi: number) => !plan.treatmentFdis || plan.treatmentFdis.includes(fdi as never);
-  for (const quadrant of [1, 2]) {
+  const row = arrangedRow(plan);
+  // A quadrant and its mate across the midline; `own`: the row whose proportions are being set.
+  const quadrants = (row === "upper" ? [[1, 2, true], [2, 1, true], ...(options.centralScale !== undefined ? [[4, 3, false], [3, 4, false]] as const : [])]
+    : [[4, 3, true], [3, 4, true]]) as readonly (readonly [number, number, boolean])[];
+  for (const [quadrant, mate, own] of quadrants) {
     const ids = [quadrant * 10 + 1, quadrant * 10 + 2, quadrant * 10 + 3];
     const find = (fdi: number) => next.teeth.find((t) => t.fdi === fdi && t.outline.length > 2 && inScope(fdi));
     const original = ids.map((fdi) => find(fdi));
     const central = original[0];
     if (!central) continue;
     // Which way is distal on the photograph: away from the other central (or, alone, by the photo's side).
-    const other = next.teeth.find((t) => t.fdi === (quadrant === 1 ? 21 : 11) && t.outline.length > 2);
+    const other = next.teeth.find((t) => t.fdi === mate * 10 + 1 && t.outline.length > 2);
     const cx = (t: ToothDesign) => (xs(t).min + xs(t).max) / 2;
     const dir = other ? Math.sign(cx(central) - cx(other)) || 1 : onPhotoLeft(central.fdi) ? -1 : 1;
     const mesialX = (t: ToothDesign) => (dir > 0 ? xs(t).min : xs(t).max);
@@ -214,11 +235,11 @@ export function layRow(plan: ViewPlan, options: {
       return i === 0 || !t || !before ? 0 : (mesialX(t) - distalX(before)) * dir;
     });
     const centralWidth = toothFrame(central.outline).width;
-    const target = options.centralWidthPx ?? centralWidth * (options.centralScale ?? 1);
+    const target = (own ? options.centralWidthPx : undefined) ?? centralWidth * (options.centralScale ?? 1);
     const widths = original.map((t, i) => {
       if (!t) return 0;
       if (i === 0) return target;
-      const w = options.weights ? (i === 1 ? options.weights.lateral : options.weights.canine) : toothFrame(t.outline).width / centralWidth;
+      const w = own && options.weights ? (i === 1 ? options.weights.lateral : options.weights.canine) : toothFrame(t.outline).width / centralWidth;
       return target * w;
     });
     let previous: ToothDesign | undefined;
@@ -247,13 +268,13 @@ export function layRow(plan: ViewPlan, options: {
 /**
  * The row's size (Row size in Arrange) changed by `factor` as it stands: each central's width, and every lateral
  * and canine following it in the proportion it has now (`layRow`, from the centrals' contact), then each of them
- * as much longer, its neck staying on the gum. Locked, kept and hand-shaped teeth stay; the next tooth meets them.
+ * as much longer, its neck staying on the gum; the lower front row of the design with the upper one. Locked, kept and hand-shaped teeth stay; the next tooth meets them.
  */
 export function scaleRow(plan: ViewPlan, factor: number): ViewPlan {
   if (!(factor > 0) || Math.abs(factor - 1) < 1e-4) return plan;
   const wide = layRow(plan, { centralScale: factor });
   let next = wide;
-  for (const fdi of [11, 12, 13, 21, 22, 23]) {
+  for (const fdi of [11, 12, 13, 21, 22, 23, 41, 42, 43, 31, 32, 33]) {
     const was = plan.teeth.find((t) => t.fdi === fdi);
     const t = next.teeth.find((x) => x.fdi === fdi && x.outline.length > 2);
     // Only the teeth the row's width reached (a hand-shaped tooth beside the centrals keeps its size).
@@ -270,7 +291,7 @@ export function scaleRow(plan: ViewPlan, factor: number): ViewPlan {
  */
 export function setCentralRatio(plan: ViewPlan, ratio: number): ViewPlan {
   let next = plan;
-  for (const fdi of [11, 21]) {
+  for (const fdi of arrangedRow(plan) === "upper" ? [11, 21] : [41, 31]) {
     const t = next.teeth.find((x) => x.fdi === fdi && x.outline.length > 2);
     if (!t || isEditLocked(t) || t.origin === "hand" || !(ratio > 0)) continue;
     const f = toothFrame(t.outline);

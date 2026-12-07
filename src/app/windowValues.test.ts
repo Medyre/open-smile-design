@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_PLAN, type Point, type ToothDesign, type ViewPlan } from "../core/view";
 import { toothFrame } from "../scene/teeth2d";
 import { SHADE_PRESETS } from "../core/shade";
-import { centralWidthPx, keepRowOrigins, lengthUnit, scaleRow, layRow, moveRow, nearestShadeStep, onScale, REPORTED_RANGES, setCentralRatio } from "./windowValues";
+import { arrangedRow, centralWidthPx, keepRowOrigins, lengthUnit, scaleRow, layRow, moveRow, nearestShadeStep, onScale, REPORTED_RANGES, setCentralRatio } from "./windowValues";
 
 /** A crown outline: zenith first, an oval `w` wide and `h` long hanging from it. */
 function crown(cx: number, top: number, w: number, h: number): Point[] {
@@ -165,5 +165,68 @@ describe("window values", () => {
     expect(kept.teeth.find((t) => t.fdi === 12)).toBe(before.teeth.find((t) => t.fdi === 12));
     expect(kept.teeth.find((t) => t.fdi === 11)!.origin).toBe("proposed");
     expect(kept.teeth.find((t) => t.fdi === 11)!.outline).not.toBe(before.teeth.find((t) => t.fdi === 11)!.outline);
+  });
+
+  describe("the lower front row", () => {
+    /** A lower crown standing on its zenith at (cx, bottom). */
+    const lowerCrown = (cx: number, bottom: number, w: number, h: number): Point[] => Array.from({ length: 24 }, (_, i) => {
+      const a = (i / 24) * Math.PI * 2;
+      return { x: cx - (Math.sin(a) * w) / 2, y: bottom - h / 2 + (Math.cos(a) * h) / 2 };
+    });
+    const lower = (): ToothDesign[] => [
+      { fdi: 41, outline: lowerCrown(-27, 300, 54, 90) }, { fdi: 31, outline: lowerCrown(27, 300, 54, 90) },
+      { fdi: 42, outline: lowerCrown(-82, 300, 56, 88) }, { fdi: 32, outline: lowerCrown(82, 300, 56, 88) },
+      { fdi: 43, outline: lowerCrown(-135, 298, 50, 92) }, { fdi: 33, outline: lowerCrown(135, 298, 50, 92) },
+    ] as unknown as ToothDesign[];
+    const f = (p: ViewPlan, fdi: number) => toothFrame(p.teeth.find((t) => t.fdi === fdi)!.outline);
+    const xsOf = (p: ViewPlan, fdi: number) => p.teeth.find((t) => t.fdi === fdi)!.outline.map((q) => q.x);
+
+    it("is the row Arrange lays in a design of lower teeth alone, and its central the unit of a distance", () => {
+      expect(arrangedRow(planWith(lower()))).toBe("lower");
+      expect(arrangedRow(planWith([...row(), ...lower()]))).toBe("upper");
+      expect(arrangedRow(planWith(row()))).toBe("upper");
+      // Upper teeth kept as they are (the photograph's own) do not make the design an upper one.
+      expect(arrangedRow(planWith([...row().map((t) => ({ ...t, state: "kept" as const })), ...lower()]))).toBe("lower");
+      const width = centralWidthPx(planWith(lower()))!;
+      expect(width).toBeCloseTo(54, 0);
+      expect(lengthUnit(planWith(lower()))).toEqual({ perPx: 100 / width, unit: "%" });
+      // With upper centrals in the design the unit is theirs, as before.
+      expect(centralWidthPx(planWith([...row(), ...lower()]))).toBeCloseTo(centralWidthPx(planWith(row()))!, 6);
+    });
+
+    it("grows with the row's size, in the design of lower teeth alone and beside the upper row", () => {
+      for (const teeth of [lower(), [...row(), ...lower()]]) {
+        const plan = planWith(teeth);
+        const bigger = scaleRow(plan, 1.1);
+        for (const fdi of [41, 31, 42, 32, 43, 33]) {
+          expect(f(bigger, fdi).width / f(plan, fdi).width, String(fdi)).toBeCloseTo(1.1, 2);
+          expect(f(bigger, fdi).length / f(plan, fdi).length, String(fdi)).toBeCloseTo(1.1, 2);
+          // The neck stays on the gum: the lower end of a lower crown.
+          expect(f(bigger, fdi).zenith.y).toBeCloseTo(f(plan, fdi).zenith.y, 1);
+        }
+        // The lower centrals still meet where they met, and each lateral meets its central.
+        expect((Math.max(...xsOf(bigger, 41)) + Math.min(...xsOf(bigger, 31))) / 2).toBeCloseTo(0, 1);
+        expect(Math.max(...xsOf(bigger, 42))).toBeCloseTo(Math.min(...xsOf(bigger, 41)), 1);
+      }
+    });
+
+    it("takes the proportions and the centrals' width / length in a design of lower teeth alone", () => {
+      const plan = planWith(lower());
+      const laid = layRow(plan, { weights: { lateral: 1.1, canine: 0.8 } });
+      expect(f(laid, 42).width / f(laid, 41).width).toBeCloseTo(1.1, 2);
+      expect(f(laid, 33).width / f(laid, 31).width).toBeCloseTo(0.8, 2);
+      expect(f(laid, 41).width).toBeCloseTo(f(plan, 41).width, 6);
+      const longer = setCentralRatio(plan, 0.5);
+      expect(f(longer, 41).width / f(longer, 41).length).toBeCloseTo(0.5, 2);
+      expect(f(longer, 41).zenith.y).toBeCloseTo(f(plan, 41).zenith.y, 6);
+    });
+
+    it("keeps its own proportions when the upper row's are set beside it", () => {
+      const plan = planWith([...row(), ...lower()]);
+      const laid = layRow(plan, { weights: { lateral: 0.6, canine: 0.4 } });
+      for (const fdi of [41, 31, 42, 32, 43, 33]) expect(laid.teeth.find((t) => t.fdi === fdi)).toBe(plan.teeth.find((t) => t.fdi === fdi));
+      const ratio = setCentralRatio(plan, 0.8);
+      for (const fdi of [41, 31]) expect(ratio.teeth.find((t) => t.fdi === fdi)).toBe(plan.teeth.find((t) => t.fdi === fdi));
+    });
   });
 });

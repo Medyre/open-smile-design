@@ -97,7 +97,10 @@ function mean(values: readonly number[]): number | null {
  * Computes clinical smile-design proportions directly from the current 2D facial guides
  * and tooth outlines so the clinician has immediate live feedback during calibration and editing.
  */
-export function measureSmileMetrics(plan: ViewPlan): SmileMetrics {
+export function measureSmileMetrics(plan: ViewPlan, row: "upper" | "lower" = "upper"): SmileMetrics {
+  // The front row whose proportions are told: the upper one; the lower one where a window is about it
+  // (a design of lower teeth alone). The person's right, then left: central, lateral, canine.
+  const [right, left] = row === "upper" ? [[11, 12, 13], [21, 22, 23]] as const : [[41, 42, 43], [31, 32, 33]] as const;
   const axisX = unitHorizontalAxis(plan);
   const axisY: Point = { x: -axisX.y, y: axisX.x };
 
@@ -109,7 +112,7 @@ export function measureSmileMetrics(plan: ViewPlan): SmileMetrics {
 
   const centralRatios: number[] = [];
   const centralWidthsPx: number[] = [];
-  for (const fdi of [11, 21]) {
+  for (const fdi of [right[0], left[0]]) {
     const ext = extents.get(fdi);
     if (ext) {
       centralRatios.push((ext.width / ext.height) * 100);
@@ -118,14 +121,14 @@ export function measureSmileMetrics(plan: ViewPlan): SmileMetrics {
   }
 
   const latCentralRatios: number[] = [];
-  for (const [lat, cen] of [[12, 11], [22, 21]] as const) {
+  for (const [lat, cen] of [[right[1], right[0]], [left[1], left[0]]] as const) {
     const a = extents.get(lat);
     const b = extents.get(cen);
     if (a && b && b.width > 1e-6) latCentralRatios.push((a.width / b.width) * 100);
   }
 
   const canineLatRatios: number[] = [];
-  for (const [can, lat] of [[13, 12], [23, 22]] as const) {
+  for (const [can, lat] of [[right[2], right[1]], [left[2], left[1]]] as const) {
     const a = extents.get(can);
     const b = extents.get(lat);
     if (a && b && b.width > 1e-6) canineLatRatios.push((a.width / b.width) * 100);

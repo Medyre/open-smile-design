@@ -7,7 +7,7 @@ import { HandPointing } from "@phosphor-icons/react";
 import { Action, DetailedSettings, DirectionSign, IconButton, OptionalNumberField, Slider, Tooltip } from "../ui/controls";
 import { FaceMeasures, SmileMeasures } from "./SmileMeasures";
 import { INCISOR_WIDTH_RANGE_MM } from "./proportions";
-import { lengthUnit, REPORTED_RANGES } from "./windowValues";
+import { arrangedRow, lengthUnit, REPORTED_RANGES } from "./windowValues";
 import "./aestheticTargetFields.css";
 
 type Props = {
@@ -128,7 +128,10 @@ export function ArrangeFields({ plan, onApply, onPreview, onRowSize, onPlaceRow,
   const k = length?.perPx ?? 1;
   const unit = length?.unit ?? "%";
   const cantDeg = target.cantOffsetDeg ?? 0;
-  const metrics = measureSmileMetrics(plan);
+  // In a design of lower teeth alone the window is about the lower front row: its proportions as they are, without
+  // the upper row's patterns and reported ranges.
+  const lowerRow = arrangedRow(plan) === "lower";
+  const metrics = measureSmileMetrics(plan, lowerRow ? "lower" : "upper");
   const weights = anteriorWidthWeights(target);
   const shown = (px: number) => Number((px * k).toFixed(unit === "mm" ? 1 : 0));
   const step = unit === "mm" ? 0.1 : 1;
@@ -192,7 +195,7 @@ export function ArrangeFields({ plan, onApply, onPreview, onRowSize, onPlaceRow,
           onCommit={(v) => onRowSize(v / 100, false)} />
       )}
 
-      <div className="sd-face-choice">
+      {!lowerRow && <div className="sd-face-choice">
         <span>Widths along the row</span>
         <div className="sd-row-widths" role="radiogroup" aria-label="Widths along the row">
           {ROW_WIDTHS.map(({ profile, name, hint }) => {
@@ -208,23 +211,23 @@ export function ArrangeFields({ plan, onApply, onPreview, onRowSize, onPlaceRow,
             );
           })}
         </div>
-      </div>
+      </div>}
       {/* The proportions are sliders over the band the literature reports: dragged, they move what they measure. */}
       {wl !== null && (
-        <Slider label="Central width / length" hint="Make the centrals wider or narrower against their length" unit="%" step={1} min={Math.min(65, wl)} max={Math.max(100, wl)} value={wl}
-          band={[REPORTED_RANGES.centralWidthLength.low, REPORTED_RANGES.centralWidthLength.high]}
+        <Slider label="Central width / length" hint="Make the centrals wider or narrower against their length" unit="%" step={1} min={Math.min(lowerRow ? 40 : 65, wl)} max={Math.max(100, wl)} value={wl}
+          band={lowerRow ? undefined : [REPORTED_RANGES.centralWidthLength.low, REPORTED_RANGES.centralWidthLength.high]}
           onPreview={(v) => onPreview({ widthHeightRatio: v / 100 })}
           onCommit={(v) => { onPreview(null); onApply({ widthHeightRatio: v / 100 }); }} />
       )}
       {lateral !== null && (
-        <Slider label="Lateral / central" hint="Make the laterals look wider or narrower against the centrals" unit="%" step={1} min={Math.min(55, lateral)} max={Math.max(90, lateral)} value={lateral}
-          band={[REPORTED_RANGES.lateralToCentral.low, REPORTED_RANGES.lateralToCentral.high]}
+        <Slider label="Lateral / central" hint="Make the laterals look wider or narrower against the centrals" unit="%" step={1} min={Math.min(lowerRow ? 75 : 55, lateral)} max={Math.max(lowerRow ? 125 : 90, lateral)} value={lateral}
+          band={lowerRow ? undefined : [REPORTED_RANGES.lateralToCentral.low, REPORTED_RANGES.lateralToCentral.high]}
           onPreview={(v) => onPreview(ratios(v, canine))}
           onCommit={(v) => { onPreview(null); onApply(ratios(v, canine)); }} />
       )}
       {canine !== null && (
-        <Slider label="Canine / lateral" hint="Make the canines look wider or narrower against the laterals" unit="%" step={1} min={Math.min(60, canine)} max={Math.max(100, canine)} value={canine}
-          band={[REPORTED_RANGES.canineToLateral.low, REPORTED_RANGES.canineToLateral.high]}
+        <Slider label="Canine / lateral" hint="Make the canines look wider or narrower against the laterals" unit="%" step={1} min={Math.min(60, canine)} max={Math.max(lowerRow ? 115 : 100, canine)} value={canine}
+          band={lowerRow ? undefined : [REPORTED_RANGES.canineToLateral.low, REPORTED_RANGES.canineToLateral.high]}
           onPreview={(v) => onPreview(ratios(lateral, v))}
           onCommit={(v) => { onPreview(null); onApply(ratios(lateral, v)); }} />
       )}
