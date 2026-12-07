@@ -3,6 +3,7 @@ import { detailed, slider } from "./designParameters";
 import { expect, test, type Page } from "@playwright/test";
 import { syntheticPortrait } from "../../fixtures/syntheticPortrait";
 import { createCaseDesign } from "./caseDesignFixture";
+import { facelessPhoto } from "./faceless";
 import { inTeeth } from "./stages";
 import { dragFrom, zonePoint } from "./toothZones";
 
@@ -199,4 +200,38 @@ test("Single | Pair is a field of the tooth's window, nothing comes up beside it
   await page.keyboard.press("Escape");
   await shown.getByText("After", { exact: true }).click();
   await expect(page.locator(".sd-scene-dot").first()).toBeVisible();
+});
+
+test("a browser's bar passing does not stretch the picture: the scene is drawn at its new size at once, painted whole after", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.goto("/");
+  await createCaseDesign(page, { name: "teeth.jpg", mimeType: "image/jpeg", buffer: await facelessPhoto(page) });
+  await leaveTeethProposed(page);
+  await expect(page.locator('.sd-scene-tooth[data-fdi="11"]').first()).toBeVisible();
+  await page.waitForTimeout(800);
+  // Frame by frame: the picture's own pixels against the box it is shown in. Shown in a box of another height, it is stretched.
+  await page.evaluate(() => {
+    const canvas = [...document.querySelectorAll<HTMLCanvasElement>(".sd-scene-canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]!;
+    const log: [number, boolean][] = [];
+    (window as unknown as { stretchLog: typeof log }).stretchLog = log;
+    const start = performance.now();
+    const tick = () => {
+      const box = canvas.getBoundingClientRect();
+      const ratio = canvas.width / box.width;
+      log.push([performance.now() - start, Math.abs(canvas.height / ratio - box.height) > 3]);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  // The bar comes and goes: the height is a little less for a moment.
+  await page.setViewportSize({ width: 1280, height: 750 });
+  await page.waitForTimeout(700);
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.waitForTimeout(1200);
+  const log = await page.evaluate(() => (window as unknown as { stretchLog: [number, boolean][] }).stretchLog);
+  // A frame may pass between the new box and the drawing in it; the picture never stands stretched while it is painted whole.
+  let longest = 0;
+  for (let i = 0; i + 1 < log.length; i++) if (log[i]![1]) longest = Math.max(longest, log[i + 1]![0] - log[i]![0]);
+  expect(log.length).toBeGreaterThan(10);
+  expect(longest).toBeLessThan(120);
 });

@@ -139,6 +139,9 @@ function gestureScope(props: SceneProps, _target: Target, altKey: boolean): Edit
   return typeof scope === "object" && scope.kind === "single" ? { kind: "pair" } : false;
 }
 
+/** Where the canvas's width and height stand in the list of what a whole painting is made of (`look` in the painter). */
+const LOOK_W = 7, LOOK_H = 8;
+
 /** A tilt: a turning arrow in the program's handle colours, centred. */
 const TILT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14a7 7 0 1 0 2-7" stroke="#1b1220" stroke-width="4"/><path d="M3 4v5h5" stroke="#1b1220" stroke-width="4"/><path d="M5 14a7 7 0 1 0 2-7" stroke="#fff" stroke-width="1.8"/><path d="M3 4v5h5" stroke="#fff" stroke-width="1.8"/></g></svg>')}") 12 12, alias`;
 
@@ -616,6 +619,9 @@ export function Scene(props: SceneProps) {
       const split = st.split !== undefined ? st.split : p.display.split;
       const look = [st.image, st.draft ?? p.plan, p.display.after, split, p.contourPreview, p.exposedDentition, p.waxupLayer, W, H, dpr, p.display.hidden];
       const sameLook = !!lastWhole && look.every((v, i) => v === lastWhole!.look[i]);
+      // The scene alone changed its size (a window resized; a browser's own bar sliding in and out of a full-screen
+      // window, which changes the height for a second): W and H apart, the look is the same.
+      const resized = !sameLook && !!lastWhole && look.every((v, i) => i === LOOK_W || i === LOOK_H || v === lastWhole!.look[i]);
       const sameView = !!lastWhole && lastWhole.cam === st.cam && lastWhole.view === st.view;
       // A camera can be restored before the full painter catches up with the temporary view.
       const drawn = painted.get();
@@ -623,8 +629,11 @@ export function Scene(props: SceneProps) {
       // The camera or the view alone moved (the wheel, a pinch, a pan, a glide): the last whole painting is laid
       // at the new camera in one draw, over the photograph drawn there, at the screen's rate; the whole painting
       // follows once the view rests. Its pixels at rest are those of a painting made at that camera.
+      // So is it when the scene changed its size: the whole painting costs hundreds of milliseconds, and until it was
+      // done the old picture stood stretched to the new size — the photograph grew and shrank for a second when a
+      // bar passed (7 December 2026).
       const held = cache.current;
-      if (sameLook && !settle && !st.draft && held && held.image === st.image && held.plan === p.plan && held.split === split
+      if ((sameLook || resized) && !settle && !st.draft && held && held.image === st.image && held.plan === p.plan && held.split === split
         && held.after === p.display.after && held.hidden === p.display.hidden) {
         paintScene({ ctx, layer, dpr, view: st.view, cam: st.cam, image: st.image, plan: p.plan, after: false, split: null, palette: palette.current, hidden: p.display.hidden });
         const k = st.cam.s / held.cam.s;
