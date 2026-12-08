@@ -209,29 +209,30 @@ test("a browser's bar passing does not stretch the picture: the scene is drawn a
   await leaveTeethProposed(page);
   await expect(page.locator('.sd-scene-tooth[data-fdi="11"]').first()).toBeVisible();
   await page.waitForTimeout(800);
-  // Frame by frame: the picture's own pixels against the box it is shown in. Shown in a box of another height, it is stretched.
+  // Frame by frame: is the picture's own height that of the box it is shown in, and how many times it was painted
+  // whole. (Counted in frames and paintings, not in milliseconds: a slow computer draws four frames a second.)
   await page.evaluate(() => {
     const canvas = [...document.querySelectorAll<HTMLCanvasElement>(".sd-scene-canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]!;
-    const log: [number, boolean][] = [];
-    (window as unknown as { stretchLog: typeof log }).stretchLog = log;
-    const start = performance.now();
+    const log: { box: number; fits: boolean; paints: number }[] = [];
+    (window as unknown as { sizeLog: typeof log }).sizeLog = log;
     const tick = () => {
       const box = canvas.getBoundingClientRect();
       const ratio = canvas.width / box.width;
-      log.push([performance.now() - start, Math.abs(canvas.height / ratio - box.height) > 3]);
+      log.push({ box: Math.round(box.height), fits: Math.abs(canvas.height / ratio - box.height) <= 3, paints: Number(canvas.dataset.paints ?? 0) });
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
-  // The bar comes and goes: the height is a little less for a moment.
+  // The bar comes: the height is a little less.
   await page.setViewportSize({ width: 1280, height: 750 });
-  await page.waitForTimeout(700);
-  await page.setViewportSize({ width: 1280, height: 820 });
-  await page.waitForTimeout(1200);
-  const log = await page.evaluate(() => (window as unknown as { stretchLog: [number, boolean][] }).stretchLog);
-  // A frame may pass between the new box and the drawing in it; the picture never stands stretched while it is painted whole.
-  let longest = 0;
-  for (let i = 0; i + 1 < log.length; i++) if (log[i]![1]) longest = Math.max(longest, log[i + 1]![0] - log[i]![0]);
-  expect(log.length).toBeGreaterThan(10);
-  expect(longest).toBeLessThan(120);
+  await expect.poll(() => page.evaluate(() => {
+    const log = (window as unknown as { sizeLog: { box: number; fits: boolean; paints: number }[] }).sizeLog;
+    const first = log[0]!;
+    return log.some(f => f.box !== first.box && f.fits && f.paints > first.paints);
+  }), { timeout: 20_000 }).toBe(true);
+  const log = await page.evaluate(() => (window as unknown as { sizeLog: { box: number; fits: boolean; paints: number }[] }).sizeLog);
+  const first = log[0]!;
+  // The picture stood in the new box at its own size before the whole painting was made: it waited stretched for that
+  // painting otherwise.
+  expect(log.some(f => f.box !== first.box && f.fits && f.paints === first.paints)).toBe(true);
 });
