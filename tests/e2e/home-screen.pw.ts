@@ -16,6 +16,9 @@ test("the home screen is the title and the ways in on a haze that holds still wh
   expect((await haze.screenshot()).equals(first)).toBe(true);
   await expect(page.getByRole("heading", { name: "Open Smile Design" })).toBeVisible();
   await expect(page.getByRole("button", { name: "New project", exact: true })).toBeEnabled();
+  // The top left of the home screen is the way back to the site, not the page's name a second time.
+  await expect(page.getByRole("banner").getByRole("link", { name: "Medyre", exact: true })).toHaveAttribute("href", "https://medyre.com/");
+  await expect(page.getByRole("banner").getByText("Open Smile Design", { exact: true })).toBeHidden();
 });
 
 test.describe("with motion", () => {

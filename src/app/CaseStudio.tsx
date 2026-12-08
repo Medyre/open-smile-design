@@ -5,9 +5,13 @@ import { CaseWorkspace } from "./CaseWorkspace";
 import { WorkSession } from "./WorkSession";
 import { loadCaseDesign, type CaseDesign } from "./caseDesign";
 import type { CaseAsset, CaseWorkspaceRepository, LocalCase } from "../project/caseWorkspace";
+import { Tooltip } from "../ui/controls";
 import "./caseStudio.css";
 import "./recordsAppearance.css";
 import "./signalStyle.css";
+
+/** The site this page is part of: its first page, where the page's name stands on the home screen. */
+const SITE_URL = "https://medyre.com/";
 
 function currentCaseId() {
   const id = location.hash.match(/^#case\/([a-z\d-]+)$/i)?.[1];
@@ -75,7 +79,12 @@ function Studio({ bar = true, onChange }: StudioProps) {
     }} />;
   return <div className="sd-studio" data-bare={bar ? undefined : true}>
     {bar && <header className="sd-studio-bar">
-      <div className="sd-studio-brand"><span>Open Smile Design</span></div>
+      {/* On the home screen this place is the way back to the site; past it, where leaving would lose the work,
+          it holds the page's name (`caseStudio.css` shows one of the two). */}
+      <div className="sd-studio-brand">
+        <Tooltip hint="Back to medyre.com" side="bottom"><a className="sd-studio-site" href={SITE_URL}>Medyre</a></Tooltip>
+        <span className="sd-studio-name">Open Smile Design</span>
+      </div>
     </header>}
     <CaseWorkspace hosted={!bar} initialCaseId={recordId} initialPhotos={recordsForDesign} initialAlignment={startAlignment} initialJaw={alignJaw} onSelectCase={select} onDesign={open}
       onOpenLegacyDesigns={() => { history.replaceState(null, "", "#designs"); setLegacy(true); }} />

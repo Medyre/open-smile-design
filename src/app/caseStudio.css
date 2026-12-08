@@ -13,6 +13,10 @@
 .sd-studio[data-bare]:not(:has(.sd-case-home)) { box-sizing:border-box; padding-top:var(--sd-host-top,0px); }
 .sd-studio-brand { display:inline-flex; align-items:center; gap:.65rem; }
 .sd-studio-brand {font-size:1.06rem;font-weight:600;letter-spacing:-.02em;}
+/* The home screen is titled with the page's name already: there the bar's place is the way back to the site. */
+.sd-studio-site {color:inherit;text-decoration:none;border-radius:.3rem;transition:color .2s;}
+.sd-studio-site:hover {color:#fff;}
+.sd-studio:has(.sd-case-home) .sd-studio-name, .sd-studio:not(:has(.sd-case-home)) .sd-studio-site {display:none;}
 .sd-case-home-content, .sd-case-records-content { max-width:72rem; }
 .sd-case-primary { background:var(--sd-accent); box-shadow:inset 0 1px 0 #ffffff10; min-height:2.6rem; }
 .sd-studio .sd-case-record-group h2 svg { color:var(--sd-accent-text); }
