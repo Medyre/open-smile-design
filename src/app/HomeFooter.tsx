@@ -8,6 +8,14 @@ const SITE = "https://medyre.com";
 const SOURCE_URL = "https://github.com/Medyre/open-smile-design";
 /** The repository as GitHub names it: owner and name, read from the address. */
 const SOURCE_NAME = SOURCE_URL.replace(/^https:\/\/github\.com\//, "");
+/** How many stars the repository had when the page was built: `VITE_SOURCE_STARS`, given by whoever builds the page
+ *  for a site. The page itself asks GitHub for nothing; with no number, or none yet, it shows none. */
+const SOURCE_STARS = Math.max(0, Math.floor(Number(import.meta.env.VITE_SOURCE_STARS) || 0));
+
+/** A count of stars as GitHub writes it: whole up to a thousand, then in thousands to one decimal ("1.2k"). */
+export function starCount(n: number): string {
+  return n < 1000 ? String(n) : `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+}
 
 /** GitHub's own mark, so that the way to the source is known at a glance. */
 function GithubMark() {
@@ -31,7 +39,7 @@ export function HomeFooter({ hosted = false }: { hosted?: boolean }) {
       {SOURCE_URL
         ? <a className="sd-home-repo" href={SOURCE_URL} rel="noopener" title="Source on GitHub">
           <span><GithubMark />{SOURCE_NAME}</span>
-          <span><Star aria-hidden="true" />Star</span>
+          <span><Star aria-hidden="true" />Star{SOURCE_STARS > 0 && <b>{starCount(SOURCE_STARS)}</b>}</span>
         </a>
         : <span className="sd-home-source"><GithubMark />Open source soon</span>}
     </nav>

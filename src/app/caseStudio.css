@@ -105,6 +105,7 @@
 .sd-home-repo > span + span {padding-inline:.65rem .8rem;color:var(--sd-muted);
   box-shadow:inset 1px 0 0 color-mix(in oklab,var(--sd-text) 24%,transparent);}
 .sd-home-repo > span + span svg {width:1rem;height:1rem;}
+.sd-home-repo b {font-weight:inherit;color:var(--sd-text);font-variant-numeric:tabular-nums;}
 .sd-home-legal a.sd-home-repo:hover {background:color-mix(in oklab,var(--sd-text) 9%,transparent);}
 .sd-home-repo:hover > span + span {color:var(--sd-text);}
 @media(max-width:38rem) {
