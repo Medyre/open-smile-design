@@ -8,7 +8,7 @@ and after.
 
 **[Open it in the browser](https://medyre.com/smile-design/)**
 
-Source: [github.com/blueberryoverdose/open-smile-design](https://github.com/blueberryoverdose/open-smile-design)
+Source: [github.com/Medyre/open-smile-design](https://github.com/Medyre/open-smile-design)
 
 ## What it is
 
