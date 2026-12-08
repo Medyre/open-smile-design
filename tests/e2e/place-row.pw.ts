@@ -111,10 +111,18 @@ test("three presses lay the row on a retracted photograph alone; Undo takes it b
   await shown("Before").click();
   const viewport = (await photo.boundingBox())!;
   const panY = viewport.y + 32;
+  // A photograph that fits stays whole in the scene: brought three times nearer, it can be moved until the contact
+  // is out of view.
   await page.mouse.move(viewport.x + viewport.width * 0.84, panY);
-  await page.mouse.down();
-  await page.mouse.move(viewport.x + viewport.width * 0.12, panY);
-  await page.mouse.up();
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -110);
+  await page.keyboard.up("Control");
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.move(viewport.x + viewport.width * 0.84, panY);
+    await page.mouse.down();
+    await page.mouse.move(viewport.x + viewport.width * 0.12, panY);
+    await page.mouse.up();
+  }
   const contactX = async () => {
     const camera = await shownCamera(photo);
     return CONTACT.x * camera.s + camera.x;
