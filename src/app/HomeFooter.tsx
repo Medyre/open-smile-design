@@ -3,9 +3,9 @@ import { GithubLogo } from "@phosphor-icons/react";
 /** What the page is for: the first thing the foot says, whole, from the moment the page opens. */
 const PURPOSE = "For learning and research in smile aesthetics, not for diagnosis or treatment";
 
-/** Pages of medyre.com; the source link appears once the repository is public. */
+/** Pages of medyre.com, and where the source is (the licence asks that whoever uses the page can get it). */
 const SITE = "https://medyre.com";
-const SOURCE_URL = "";
+const SOURCE_URL = "https://github.com/blueberryoverdose/open-smile-design";
 /** The credits the licences of the crown forms, the face model and the type ask for: the page's own (`licences.html`). */
 const LICENCES = `${import.meta.env.BASE_URL}licences.html`;
 
