@@ -215,13 +215,14 @@ test("a browser's bar passing does not stretch the picture: the scene is drawn a
     const canvas = [...document.querySelectorAll<HTMLCanvasElement>(".sd-scene-canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]!;
     const log: { box: number; fits: boolean; paints: number }[] = [];
     (window as unknown as { sizeLog: typeof log }).sizeLog = log;
+    // The first entry is read here and now, before the window changes: a first frame may come after that.
     const tick = () => {
       const box = canvas.getBoundingClientRect();
       const ratio = canvas.width / box.width;
       log.push({ box: Math.round(box.height), fits: Math.abs(canvas.height / ratio - box.height) <= 3, paints: Number(canvas.dataset.paints ?? 0) });
       requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    tick();
   });
   // The bar comes: the height is a little less.
   await page.setViewportSize({ width: 1280, height: 750 });
