@@ -224,6 +224,23 @@
     position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   .sd-app .sd-tools, .sd-app .sd-objects { margin-inline: .06rem; }
+  /* The photograph takes the whole width: the rails are short columns at the top and stand over its edges, where
+     the photograph of a mouth held upright has nothing (8 December 2026). Before, the scene was the strip between
+     the rails, and a retracted photograph three quarters of the phone wide. */
+  .sd-app > main.sd-scene { grid-column: 1 / -1; }
+  .sd-app > :is(.sd-objects, .sd-tools) { position: relative; z-index: 2; }
+  /* The project's name had room for two letters; it stands on the project files, one press back. */
+  .sd-app .sd-bar .sd-name { display: none; }
+}
+
+/* A finger needs about 44 px: the small controls take a press from that much around them, the drawing unchanged. */
+@media (pointer: coarse) {
+  :where(.sd-root) :where(.sd-icon-button, .sd-switch, .sd-choice-word, .sd-step-chip, .sd-records-return,
+    .sd-case-icon-button, .sd-case-link, .sd-bar-export, .sd-home-legal a, .sd-studio-site, summary) { position: relative; }
+  :where(.sd-root) :where(.sd-icon-button, .sd-switch, .sd-choice-word, .sd-step-chip, .sd-records-return,
+    .sd-case-icon-button, .sd-case-link, .sd-bar-export, .sd-home-legal a, .sd-studio-site, summary)::before {
+    content: ""; position: absolute; inset: min(0px, calc((100% - 2.75rem) / 2));
+  }
 }
 
 /* What is shown: one choice of three words, lit like a switch. */

@@ -798,6 +798,8 @@ export.
 
 ## Words that are allowed
 
+On a phone held upright (8 December 2026) the photograph in the editor takes the whole width and the short rails stand over its edges; the project’s name leaves the bar (it is on the project files); a stage’s sheet lifts the picture so the designed teeth stay above it; the small controls take a press from about 44 px around them; the chart of teeth lights the side it shows, and on a phone turned on its side stands whole.
+
 The home screen is titled “Open Smile Design”; its opening action is “New project”. At its top left stands “Medyre”, the way back to the site (8 December 2026); on the screens past it, where leaving would lose the work, that place holds the page’s name. Its foot holds still and says one thing: what the page is for (for learning and research in smile aesthetics, not for diagnosis or treatment); under it Privacy Policy, Terms of Service and the source link, and no other statement. The project files screen offers a retracted frontal photo and a smiling portrait with short, sourced capture instructions; scans are named only behind `?scans`, labelled by anatomy. Words name the work, not a care setting: *project*, *photo*, *teeth to design*, the *person* in the photo, *design*, *before* / *after*. Not: patient, case, treatment, clinic, clinical, diagnosis, consultation, presentation to a patient, laboratory, lab sheet, prescription. Use captions, control names, measured values and actionable errors. Keep decorative eyebrow copy off the canvas.
 
 ## What the tool is for

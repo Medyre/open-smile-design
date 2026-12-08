@@ -105,3 +105,4 @@
     .sd-treatment-scope__sides { display: flex; gap: 0.3rem; margin-block-end: 0.4rem; }
   }
 }
+.sd-treatment-scope__sides[hidden] { display: none !important; }

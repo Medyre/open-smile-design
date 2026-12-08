@@ -200,6 +200,9 @@ test.describe("a phone held upright", () => {
       if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) overlaps.push(`${a.selector} × ${b.selector}`);
     }
     expect(overlaps).toEqual([]);
+    // The photograph takes the whole width of the phone; the rails stand over its edges.
+    const scene = (await page.locator("main.sd-scene").boundingBox())!;
+    expect(scene.width).toBeGreaterThanOrEqual(388);
   });
 });
 

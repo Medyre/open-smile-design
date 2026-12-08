@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Tooltip } from "../ui/controls";
 import { CHART_TEETH, CHART_VIEWBOX } from "./treatmentChartShapes";
 import "./treatmentScopePicker.css";
@@ -39,6 +39,21 @@ function inChartOrder(selected: Set<number>) {
 
 export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) {
   const scroll = useRef<HTMLDivElement>(null);
+  // Which side of the chart a narrow screen shows: the side button of the shown side is lit.
+  const [shownSide, setShownSide] = useState<"right" | "left" | "whole" | null>("right");
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    const read = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      setShownSide(max <= 2 ? "whole" : el.scrollLeft <= 2 ? "right" : el.scrollLeft >= max - 2 ? "left" : null);
+    };
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    const sized = new ResizeObserver(read);
+    sized.observe(el);
+    return () => { el.removeEventListener("scroll", read); sized.disconnect(); };
+  }, []);
   const shade = "sd-chart-shade-" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const anchor = useRef<number | null>(null);
   // A press on a tooth and a drag over others paints them all the way the first one went:
@@ -114,10 +129,11 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
 
   return (
     <div className="sd-treatment-scope" role="group" aria-label="Teeth to design">
-      {/* On a narrow screen the chart scrolls; these bring one side of the person's mouth into view. */}
-      <div className="sd-treatment-scope__sides" role="group" aria-label="Show chart side">
+      {/* On a narrow screen the chart scrolls; these bring one side of the person's mouth into view, and the one of
+          the side on screen is lit. A chart that stands whole has none. */}
+      <div className="sd-treatment-scope__sides" role="group" aria-label="Show chart side" hidden={shownSide === "whole"}>
         <Tooltip hint="Bring the person's right side of the chart, 11 to 18, into view" side="bottom">
-          <button type="button" className="sd-step-chip" onClick={() => scroll.current?.scrollTo({ left: 0 })}>
+          <button type="button" className="sd-step-chip" aria-pressed={shownSide === "right"} onClick={() => scroll.current?.scrollTo({ left: 0 })}>
             Right side
           </button>
         </Tooltip>
@@ -125,6 +141,7 @@ export function TreatmentScopePicker({ value, onChange, availableFdis }: Props) 
           <button
             type="button"
             className="sd-step-chip"
+            aria-pressed={shownSide === "left"}
             onClick={() => scroll.current?.scrollTo({ left: scroll.current.scrollWidth })}
           >
             Left side

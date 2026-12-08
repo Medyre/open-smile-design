@@ -266,7 +266,7 @@ export function Scene(props: SceneProps) {
     beforePanel.current = null;
     store.set({ cam, atFit });
   };
-  const toothPanel = () => rootRef.current?.closest("main.sd-scene")?.querySelector<HTMLElement>(":scope > :is(.sd-tooth-window, .sd-aesthetic-window)");
+  const toothPanel = () => rootRef.current?.closest("main.sd-scene")?.querySelector<HTMLElement>(":scope > :is(.sd-tooth-window, .sd-aesthetic-window, .sd-library-window, .sd-scope-stage-window)");
   const clearOfToothPanel = (cam: Camera, atFit: boolean) => {
     const { revealTooth, asleep, display, plan } = propsRef.current;
     const sheet = window.matchMedia("(max-width: 780px)").matches;
