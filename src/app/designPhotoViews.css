@@ -9,10 +9,13 @@
 .sd-photo-pane:hover .sd-pane-alone,.sd-pane-alone:focus-visible,.sd-pane-alone[aria-pressed="true"] {opacity:1;}
 .sd-pane-alone:hover:not(:disabled) {color:var(--sd-text);background:var(--sd-surface);}
 .sd-pane-alone:disabled {display:none;}
-/* The photograph a stage does not work on: a thumbnail in the corner that swaps in on a press. */
-.sd-pane-thumb {position:absolute;z-index:2;left:.65rem;bottom:.65rem;display:block;padding:0;overflow:hidden;border-radius:var(--sd-radius-md);background:var(--sd-scene);box-shadow:0 0 0 1px var(--sd-frame-well),0 .3rem 1rem rgb(8 4 8 / .45);transition:box-shadow var(--sd-quick) var(--sd-ease);}
-.sd-pane-thumb img {display:block;max-width:8.5rem;max-height:6rem;width:auto;height:auto;}
-.sd-pane-thumb[data-photo="portrait"] img {max-height:7rem;}
+/* Next to the framing control on the objects rail. Neither photograph covers the work. */
+.sd-photo-dock:empty { display: none; }
+.sd-photo-dock { margin-top: .32rem; }
+.sd-app .sd-thumb:has(svg) { display:grid; place-items:center; font-size:1.35rem; color:var(--sd-text); background:var(--sd-surface-raised); }
+.sd-pane-thumb {position:relative;display:block;padding:0;overflow:hidden;border-radius:var(--sd-radius-md);background:var(--sd-scene);box-shadow:0 0 0 1px var(--sd-frame-well),0 .3rem 1rem rgb(8 4 8 / .45);transition:box-shadow var(--sd-quick) var(--sd-ease);}
+.sd-pane-thumb img {display:block;inline-size:2.75rem;block-size:2.75rem;object-fit:cover;}
+
 .sd-pane-thumb[data-mirror] img {scale:-1 1;}
 .sd-pane-thumb:hover,.sd-pane-thumb:focus-visible {box-shadow:0 0 0 2px var(--sd-accent-edge),0 .3rem 1rem rgb(8 4 8 / .45);}
 @media(max-width:48rem) {

@@ -150,6 +150,24 @@ export function createNaturalContour(
   return regenerateTooth({ ...tooth, outline, form: record }, { carriedFrom: tooth });
 }
 
+/**
+ * A small wear facet for the two upper canines of a new photograph. Shape the
+ * actual library mesh before fitting, so the outline, light and controls agree.
+ * The empty edit mask leaves these choices free to follow the age control.
+ * Never used to open a saved file or to switch the library.
+ */
+export function firstCanines(plan: ViewPlan): ViewPlan {
+  const teeth = plan.teeth.map(tooth => {
+    if ((tooth.fdi !== 13 && tooth.fdi !== 23) || !tooth.form || !isNaturalTooth(tooth)
+      || tooth.origin !== "proposed" || isEditLocked(tooth) || tooth.pose3d) return tooth;
+    const { params } = tooth.form;
+    if (params.wear !== undefined || params.cuspAngleDeg !== undefined || params[SHAPE_EDITS_KEY] !== undefined) return tooth;
+    const form = { ...tooth.form, params: { ...params, wear: .32, cuspAngleDeg: 114, [SHAPE_EDITS_KEY]: 0 } };
+    return regenerateTooth({ ...tooth, form }, { carriedFrom: tooth });
+  });
+  return teeth.some((t, i) => t !== plan.teeth[i]) ? { ...plan, teeth } : plan;
+}
+
 export function createLibraryContour(tooth: ToothDesign, family: CrownFamily): ToothDesign {
   if (!isCrownFdi(tooth.fdi) || isEditLocked(tooth) || tooth.pose3d) return tooth;
   const frame = toothFrame(tooth.outline);

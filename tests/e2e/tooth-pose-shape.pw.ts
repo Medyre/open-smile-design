@@ -198,6 +198,7 @@ test("Single | Pair is a field of the tooth's window, nothing comes up beside it
   await expect(page.locator(".sd-scene-handle")).toHaveCount(0);
   // Back in After, with the window closed, the points and the choice over the scene's corner are there again.
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", {name: "Design parameters"})).toHaveCount(0);
   await shown.getByText("After", { exact: true }).click();
   await expect(page.locator(".sd-scene-dot").first()).toBeVisible();
 });

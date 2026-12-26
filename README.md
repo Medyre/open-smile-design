@@ -10,6 +10,24 @@ and after.
 
 Source: [github.com/Medyre/open-smile-design](https://github.com/Medyre/open-smile-design)
 
+## What's new in v0.1.0 · 26 December 2026
+
+Choose **View → Smile preview** to compare the design with the original
+without guides or handles. Hold the picture to see the original, or use the
+left and right arrow keys. Zoom in to compare the same teeth at the same scale.
+
+- **More natural enamel.** Highlights and texture respond to the light in
+  the photo. The first design has softer canine tips.
+- **Better placement.** Bright reflections are less likely to be mistaken
+  for gaps between teeth. When the second image is a crop of the portrait,
+  the lips cover the teeth in both views and in the exported image.
+- **Easier editing.** Tooth silhouettes sit above their numbers. Larger shade
+  samples and a neutral background make colours easier to compare. On phones,
+  the controls leave more room for the smile.
+
+Existing `.smiledesign` files keep their saved outlines.
+[Read the release notes](https://github.com/Medyre/open-smile-design/releases/tag/v0.1.0).
+
 ## What it is
 
 - **For study.** For dental students and dentists who study smile aesthetics.

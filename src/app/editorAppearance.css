@@ -40,6 +40,16 @@
   padding-inline-start: calc(clamp(.65rem, 1.6vw, 1.65rem) + var(--sd-host-lead, 0px));
 }
 .sd-app .sd-design-heading { min-inline-size: 0; }
+/* A neutral surround while comparing shades. The photograph itself is never filtered. */
+.sd-app[data-stage="colour"] { background: #232326; }
+.sd-app[data-stage="colour"] > .sd-home-haze-slot > .sd-home-haze { visibility: hidden; }
+.sd-app[data-stage="colour"] .sd-aesthetic-window {
+  --sd-surface: #2b2b30;
+  --sd-surface-sunk: #1f1f24;
+  --sd-surface-hover: #424248;
+  --sd-line: #47474e;
+  --sd-muted: #cecbd0;
+}
 /* The way back reads as on the pages before: an arrow and its words, no box. */
 .sd-app .sd-records-return {
   flex: none;
@@ -127,6 +137,16 @@
 .sd-app :is(.sd-tooth[aria-pressed="true"], .sd-icon-button[data-active], .sd-switch[data-on]) {
   color: var(--sd-text);
   background: var(--sd-accent);
+}
+.sd-app .sd-tools .sd-icon-button[data-active] { position: relative; }
+.sd-app .sd-tools .sd-icon-button[data-active]::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 32%;
+  inline-size: .16rem;
+  border-radius: var(--sd-radius-pill);
+  background: var(--sd-accent-text);
 }
 .sd-app .sd-rail button:focus-visible { outline-offset: -2px; }
 .sd-app .sd-switch[data-on]:hover:not(:disabled) { color: var(--sd-text); }
@@ -224,6 +244,13 @@
     position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   .sd-app .sd-tools, .sd-app .sd-objects { margin-inline: .06rem; }
+  /* The rail overlaps the portrait here. Keep its ink legible over both skin and hair. */
+  .sd-app > .sd-tools {
+    background: rgb(34 21 36 / 94%);
+    box-shadow: 0 .25rem 1rem rgb(10 6 12 / 18%);
+  }
+  .sd-app .sd-tooth-scope-quick { inset-inline-end: calc(var(--sd-rail-side) + .45rem); }
+  .sd-app .sd-tools .sd-icon-button:has(.sd-tool-caption) { block-size: 2.84rem; gap: .1rem; }
   /* The photograph takes the whole width: the rails are short columns at the top and stand over its edges, where
      the photograph of a mouth held upright has nothing (8 December 2026). Before, the scene was the strip between
      the rails, and a retracted photograph three quarters of the phone wide. */
@@ -231,6 +258,19 @@
   .sd-app > :is(.sd-objects, .sd-tools) { position: relative; z-index: 2; }
   /* The project's name had room for two letters; it stands on the project files, one press back. */
   .sd-app .sd-bar .sd-name { display: none; }
+}
+
+@media (max-width: 23rem) {
+  .sd-app .sd-bar-export { padding-inline: .7rem; margin-inline-start: .12rem; }
+  .sd-app .sd-bar-actions { gap: 0; }
+  .sd-app .sd-records-return { font-size: var(--sd-text-sm); gap: .25rem; padding-inline: 0; }
+  .sd-app .sd-display .sd-switch { min-inline-size: 1.68rem; }
+  .sd-app .sd-display .sd-choice-word { padding-inline: .3rem; font-size: var(--sd-text-xs); }
+}
+@media (max-width: 35rem) and (max-height: 45rem) {
+  .sd-app .sd-tools .sd-icon-button:has(.sd-tool-caption) { block-size: 2.75rem; }
+  .sd-app .sd-tools .sd-tool-caption { display: none; }
+  .sd-app > .sd-tools { max-block-size: 36vh; }
 }
 
 /* A finger needs about 44 px: the small controls take a press from that much around them, the drawing unchanged. */
@@ -366,7 +406,7 @@
    the teeth of the design in the next. */
 .sd-stage-strip {
   position: sticky;
-  top: -1rem;
+  top: 2.42rem;
   z-index: 2;
   display: grid;
   gap: .45rem;
@@ -378,9 +418,9 @@
 .sd-app .sd-window .sd-stage-strip { background: inherit; }
 .sd-stage-parts { display: flex; gap: .1rem; padding: .14rem; border-radius: 999px; background: var(--sd-frame-well); }
 .sd-stage-parts button {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-inline-size: 0;
-  block-size: 1.95rem;
+  block-size: 2rem;
   border-radius: 999px;
   color: var(--sd-muted);
   font-size: var(--sd-text-xs);
@@ -390,22 +430,55 @@
 .sd-stage-parts button:hover:not(:disabled) { color: var(--sd-text); background: var(--sd-frame-hover); }
 .sd-stage-parts button[aria-pressed="true"] {
   color: var(--sd-text);
-  background: #1b131b;
+  background: var(--sd-accent);
+  box-shadow: inset 0 0 0 1px var(--sd-accent-edge);
 }
 .sd-stage-parts button:disabled { opacity: .4; }
 .sd-app .sd-stage-strip .sd-teeth {
-  flex-direction: row;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
   justify-content: center;
-  gap: .1rem;
+  gap: .12rem;
   margin: 0;
 }
-.sd-app .sd-stage-strip .sd-teeth-item { flex-direction: row; }
-.sd-app .sd-stage-strip .sd-teeth { flex-wrap: nowrap; }
-.sd-app .sd-stage-strip .sd-teeth:has(> :nth-child(13)) { flex-wrap: wrap; }
-.sd-app .sd-stage-strip .sd-teeth-item { flex: 0 1 1.85rem; min-inline-size: 0; }
-.sd-app .sd-stage-strip .sd-tooth { inline-size: 100%; min-inline-size: 1.35rem; block-size: 1.6rem; min-block-size: 0; border-radius: .3rem; }
-.sd-app .sd-stage-strip .sd-teeth-mid { inline-size: 1px; block-size: 1rem; margin: 0 .3rem; opacity: 1; background: var(--sd-line); }
+.sd-app .sd-stage-strip .sd-teeth-item { flex: 0 0 2.1rem; position: relative; }
+.sd-app .sd-stage-strip .sd-tooth {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .14rem;
+  inline-size: 100%;
+  block-size: 2.88rem;
+  border-radius: var(--sd-radius-sm);
+  font-size: var(--sd-text-sm);
+}
+.sd-app .sd-stage-strip .sd-tooth svg {
+  inline-size: 1.28rem;
+  block-size: 1.28rem;
+  fill: var(--sd-frame-hover);
+  stroke: currentColor;
+  stroke-width: .64;
+  stroke-linejoin: round;
+}
+.sd-app .sd-stage-strip .sd-tooth[aria-current="true"] { box-shadow: inset 0 0 0 1.5px var(--sd-accent-text); }
+.sd-app .sd-stage-strip .sd-tooth[aria-pressed="true"] svg { fill: currentColor; }
+.sd-app .sd-stage-strip .sd-teeth-mid {
+  position: absolute;
+  inset-inline-start: -.1rem;
+  inset-block-start: 20%;
+  inline-size: 1px;
+  block-size: 60%;
+  margin: 0;
+  opacity: 1;
+  background: var(--sd-line);
+}
+/* A long selection or a short sheet still leaves room for the actual controls. */
+.sd-app .sd-stage-strip:has(.sd-teeth-item:nth-child(8)) .sd-teeth-item { flex-basis: 1.6rem; }
+.sd-app .sd-stage-strip:has(.sd-teeth-item:nth-child(8)) .sd-tooth { block-size: 1.8rem; }
+.sd-app .sd-stage-strip:has(.sd-teeth-item:nth-child(8)) .sd-tooth svg { display: none; }
+@media (max-height: 40rem), (max-width: 48.75rem) {
+  .sd-stage-strip { position: static; }
+}
+.sd-stage-strip:has(.sd-teeth-item:nth-child(15)) { position: static; }
 
 /* The few numbers a smile is judged by. */
 .sd-measures { display: grid; margin: 0; }

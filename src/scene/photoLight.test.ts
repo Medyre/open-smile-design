@@ -4,6 +4,8 @@ import { scaleArchLength } from "./edit";
 import { shadeEnamel } from "./paintAfter";
 import {
   constrainTintToNaturalEnamel,
+  temperReflectedRed,
+  readFlashProfile,
   enamelUnderCrownsFromPixels,
   teethMiddleFromPixels,
   estimateFineNoise,
@@ -219,6 +221,39 @@ describe("the light estimate against the photo's own teeth", () => {
     return { l: lab.l, a: lab.c * Math.cos(rad), b: lab.c * Math.sin(rad) };
   };
   const unit = (t: readonly number[]) => 0.2126 * t[0]! + 0.7152 * t[1]! + 0.0722 * t[2]!;
+
+  it("reads a narrow flash from the upper part of the enamel, independent of exposure", () => {
+    const positions = Array.from({ length: 100 }, (_, i) => (i + 0.5) / 100);
+    const samples = positions.map((t) => t >= 0.2 && t < 0.3 ? 0.95 : 0.5);
+    for (const gain of [1, 0.65]) {
+      const profile = readFlashProfile(samples.map((l) => gain * l), positions, 0.5 * gain, positions.map(t => t - 0.1));
+      expect(profile?.mesial).toBeCloseTo(0.15, 5);
+      expect(profile?.level).toBeCloseTo(0.25, 5);
+      expect(profile?.spread).toBeLessThan(0.06);
+      expect(profile?.area).toBeCloseTo(0.10, 5);
+    }
+    expect(readFlashProfile(positions.map(() => 0.5), positions, 0.5)).toBeNull();
+    expect(readFlashProfile(samples.slice(18, 22), positions.slice(18, 22), 0.5)).toBeNull();
+  });
+
+  it("keeps the exposure but softens the red cast of a warm mouth under a neutral light", () => {
+    const cool = [0.96, 1, 1.06] as const, soft = [1.02, 1, 0.97] as const;
+    expect(temperReflectedRed(cool)).toEqual(cool);
+    expect(temperReflectedRed(soft)).toEqual(soft);
+    const red = [1.154, 0.965, 0.896] as const;
+    const balanced = temperReflectedRed(red);
+    expect(unit(balanced)).toBeCloseTo(unit(red), 7);
+    expect(balanced[0]).toBeGreaterThan(balanced[1]);
+    expect(balanced[1]).toBeGreaterThan(balanced[2]);
+    expect(balanced[0] - balanced[1]).toBeLessThan(0.10);
+    // The tint still follows the light as the cast grows.
+    let previous = 0;
+    for (let i = 1; i <= 40; i++) {
+      const [r, g] = temperReflectedRed([1 + i / 100, 1, 0.9]);
+      expect(r - g).toBeGreaterThan(previous);
+      previous = r - g;
+    }
+  });
 
   it("lets a yellow dentition be yellow: the estimate of the light stands", () => {
     const tint = [1, 1, 1] as const;

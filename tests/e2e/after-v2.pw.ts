@@ -69,19 +69,39 @@ test("default natural after render with gingiva, closed contacts, photo-matched 
   await download.saveAs(target);
   expect(fs.statSync(target).size).toBeGreaterThan(20_000);
   // Keep a native-pixel crop of the same publishable portrait for close review.
-  const crop = await page.evaluate(async (encoded) => {
+  const { crop, lipChange, crownChange } = await page.evaluate(async (encoded) => {
     const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))], { type: "image/png" }));
     const canvas = document.createElement("canvas");
     const width = 340, height = 160;
     canvas.width = width * 2;
     canvas.height = height;
     const ctx = canvas.getContext("2d")!;
+    const halfWidth = bitmap.width / 2;
+    const title = Math.max(24, Math.round(bitmap.width / 36));
     for (const half of [0, 1]) {
-      ctx.drawImage(bitmap, half * bitmap.width / 2 + 345, 585, width, height, half * width, 0, width, height);
+      ctx.drawImage(bitmap, half * halfWidth + 345, title + 585, width, height, half * width, 0, width, height);
     }
+    const crop = canvas.toDataURL("image/png").split(",")[1]!;
+    // The second image in this project is a detail of the same photograph
+    // (mouthCrop). Both lips are still present. The canine tips used to fall
+    // over the lower lip in this row of the export alone.
+    const detailHeight = Math.round(halfWidth * height / width);
+    canvas.width = bitmap.width;
+    canvas.height = detailHeight;
+    ctx.drawImage(bitmap, 0, detailHeight - bitmap.height);
     bitmap.close();
-    return canvas.toDataURL("image/png").split(",")[1]!;
+    const change = (x: number, y: number, w: number, h: number) => {
+      const part = (dx: number) => ctx.getImageData(dx + x, y, w, h).data;
+      const left = part(0), right = part(halfWidth);
+      let sum = 0;
+      for (let i = 0; i < left.length; i++) sum += Math.abs(right[i]! - left[i]!);
+      return sum / (w * h);
+    };
+    return { crop, lipChange: Math.max(change(341, 281, 16, 8), change(736, 286, 16, 8)),
+      crownChange: change(416, 204, 42, 35) };
   }, (await readFile(target)).toString("base64"));
+  expect(lipChange, "lower lip under both canine tips").toBeLessThan(3);
+  expect(crownChange, "enamel within the lip opening").toBeGreaterThan(4);
   const closeUpDir = evidenceDir("C");
   fs.mkdirSync(closeUpDir, { recursive: true });
   fs.writeFileSync(path.join(closeUpDir, `mouth-${browserName}.png`), Buffer.from(crop, "base64"));

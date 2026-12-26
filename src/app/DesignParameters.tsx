@@ -6,7 +6,8 @@
  * use are not offered here.
  */
 import { Check, Eyedropper } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { useId, useSyncExternalStore, type ReactNode } from "react";
+import { CHART_TEETH } from "./treatmentChartShapes";
 import { DEFAULT_SHADE, encodeLch, LCH_RANGE, lchToSrgb, presetOf, SHADE_PRESETS, shadeLch, srgbCss, stepOf, toothLch, warmthLch, warmthOf, type Lch } from "../core/shade";
 import type { ToothShade, ViewPlan } from "../core/view";
 import { PATTERN_ZENITH_DROP, type GingivalPattern } from "../scene/gingivalLine";
@@ -14,7 +15,7 @@ import type { GingivalMode } from "../scene/fitGingivalMargins";
 import { MAX_HIGHLIGHT_STRENGTH, type SurfaceCharacter } from "../teeth";
 import { Action, Button, DetailedSettings, Segmented, Slider, Tooltip } from "../ui/controls";
 import { nearestShadeStep } from "./windowValues";
-import { drawnDefaultShade } from "../scene/paintAfter";
+import { drawnDefaultShade, watchDrawnShade } from "../scene/drawnShade";
 import { ColourOptics } from "./ColourOptics";
 import "./designParameters.css";
 
@@ -59,19 +60,42 @@ function ToothDot({ lch }: { lch: Lch }) {
   return <span className="sd-tooth-dot" aria-hidden="true" style={{ background: srgbCss(lchToSrgb(lch)) }} />;
 }
 
+// Use the chart's central incisor for every sample. Its centre is the actual preset colour;
+// the narrow lateral shadows and incisal band stay identical from step to step.
+const central = CHART_TEETH.find(t => t.fdi === 11)!;
 function Swatch({ lch }: { lch: Lch }) {
-  // The crown seen from the front: neck a little warmer, edge greyer, as on the photo.
+  const id = useId();
   const body = srgbCss(lchToSrgb(lch));
   const neck = srgbCss(lchToSrgb({ l: lch.l - 4, c: lch.c + 5, h: lch.h - 4 }));
   const edge = srgbCss(lchToSrgb({ l: lch.l - 12, c: 2.5, h: 250 }));
-  return <span className="sd-shade-swatch" aria-hidden="true"
-    style={{ background: `linear-gradient(to bottom, ${neck} 0%, ${body} 35%, ${body} 72%, ${edge} 100%)` }} />;
+  return (
+    <svg className="sd-shade-swatch" aria-hidden="true" viewBox="25.4 0.9 8.75 10.15">
+      <defs>
+        <linearGradient id={id + "-body"} x2="0" y2="1">
+          <stop stopColor={neck} />
+          <stop offset=".37" stopColor={body} />
+          <stop offset=".75" stopColor={body} />
+          <stop offset="1" stopColor={edge} />
+        </linearGradient>
+        <linearGradient id={id + "-sides"}>
+          <stop stopOpacity=".26" />
+          <stop offset=".19" stopOpacity="0" />
+          <stop offset=".31" stopColor="white" stopOpacity=".15" />
+          <stop offset=".46" stopColor="white" stopOpacity="0" />
+          <stop offset=".7" stopOpacity="0" />
+          <stop offset="1" stopOpacity=".22" />
+        </linearGradient>
+      </defs>
+      <path d={central.d} fill={`url(#${id}-body)`} />
+      <path d={central.d} fill={`url(#${id}-sides)`} />
+    </svg>
+  );
 }
 
 export type DesignParametersProps = {
   readonly plan: ViewPlan;
-  /** The design is made on a retracted photograph alone (its default colour is read from the person's teeth). */
-  readonly retractedAlone?: boolean;
+  /** The displayed picture. A paired design is edited in portrait coordinates even on the other photo. */
+  readonly shadePhoto: ViewPlan["photo"];
   readonly group: ParameterGroup;
   readonly onGroup: (group: ParameterGroup) => void;
   /** The arrangement fields (midline, incisal level, proportions, central width / height). */
@@ -183,9 +207,8 @@ export function DesignParameters(props: DesignParametersProps) {
   const onlyTooth = props.shadeOnlyTooth && props.activeFdi !== null;
   const target = onlyTooth && props.activeFdi !== null ? designed.find((t) => t.fdi === props.activeFdi) : designed[0];
   const shade = target?.shade;
-  // While no shade is chosen a design on a retracted photograph alone is drawn lighter than the person's own
-  // teeth by two steps, not in the ladder's default: the window shows that colour and no preset as chosen.
-  const drawnDefault = shade ? undefined : drawnDefaultShade(!!props.retractedAlone, plan.photo?.url);
+  const drawnDefault = useSyncExternalStore(watchDrawnShade, () =>
+    !shade && group === "colour" ? drawnDefaultShade(props.shadePhoto) : undefined);
   const lch = drawnDefault ?? shadeLch(shade);
   // The step the teeth stand on: the chosen one, or the step the drawn default was laid on; none for a colour off the ladder.
   const preset = drawnDefault ? stepOf(drawnDefault) : presetOf(shade ?? DEFAULT_SHADE);
@@ -233,10 +256,24 @@ export function DesignParameters(props: DesignParametersProps) {
                 hint={!preset && near.id === p.id ? `${SHADE_HINTS[p.id] ?? "Colour the designed teeth in this step"}, the step nearest to their colour now` : SHADE_HINTS[p.id] ?? "Colour the designed teeth in this step"}>
                 <button type="button" role="radio" className="sd-shade-step"
                   aria-checked={preset?.id === p.id} aria-label={p.name}
+                  tabIndex={(preset ?? near).id === p.id ? 0 : -1}
+                  onKeyDown={(event) => {
+                    if (event.altKey || event.ctrlKey || event.metaKey) return;
+                    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1
+                      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+                    if (!step) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const buttons = event.currentTarget.closest('[role="radiogroup"]')!.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+                    const next = buttons[(Array.from(buttons).indexOf(event.currentTarget) + step + buttons.length) % buttons.length]!;
+                    next.focus();
+                    next.click();
+                  }}
                   data-near={!preset && near.id === p.id ? "" : undefined}
                   onClick={() => send(p.id)}>
                   <Swatch lch={p.lch} />
                   <span>{p.name}</span>
+                  {preset?.id === p.id && <Check aria-hidden="true" weight="bold" />}
                 </button>
               </Tooltip>
             ))}

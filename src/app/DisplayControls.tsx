@@ -5,7 +5,7 @@
  * bottom rail (`PhotoDisplayRail`). Which of the two windows is open is `useDisplayWindows`.
  */
 import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
-import { CircleHalf, Eye, FlipHorizontal, ImageSquare, Stack } from "@phosphor-icons/react";
+import { ArrowsOut, CircleHalf, Eye, FlipHorizontal, ImageSquare, Stack } from "@phosphor-icons/react";
 import type { Display } from "../core/view";
 import { BottomChoice, BottomSwitch, RailGap, Tooltip, Window } from "../ui/controls";
 import { DentalSymbol, FaceLinesIcon, ToothIcon } from "../ui/icons";
@@ -43,6 +43,7 @@ export const flipLayer = (key: DisplayLayer) => (d: Display): Display => {
 
 /** The Layers and View windows, over the scene. */
 export function DisplayWindows(props: {
+  readonly onPreview?: () => void;
   readonly windows: DisplayWindowsState;
   readonly display: Display;
   readonly shown: Display;
@@ -77,6 +78,13 @@ export function DisplayWindows(props: {
     {windows.view && (
       <Window label="View settings" title="View" className="sd-view-window" onClose={windows.close}>
         <div className="sd-view-options">
+          {props.onPreview && (
+            <Tooltip hint="See the design without guides and hold the picture to see the original" side="left">
+              <button type="button" className="sd-switch sd-preview-open" aria-haspopup="dialog" onClick={props.onPreview}>
+                <span className="sd-switch-icon"><ArrowsOut aria-hidden="true" /></span><span className="sd-switch-word">Smile preview</span>
+              </button>
+            </Tooltip>
+          )}
           <BottomSwitch word="Black and white" icon={<CircleHalf weight="regular" aria-hidden="true" />}
             hint="Show the picture without colour to judge the lightness of the teeth" on={!!shown.monochrome} disabled={props.displayOff}
             onToggle={() => setDisplay(flipDisplay("monochrome"))} />

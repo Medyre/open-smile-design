@@ -9,7 +9,7 @@ import {
   SHAPE_EDITS_KEY, type CrownFdi, type CrownFormRecord,
 } from "../teeth";
 import { typeShares, typeWidthRatio } from "../teeth/morphology";
-import { applyArchSurface, applyCrownCollection, morphArch, morphSingleTooth } from "../scene/designCrowns";
+import { applyArchSurface, applyCrownCollection, firstCanines, morphArch, morphSingleTooth } from "../scene/designCrowns";
 import { proposeDemoPlan } from "../scene/propose";
 import { readLayoutSkeleton, resolveCrownSource } from "../scene/crownShape";
 import type { Point, ToothDesign, ViewPlan } from "../core/view";
@@ -99,6 +99,24 @@ describe("one natural crown and its shape parameters", () => {
     // An edit of something else leaves its shape alone.
     const wider = morphArch(old, { widthFactor: 1.02 });
     for (const tooth of wider.teeth) for (const key of MORPH_FIELDS) expect(tooth.form!.params[key]).toBeUndefined();
+  });
+
+  it("reserves the softer cusp for a new row, once, and leaves wear editable", () => {
+    const original = demo();
+    const initial = firstCanines(original);
+    expect(firstCanines(initial)).toBe(initial);
+    for (const t of original.teeth) {
+      const next = toothOf(initial, t.fdi);
+      if (t.fdi === 13 || t.fdi === 23) {
+        expect(t.form!.params.wear).toBeUndefined();
+        expect(next.form!.params.wear).toBeGreaterThan(0);
+        expect(next.form!.params[SHAPE_EDITS_KEY]).toBe(0);
+        expect(next.outline).not.toEqual(t.outline);
+      } else expect(next).toBe(t);
+    }
+    const edited = morphArch(initial, { wear: 0 });
+    expect(toothOf(edited, 13).form!.params.wear).toBe(0);
+    expect(firstCanines(edited)).toBe(edited);
   });
 
   it("tells every value apart in the keys of the geometry caches", () => {

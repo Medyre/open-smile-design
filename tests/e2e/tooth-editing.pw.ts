@@ -133,7 +133,11 @@ test("the desktop Tooth panel reveals the chosen tooth without losing the hand-s
   const tooth = outline(photo, 23);
   const centre = await centreOf(tooth);
   await page.mouse.move(centre.x, centre.y);
+  const cameraAtRest = await shownCamera(photo);
   await page.mouse.wheel(0, -180);
+  // Dispatch is asynchronous. Measure the new position only after the paint
+  // has consumed the wheel, otherwise the pan can also carry the wheel delta.
+  await expect.poll(() => shownCamera(photo)).not.toEqual(cameraAtRest);
   const box = (await photo.boundingBox())!;
   // The tooth is taken to the right edge and up to where the window stands, whatever the zoom one wheel step makes
   // (it differs between browsers): a tooth below the window is not under it and is rightly left where it is.

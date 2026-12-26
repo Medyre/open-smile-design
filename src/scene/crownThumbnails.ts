@@ -2,7 +2,10 @@
  * The pictures of crown sets and single crowns in the library windows, drawn by the same renderer as the design
  * on a dark studio background, and kept once drawn.
  */
-import type { ToothDesign } from "../core/view";
+import type { Point, ToothDesign } from "../core/view";
+import { curveThrough, sampleCurve } from "./geometry";
+import { regenerateTooth } from "./crownSkeleton";
+import { toothFrame, toothOutline } from "./teeth2d";
 import {
   activeNaturalSet,
   type NaturalSetId,
@@ -21,13 +24,45 @@ import { NEUTRAL_LIGHTING, type PhotoLighting } from "./photoLight";
 import { type Crown3dRenderItem, getRenderer, renderCrowns3d } from "./crownRender";
 
 export const THUMB_SLOTS: readonly { readonly fdi: CrownFdi; readonly apparentWidth: number; readonly zenithDrop: number; readonly tiltDeg: number }[] = [
-  { fdi: 13, apparentWidth: 0.65, zenithDrop: 0.25, tiltDeg: -4 },
-  { fdi: 12, apparentWidth: 0.74, zenithDrop: 0.78, tiltDeg: -3 },
+  { fdi: 13, apparentWidth: 0.74, zenithDrop: 0.25, tiltDeg: -4 },
+  { fdi: 12, apparentWidth: 0.86, zenithDrop: 0.78, tiltDeg: -3 },
   { fdi: 11, apparentWidth: 1.0, zenithDrop: 0, tiltDeg: -1.2 },
   { fdi: 21, apparentWidth: 1.0, zenithDrop: 0, tiltDeg: 1.2 },
-  { fdi: 22, apparentWidth: 0.74, zenithDrop: 0.78, tiltDeg: 3 },
-  { fdi: 23, apparentWidth: 0.65, zenithDrop: 0.25, tiltDeg: 4 },
+  { fdi: 22, apparentWidth: 0.86, zenithDrop: 0.78, tiltDeg: 3 },
+  { fdi: 23, apparentWidth: 0.74, zenithDrop: 0.25, tiltDeg: 4 },
 ];
+
+// Give the bright part of the face enough headroom to show the key light.
+const enamel: Oklch = { l: 0.90, c: 0.022, h: 88, a: 1 };
+const studioLighting: PhotoLighting = {
+  ...NEUTRAL_LIGHTING, exposure: 0.98, highlightCeiling: 0.95, blackFloor: 0.05, keyX: -0.42,
+};
+
+/**
+ * A scanned crown already has its arch turn in its outline. Size the visible
+ * face once, using the same frame as the renderer. Tilt about its middle so
+ * the canine and lateral do not pull away from the row at the contacts.
+ */
+export function previewOutline(
+  outline: readonly Point[], slot: (typeof THUMB_SLOTS)[number], cx: number, width: number, length: number,
+): Point[] {
+  const rad = slot.tiltDeg * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+  // A canine's body supplies its own cusp. Clip the scan's flat cervical
+  // cut to the arch of a canine, as the gingiva does in the photograph.
+  if (slot.fdi % 10 === 3) return sampleCurve(curveThrough(toothOutline(slot.fdi, {
+    zenith: { x: cx + length / 2 * sin, y: slot.zenithDrop }, width, length, tilt: rad,
+  }), true), 8).slice(0, -1);
+  const frame = toothFrame(outline);
+  return outline.map(({ x, y }) => {
+    const dx = x - frame.zenith.x, dy = y - frame.zenith.y;
+    const across = (dx * frame.v.x + dy * frame.v.y - (frame.vMin + frame.vMax) / 2) * width / frame.width;
+    const down = (dx * frame.u.x + dy * frame.u.y) * length / frame.length - length / 2;
+    return {
+      x: cx + across * cos - down * sin,
+      y: slot.zenithDrop + length / 2 + across * sin + down * cos,
+    };
+  });
+}
 
 export const thumbnailCache = new Map<string, string>();
 
@@ -42,7 +77,7 @@ export function renderCollectionThumbnail(collection: CrownCollection): string |
   const r = getRenderer();
   if (!r) return null;
 
-  const gap = 0.22;
+  const gap = 0.065;
   const placed = THUMB_SLOTS.map((slot) => {
     const form = createCollectionCrownForm(slot.fdi, collection);
     const scales = collectionClassScales(collection, slot.fdi);
@@ -56,19 +91,7 @@ export function renderCollectionThumbnail(collection: CrownCollection): string |
   const items: Crown3dRenderItem[] = placed.map(({ slot, form, width, length }) => {
     const cx = cursor + width / 2;
     cursor += width + gap;
-    const rad = (slot.tiltDeg * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-    const outline = form.outline.map(({ x, y }) => {
-      const lx = (x / form.parameters.widthMm) * width;
-      const ly = (y / form.parameters.lengthMm) * length;
-      return {
-        x: cx + lx * cos - ly * sin,
-        y: slot.zenithDrop + lx * sin + ly * cos,
-      };
-    });
-    const enamel: Oklch = { l: 0.945, c: 0.022, h: 88, a: 1 };
-    const dentin: Oklch = { l: 0.82, c: 0.058, h: 78, a: 1 };
+    const outline = previewOutline(form.outline, slot, cx, width, length);
     const tooth: ToothDesign = {
       fdi: slot.fdi,
       outline,
@@ -86,20 +109,12 @@ export function renderCollectionThumbnail(collection: CrownCollection): string |
         },
       },
     };
-    return { tooth, enamel, dentin, surface: collection.surface };
+    return { tooth, enamel, surface: collection.surface };
   });
-
-  const studioLighting: PhotoLighting = {
-    ...NEUTRAL_LIGHTING,
-    exposure: 0.96,
-    highlightCeiling: 0.94,
-    blackFloor: 0.05,
-    keyX: -0.32,
-  };
 
   const rendered = renderCrowns3d(
     items,
-    { minX: -27, minY: -1.4, maxX: 27, maxY: 13.8 },
+    { minX: -24, minY: -1.4, maxX: 24, maxY: 12.3 },
     7.5,
     collection.family,
     studioLighting,
@@ -136,8 +151,6 @@ export function renderSingleCrownThumbnail(fdi: CrownFdi, collection: CrownColle
     x: (x / form.parameters.widthMm) * width,
     y: (y / form.parameters.lengthMm) * length,
   }));
-  const enamel: Oklch = { l: 0.945, c: 0.022, h: 88, a: 1 };
-  const dentin: Oklch = { l: 0.82, c: 0.058, h: 78, a: 1 };
   const tooth: ToothDesign = {
     fdi,
     outline,
@@ -156,19 +169,11 @@ export function renderSingleCrownThumbnail(fdi: CrownFdi, collection: CrownColle
     },
   };
 
-  const studioLighting: PhotoLighting = {
-    ...NEUTRAL_LIGHTING,
-    exposure: 0.96,
-    highlightCeiling: 0.94,
-    blackFloor: 0.05,
-    keyX: -0.32,
-  };
-
   const halfW = Math.max(width * 0.72, 5.2);
   const padTop = 1.1;
   const padBottom = Math.max(length + 1.4, 12.2);
   const rendered = renderCrowns3d(
-    [{ tooth, enamel, dentin, surface: collection.surface }],
+    [{ tooth, enamel, surface: collection.surface }],
     { minX: -halfW, minY: -padTop, maxX: halfW, maxY: padBottom },
     12,
     collection.family,
@@ -201,26 +206,14 @@ export function renderNaturalCollectionThumbnail(set: NaturalSetId = activeNatur
   });
   if (placed.some((item) => item === null)) return null;
   const valid = placed.filter((item): item is NonNullable<typeof item> => item !== null);
-  const gap = 0.22;
+  const gap = 0.065;
   const totalWidth = valid.reduce((sum, item) => sum + item.width, 0) + gap * (valid.length - 1);
   let cursor = -totalWidth / 2;
 
   const items: Crown3dRenderItem[] = valid.map(({ slot, form, width, length }) => {
     const cx = cursor + width / 2;
     cursor += width + gap;
-    const rad = (slot.tiltDeg * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-    const outline = form.outline.map(({ x, y }) => {
-      const lx = (x / form.parameters.widthMm) * width;
-      const ly = (y / form.parameters.lengthMm) * length;
-      return {
-        x: cx + lx * cos - ly * sin,
-        y: slot.zenithDrop + lx * sin + ly * cos,
-      };
-    });
-    const enamel: Oklch = { l: 0.945, c: 0.022, h: 88, a: 1 };
-    const dentin: Oklch = { l: 0.82, c: 0.058, h: 78, a: 1 };
+    const outline = previewOutline(form.outline, slot, cx, width, length);
     const tooth: ToothDesign = {
       fdi: slot.fdi,
       outline,
@@ -228,20 +221,12 @@ export function renderNaturalCollectionThumbnail(set: NaturalSetId = activeNatur
       state: "designed",
       form: toNaturalCrownFormRecord(form),
     };
-    return { tooth, enamel, dentin, surface: NATURAL_SURFACE_CHARACTER };
+    return { tooth: tooth.fdi % 10 === 3 ? tooth : regenerateTooth(tooth), enamel, surface: NATURAL_SURFACE_CHARACTER };
   });
-
-  const studioLighting: PhotoLighting = {
-    ...NEUTRAL_LIGHTING,
-    exposure: 0.96,
-    highlightCeiling: 0.94,
-    blackFloor: 0.05,
-    keyX: -0.32,
-  };
 
   const rendered = renderCrowns3d(
     items,
-    { minX: -27, minY: -1.4, maxX: 27, maxY: 13.8 },
+    { minX: -24, minY: -1.4, maxX: 24, maxY: 12.3 },
     7.5,
     "ovoid",
     studioLighting,
@@ -268,8 +253,6 @@ export function renderSingleNaturalCrownThumbnail(fdi: CrownFdi): string | null 
 
   const width = form.parameters.widthMm;
   const length = form.parameters.lengthMm;
-  const enamel: Oklch = { l: 0.945, c: 0.022, h: 88, a: 1 };
-  const dentin: Oklch = { l: 0.82, c: 0.058, h: 78, a: 1 };
   const tooth: ToothDesign = {
     fdi,
     outline: form.outline,
@@ -278,19 +261,11 @@ export function renderSingleNaturalCrownThumbnail(fdi: CrownFdi): string | null 
     form: toNaturalCrownFormRecord(form),
   };
 
-  const studioLighting: PhotoLighting = {
-    ...NEUTRAL_LIGHTING,
-    exposure: 0.96,
-    highlightCeiling: 0.94,
-    blackFloor: 0.05,
-    keyX: -0.32,
-  };
-
   const halfW = Math.max(width * 0.72, 5.2);
   const padTop = 1.1;
   const padBottom = Math.max(length + 1.4, 12.2);
   const rendered = renderCrowns3d(
-    [{ tooth, enamel, dentin, surface: NATURAL_SURFACE_CHARACTER }],
+    [{ tooth, enamel, surface: NATURAL_SURFACE_CHARACTER }],
     { minX: -halfW, minY: -padTop, maxX: halfW, maxY: padBottom },
     12,
     "ovoid",

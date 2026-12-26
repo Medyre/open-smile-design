@@ -210,7 +210,12 @@ export function paintScene(p: PaintInput): void {
 }
 
 function paintLayers(p: PaintInput): void {
-  const { ctx, dpr, view, cam, image, plan } = p;
+  const { ctx, dpr, view, cam, image } = p;
+  // A detail made from the portrait is viewed through the same lips. Keep
+  // the projected crowns and their editable outlines, but use the portrait's
+  // optical pass on the pixels of this photograph.
+  const detail = p.plan.detailOpening;
+  const plan = detail ? { ...p.plan, mouthOpening: detail, teeth: crownsForRetractedPhoto(p.plan) } : p.plan;
   const W = Math.round(view.w * dpr);
   const H = Math.round(view.h * dpr);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -226,7 +231,7 @@ function paintLayers(p: PaintInput): void {
 
   const showAfter = (p.split !== null || p.after) && !p.hidden?.teeth;
   if (!showAfter) return;
-  if (p.exposedDentition || plan.exposed) {
+  if (!detail && (p.exposedDentition || plan.exposed)) {
     const teeth = crownsForRetractedPhoto(plan);
     if (!teeth.length) return;
     const extent = teeth.flatMap(t => t.outline);
@@ -534,7 +539,11 @@ function paintLayers(p: PaintInput): void {
   }
   const g = layer.getContext("2d", { willReadFrequently: true });
   if (!g) return;
-  const lighting = estimateDesignPhotoLighting(image.levels[0], plan);
+  // A close-up still uses its own measured shade. The aperture controls
+  // visibility only, not the colour reference.
+  const lighting = detail
+    ? estimateDesignPhotoLighting(image.levels[0], plan, plan.teeth.flatMap(t => t.outline), plan.teeth)
+    : estimateDesignPhotoLighting(image.levels[0], plan);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, H);
   g.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.x, dpr * cam.y);

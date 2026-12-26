@@ -4,6 +4,7 @@
  * (`ToothList`). Apart from the editor because three windows carry the same strip.
  */
 import { Tooltip } from "../ui/controls";
+import { CHART_TEETH } from "./treatmentChartShapes";
 import { crossesMidline } from "./toothOrder";
 import type { ScopeChart } from "./useScopeChart";
 import type { Stages } from "./useStages";
@@ -84,6 +85,7 @@ export function ToothList({ selection, list = false }: {
           aria-current={selectedTooth === t.fdi || undefined}
           onClick={(event) => selectFromChart(t.fdi, event)}
         >
+          {!list && <ToothSign fdi={t.fdi} />}
           {t.fdi}
         </button>
       </Tooltip>
@@ -92,4 +94,15 @@ export function ToothList({ selection, list = false }: {
   return list
     ? <ul className="sd-teeth" aria-label="Teeth">{items}</ul>
     : <div className="sd-teeth" role="group" aria-label="Teeth">{items}</div>;
+}
+
+/** Same silhouettes and left/right orientation as the selection chart. */
+function ToothSign({ fdi }: { readonly fdi: number }) {
+  const shape = CHART_TEETH.find(t => t.fdi === fdi);
+  if (!shape) return null;
+  return (
+    <svg aria-hidden="true" viewBox={`${shape.label[0] - 5.5} ${fdi < 30 ? .5 : 6.3} 11 11`}>
+      <path d={shape.d} />
+    </svg>
+  );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowsInSimple, ArrowsOutSimple } from "@phosphor-icons/react";
 import { Tooltip } from "../ui/controls";
 import type { PhotoRegistration, SceneProps, ViewPlan } from "../core/view";
@@ -13,7 +14,8 @@ export type PhotoSource = "portrait" | "retracted";
 export type DesignStage = "face" | "lips" | "teeth" | "gingiva" | "colour";
 const STAGE_PHOTO: Record<DesignStage, PhotoSource> = { face: "portrait", lips: "portrait", teeth: "retracted", gingiva: "retracted", colour: "retracted" };
 
-export function DesignPhotoViews({ pair, pickJaw = "upper", onAlign, suspended, stage = null, onPortraitShown, placingRow, gingivaPreview, photoGum, ...scene }: SceneProps & {
+export function DesignPhotoViews({ dock, pair, pickJaw = "upper", onAlign, suspended, stage = null, onPortraitShown, placingRow, gingivaPreview, photoGum, ...scene }: SceneProps & {
+  dock: HTMLDivElement | null;
   pair?: PairedPhoto; pickJaw?: "upper" | "lower"; onAlign: (jaw: "upper" | "lower") => void; suspended: boolean;
   /** The stage that is open; its photograph takes the room and the other stands as a thumbnail. */
   stage?: DesignStage | null;
@@ -119,6 +121,6 @@ export function DesignPhotoViews({ pair, pickJaw = "upper", onAlign, suspended, 
         </Tooltip>}
       </div>
     </div>
-    {thumb}
+    {thumb && dock && createPortal(thumb, dock)}
   </div>;
 }

@@ -48,7 +48,7 @@ export async function comparisonPng(plan: ViewPlan, theme: HTMLElement, waxup?: 
 }
 
 /** One photograph before and after, side by side, as one canvas. */
-async function pairRow(plan: ViewPlan, theme: HTMLElement, waxup?: WaxupLayer): Promise<HTMLCanvasElement> {
+export async function pairRow(plan: ViewPlan, theme: HTMLElement, waxup?: WaxupLayer): Promise<HTMLCanvasElement> {
   if (!plan.photo) throw new Error("A comparison requires a photo.");
   const image = await loadPhoto(plan.photo.url, false);
   const scale = Math.min(1, MAX_PORTRAIT_EDGE / Math.max(image.w, image.h));

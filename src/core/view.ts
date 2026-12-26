@@ -107,6 +107,9 @@ export type ViewPlan = {
    * opening. Set on a plan projected for showing, like `gumLine`.
    */
   readonly exposed?: boolean;
+  /** Only for a close-up from the portrait itself. Its lip outline in the detail's
+   * own pixels, derived from the current lip edits on projection and never saved. */
+  readonly detailOpening?: readonly Point[];
   /** The project has this retracted photograph and no portrait (`PairedRecord.alone`); set with `exposed`. */
   readonly exposedAlone?: boolean;
 };

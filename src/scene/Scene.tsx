@@ -104,7 +104,8 @@ function carryCrowns(ctx: CanvasRenderingContext2D, c: PaintCache, draft: ViewPl
     ctx.restore();
   }
   // On a portrait the crowns are seen inside the mouth opening only.
-  const mouth = !exposed && draft.mouthOpening.length >= 3 ? pathOf(sampleCurve(curveThrough(draft.mouthOpening, true), 8)) : null;
+  const opening = exposed ? draft.detailOpening : draft.mouthOpening;
+  const mouth = opening && opening.length >= 3 ? pathOf(sampleCurve(curveThrough(opening, true), 8)) : null;
   for (const t of inDrawingOrder(changed)) {
     const a = toothFrame(before.get(t.fdi)!.outline), b = toothFrame(t.outline);
     if (!(a.width > 1e-6 && a.length > 1e-6)) continue;

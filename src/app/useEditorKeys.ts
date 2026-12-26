@@ -61,6 +61,9 @@ export function useEditorKeys({ root, doc, tools, scans, scope, picks }: {
       // A short correction on the photo (the references, the lips) is taken back. The Teeth stage is long work:
       // there Escape only puts a window away, and taking the stage back is its Cancel.
       [tool === "lines" || tool === "mouth", () => { cancelTool(); if (panel === "proportions") setPanel(null); }],
+      // Switching between Gingiva and Colour keeps their shared window mounted.
+      // Escape must work even when focus is now on the rail or the photo.
+      [panel === "proportions", () => { doc.setMorphPreview(null); setPanel(null); }],
       [panel === "tooth", () => setPanel(null)],
     ];
     const open = e.key === "Escape" && escapes.find(([shown]) => shown);

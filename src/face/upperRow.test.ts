@@ -39,6 +39,19 @@ describe("the upper row read on a retracted photograph", () => {
     expectRow(photograph(s), s);
   });
 
+  it("keeps the contact between the centrals when a wet highlight splits across either tooth", () => {
+    // Bright streaks on the same crown once read as two sides of a dark
+    // contact, numbering a lateral as the other central or losing the row.
+    for (const [mid, offset] of [[376, -38], [396, 30], [376, 58]] as const) {
+      const s: Scene = { gum: [190, 99, 94], enamel: [198, 172, 149], below: [25, 18, 8], mid };
+      const pixels = photograph(s);
+      for (let y = 153; y < 218; y++) for (const dx of [-3, -2, -1, 2, 3]) {
+        pixels.set([248, 241, 229, 255], 4 * (y * W + mid + offset + dx));
+      }
+      expectRow(pixels, s);
+    }
+  });
+
   it("puts the midline in the middle of a diastema", () => {
     const s: Scene = { gum: PINK, enamel: IVORY, below: BLACK, diastema: 22 };
     expectRow(photograph(s), s, 2);

@@ -3,7 +3,7 @@
  * the photo's light divided out, `photoLight.ts`): the default on a retracted photograph alone
  * (`lighterThanOwn`) and the step from the person's teeth to the crowns (`crownShadeStep`).
  */
-import { SHADE_PRESETS, shadeLch } from "../core/shade";
+import { SHADE_PRESETS, shadeLch, stepNearestLightness, type Lch } from "../core/shade";
 import type { ToothShade } from "../core/view";
 import type { PhotoLighting } from "./photoLight";
 
@@ -38,6 +38,23 @@ export function lighterThanOwn(own: OwnLch, teeth?: OwnLch, lowers?: OwnLch): { 
   }
   if (teeth) { l = Math.min(l, Math.max(own.l, teeth.l + BELIEVABLE_LIGHTER)); c = Math.max(c, Math.min(own.c, teeth.c - BELIEVABLE_PALER)); }
   return { l, c, h: (h + 360) % 360 };
+}
+
+/**
+ * Choose a step by lightness, but check the saturation it brings with it.
+ * In a dim photograph the middle can be pale and still fall on the deepest
+ * step. The photo's warm light would then be added to a saturated colour.
+ * Use a chroma target no warmer than the upper enamel, even if a shadow
+ * below it was read as a lower tooth. The lightness limit takes precedence
+ * when low chroma would otherwise take a dark tooth to absolute white.
+ */
+export function initialCrownShade(own: OwnLch, middle?: OwnLch, lowers?: OwnLch): Lch {
+  const proposal = lighterThanOwn(own, middle, lowers);
+  const step = SHADE_PRESETS[1]!.lch.c - SHADE_PRESETS[0]!.lch.c;
+  const chroma = Math.max(own.c - step, Math.min(own.c, proposal.c));
+  const closest = SHADE_PRESETS.reduce((a, b) => Math.abs(a.lch.c - chroma) <= Math.abs(b.lch.c - chroma) ? a : b);
+  const limit = Math.min(own.l, middle?.l ?? own.l) + BELIEVABLE_LIGHTER;
+  return stepNearestLightness(Math.max(proposal.l, Math.min(closest.lch.l, limit))).lch;
 }
 
 export type ShadeStep = {

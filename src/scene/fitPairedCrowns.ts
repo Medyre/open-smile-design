@@ -245,6 +245,49 @@ type RawObservation = {
   readonly manual: boolean;
 };
 
+/**
+ * On a retracted photograph the measured edge lies at the middle of
+ * each tooth. A curved corner that ends exactly at this level can leave
+ * a second, bright rim at its sides. Give the two like crowns the same
+ * small allowance when the photograph shows an open space beneath both.
+ *
+ * Use the photograph's pixels (a retracted photograph alone). The
+ * allowance is no more than a quarter of the clear space or 2.5% of the
+ * crown's length, whichever is less. The lateral and canine never gain
+ * more than the centrals, preserving the steps of the front row. The
+ * necks do not move. No painting outside a crown is needed.
+ */
+function coverFreeEdges(
+  anchors: Map<number, CrownAnchors>, raw: ReadonlyMap<number, RawObservation>,
+  lower: NonNullable<PairedPhoto["lowerRow"]>,
+): void {
+  if (lower.cover.length) return;
+  const allowance = (fdi: number) => {
+    const a = anchors.get(fdi), own = raw.get(fdi);
+    if (!a || !own?.edge || own.manual) return 0;
+    const length = a[1].y - a[0].y, width = Math.abs(a[3].x - a[2].x);
+    const difference = own.edge.y - a[1].y;
+    // An edge far from the proposed arc is not a narrow exposed rim.
+    if (!(length > 6 && width > 4) || Math.abs(difference) > 0.05 * length) return 0;
+    const below = lower.edge.filter(p => Math.abs(p.x - a[1].x) < width * 0.3);
+    const free = below.filter(p => p.free);
+    if (free.length < 5 || free.length < 0.85 * below.length) return 0;
+    const clearance = Math.min(...below.map(p => p.y)) - a[1].y;
+    return Math.max(0, Math.min(0.025 * length, 0.25 * clearance));
+  };
+  const front = Math.min(allowance(11), allowance(21));
+  if (front < 0.5) return;
+  for (const [right, left] of [[11, 21], [12, 22], [13, 23]] as const) {
+    const extra = right === 11 ? front : Math.min(front, allowance(right), allowance(left));
+    if (extra < 0.5) continue;
+    for (const fdi of [right, left]) {
+      const [neck, edge, l, r] = anchors.get(fdi)!;
+      const at = (p: Point, share: number): Point => ({ x: p.x, y: p.y + share * extra });
+      anchors.set(fdi, [neck, at(edge, 1), at(l, 0.5), at(r, 0.5)]);
+    }
+  }
+}
+
 function chooseConsistent(a: number, b: number, expected?: number): number {
   const lo = Math.min(a, b), hi = Math.max(a, b);
   if (lo >= 0.8 * hi) return (a + b) / 2;
@@ -776,6 +819,26 @@ export function fitPairedCrowns(plan: ViewPlan, pair: PairedPhoto, context: View
   }
   if (general && pair.ownCanines?.length) coverOwnCanine(targetAnchors, pair.ownCanines, raw);
 
+  // The same exposure, with too little of the next tooth to read both
+  // contacts. If the visible canine is nearly as wide as the proposal,
+  // let its outside edge clear the old enamel. The inner contact, height,
+  // measured teeth and the other side stay put.
+  const portraitFromDetail = pair.portraitFromDetail;
+  if (portraitFromDetail && !pair.alone) for (const own of pair.ownCanines ?? []) {
+    const fdi = own.fdi, a = targetAnchors.get(fdi);
+    if ((fdi !== 13 && fdi !== 23) || !a || !own.verdict.usable || raw.has(fdi) || own.outline.length < 8) continue;
+    const width = Math.abs(a[3].x - a[2].x);
+    const xs = own.outline.map(p => transformPoint2(portraitFromDetail, p).x);
+    const observed = Math.max(...xs) - Math.min(...xs);
+    if (observed < 0.75 * width || observed > 1.25 * width) continue;
+    const distance = fdi === 13 ? a[2].x - Math.min(...xs) : Math.max(...xs) - a[3].x;
+    if (!(distance > 0 && distance < 0.25 * width)) continue;
+    const dx = (fdi === 13 ? -1 : 1) * Math.min(distance + 0.03 * width, 0.18 * width);
+    const shift = (point: Point, amount: number) => ({ ...point, x: point.x + amount });
+    targetAnchors.set(fdi, [shift(a[0], dx / 2), shift(a[1], dx / 2),
+      fdi === 13 ? shift(a[2], dx) : a[2], fdi === 23 ? shift(a[3], dx) : a[3]]);
+  }
+  if (general && pair.lowerRow) coverFreeEdges(targetAnchors, raw, pair.lowerRow);
   const occlusal = observedOcclusalLine(plan);
   for (const fdi of scopeFdis) {
     if (!eligible.has(fdi)) continue;

@@ -811,3 +811,25 @@ a consultation; the picture is an illustration, not a promised result. The
 canines to the sixes are meant to look satisfactory, not perfect. The words on
 screen keep to that (see "Words that are allowed"). Saving is one file on the
 computer (⌘S); nothing is kept in the browser and nothing is sent anywhere.
+
+## Reviewing the picture
+
+On the first row of a new project the upper canines start with a small wear facet and a slightly more open cusp.
+These are ordinary form values and the age control can change them. The library, saved outlines and hand edits stay
+as drawn. The active photograph supplies its own first shade. In a dim picture a warm shadow under the row must not
+turn neutral upper enamel orange.
+
+The two picture controls sit together on the left. One changes the framing, the other swaps the pictures. When
+the swap already shows the portrait, the framing control shows corners instead of a second portrait. In Teeth the
+front row has the same little silhouettes as the selection chart. Long rows use numbers so the controls remain
+reachable. In Colour the field surrounding the photo is neutral and shape grips leave the enamel clear. The seven
+shade steps, four above three, carry the same central outline with a warmer neck and a cooler edge. A tick means
+the exact step. A near step has an edge and the approximation sign. The arrows move along the ladder.
+
+View → Smile preview opens the same before and after pictures as the comparison image, one at a time, without
+guides. Hold the picture for the original, or use the two choices or the left and right arrows. The magnifier takes
+the same crop around the designed teeth on both pictures. With a pair choose between Portrait and Retracted.
+Escape or the close button returns to the unchanged working view.
+
+If the second photograph is demonstrably a crop of the portrait, its lips still cover the crowns. A faint continuation
+of the contour beyond the lip keeps the hidden part editable. An independent retracted photo keeps its own opening.

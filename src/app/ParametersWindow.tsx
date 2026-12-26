@@ -21,6 +21,7 @@ import type { GingivalPreview } from "./useDesignEdits";
 import { gingivalPatternOf, rowFromGuides } from "./windowValues";
 
 export function ParametersWindow(props: {
+  readonly portraitShown: boolean;
   readonly title: string | undefined;
   readonly group: ParameterGroup;
   readonly onGroup: (group: ParameterGroup) => void;
@@ -65,7 +66,7 @@ export function ParametersWindow(props: {
       title={props.title} onClose={() => { setMorphPreview(null); setPanel(null); }}>
       {(group === "arrangement" || group === "form") && props.strip}
       <DesignParameters
-        retractedAlone={!!activePair?.alone}
+        shadePhoto={activePair && (activePair.alone || !props.portraitShown) ? activePair.photo : plan.photo}
         plan={plan}
         group={group}
         onGroup={props.onGroup}

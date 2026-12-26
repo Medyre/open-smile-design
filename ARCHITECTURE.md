@@ -174,3 +174,13 @@ export: `src/scan/`, `src/alignment/`, `src/placement/`, `src/waxup/`,
 ## Other folders
 
 - `scripts/` — the chart builder, the side-teeth builder, panel tools.
+
+### Picture review and colour
+
+The file comparison and the temporary preview (`app/SmilePreview.tsx`) share `pairRow` in `export/comparison.ts`.
+Only an in-memory canvas is used. The editor stays mounted. No extra view state is written to a project.
+`scene/drawnShade.ts` keys a light estimate by its photograph object. The controls observe just the onscreen
+photograph. Repainting the other half of a pair no longer changes the readout.
+`scene/portraitDetail.ts` checks the surroundings of the mouth in registered coordinates, with the photographs
+in memory. A confirmed detail derives its lip curve from the current portrait through the registration matrix.
+The test never assigns a lip mask to an independent retracted photo merely because the teeth match.

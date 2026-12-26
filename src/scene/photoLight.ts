@@ -100,6 +100,8 @@ export type PhotoLighting = {
    * 1.3 times its median): a broad soft light leaves much of it, a small hard one little.
    */
   readonly highlightShare?: number;
+  /** Measured location and spread of the sharp flash on the front teeth. */
+  readonly flashProfile?: FlashProfile;
   /**
    * The same photograph: how the person's own canines differ from their centrals (CIELAB ΔL*, Δa*, Δb*, the
    * light divided out), read under the placed crowns; the designed canines and premolars take that step,
@@ -310,7 +312,44 @@ export function portraitSheenShare(image: SampleableImage, centrals: readonly (r
   return enamelUnderCrowns(image, centrals)?.sheenShare ?? null;
 }
 
-function enamelUnderCrowns(image: SampleableImage, outlines: readonly (readonly Point[])[]): { readonly rgb: readonly [number, number, number]; readonly middle: readonly [number, number, number] | null; readonly neckLight: number | null; readonly edgeLight: number | null; readonly neckChroma: number | null; readonly neckHue: number | null; readonly highlightShare: number | null; readonly sheenShare: number | null } | null {
+/** Fractions of a crown's length from the neck, and of its visible area. */
+type FlashProfile = {
+  readonly level: number;
+  readonly spread: number;
+  readonly area: number;
+  /** Offset from the centre in crown widths, positive towards the midline. */
+  readonly mesial: number;
+};
+
+/**
+ * Where a small light source is mirrored on the wet enamel. Keep only
+ * moments of the bright signal across the row. A moved tooth still has
+ * its own reflections without projecting the old surface onto it.
+ * All luminances are linear, with the upper quartile as a diffuse reference.
+ */
+export function readFlashProfile(
+  luma: readonly number[], heights: readonly number[], upper: number, offsets?: readonly number[],
+): FlashProfile | null {
+  if (luma.length < 30 || upper <= 0) return null;
+  const threshold = Math.max(0.25, upper * 1.22);
+  let count = 0, total = 0, first = 0, second = 0, across = 0;
+  for (let i = 0; i < luma.length; i++) {
+    const weight = luma[i]! - threshold;
+    const v = heights[i]!;
+    if (!(weight > 0 && v > 0.03 && v < 0.94)) continue;
+    count++;
+    total += weight;
+    first += v * weight;
+    across += (offsets?.[i] ?? 0) * weight;
+    second += v * v * weight;
+  }
+  if (count < 5 || total < 1e-6) return null;
+  const level = first / total;
+  const spread = Math.sqrt(Math.max(0, second / total - level * level));
+  return { level, spread, area: count / luma.length, mesial: clamp(across / total, -0.3, 0.3) };
+}
+
+function enamelUnderCrowns(image: SampleableImage, outlines: readonly (readonly Point[])[]): { readonly rgb: readonly [number, number, number]; readonly middle: readonly [number, number, number] | null; readonly neckLight: number | null; readonly edgeLight: number | null; readonly neckChroma: number | null; readonly neckHue: number | null; readonly highlightShare: number | null; readonly sheenShare: number | null; readonly flashProfile: FlashProfile | null } | null {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const o of outlines) for (const p of o) { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); }
   const bw = maxX - minX, bh = maxY - minY;
@@ -325,11 +364,19 @@ function enamelUnderCrowns(image: SampleableImage, outlines: readonly (readonly 
   ctx.drawImage(image, minX, minY, bw, bh, 0, 0, w, h);
   const data = ctx.getImageData(0, 0, w, h).data;
   const px: [number, number, number][] = [];
-  const neck: number[] = [], middle: number[] = [], edge: number[] = [], all: number[] = [];
+  const neck: number[] = [], middle: number[] = [], edge: number[] = [], all: number[] = [], heights: number[] = [];
   const neckRgb: [number, number, number][] = [], middleRgb: [number, number, number][] = [];
   const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   // Height within each crown, 0 at its zenith (the top of an upper crown).
-  const tops = outlines.map((o) => [Math.min(...o.map((p) => p.y)), Math.max(...o.map((p) => p.y))] as const);
+  const offsets: number[] = [];
+  const boxes = outlines.map((o) => {
+    const xs = o.map((p) => p.x), ys = o.map((p) => p.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const middle = (x0 + x1) / 2;
+    // Only use direction if faces stand on both sides of the row.
+    const sign = outlines.length < 2 ? 0 : Math.sign((minX + maxX) / 2 - middle);
+    return { top: Math.min(...ys), bottom: Math.max(...ys), middle, across: sign / Math.max(1e-3, x1 - x0) };
+  });
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const X = minX + ((x + 0.5) / w) * bw, Y = minY + ((y + 0.5) / h) * bh;
     const k = outlines.findIndex((o) => pointInPolygon(X, Y, o));
@@ -341,10 +388,13 @@ function enamelUnderCrowns(image: SampleableImage, outlines: readonly (readonly 
     const peak = Math.max(...rgb);
     if (((rgb[0] - rgb[1]) - 0.85 * Math.max(0, rgb[1] - rgb[2])) / Math.max(1e-3, peak) > 0.2 || peak < 0.15) continue;
     const yLin = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+    const box = boxes[k]!;
+    const t = (Y - box.top) / Math.max(1e-3, box.bottom - box.top);
+    offsets.push((X - box.middle) * box.across);
     all.push(yLin);
-    // Enamel-coloured, not a highlight: its luminance by height.
+    heights.push(t);
+    // The light reads the clipped pixels too. The thirds use enamel only.
     if (peak > 0.97) continue;
-    const t = (Y - tops[k]![0]) / Math.max(1e-3, tops[k]![1] - tops[k]![0]);
     if (t >= 0.10 && t <= 0.25) { neck.push(yLin); neckRgb.push(rgb); } else if (t >= 0.35 && t <= 0.65) { middle.push(yLin); middleRgb.push(rgb); } else if (t >= 0.75 && t <= 0.90) edge.push(yLin);
   }
   const rgb = enamelUnderCrownsFromPixels(px);
@@ -362,7 +412,7 @@ function enamelUnderCrowns(image: SampleableImage, outlines: readonly (readonly 
   const chromaOf = (v: [number, number, number][]) => { const m = (k: 0 | 1 | 2) => med(v.map((p) => p[k])); return srgbToLch([m(0), m(1), m(2)]).c; };
   const neckChroma = neckRgb.length >= 12 && middleRgb.length >= 12 ? chromaOf(neckRgb) - chromaOf(middleRgb) : null;
   const neckHue = neckRgb.length >= 12 ? (() => { const m = (k: 0 | 1 | 2) => med(neckRgb.map((p) => p[k])); return srgbToLch([m(0), m(1), m(2)]).h; })() : null;
-  return { rgb, middle: teethMiddleFromPixels(px), neckLight, edgeLight, neckChroma, neckHue, highlightShare, sheenShare };
+  return { rgb, middle: teethMiddleFromPixels(px), neckLight, edgeLight, neckChroma, neckHue, highlightShare, sheenShare, flashProfile: readFlashProfile(all, heights, upper, offsets) };
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -500,6 +550,24 @@ export function constrainTintToNaturalEnamel(
   const mixed = turned.map((v, i) => Math.max(1e-4, tinted[i]!) ** (1 - weight) * Math.max(1e-4, v / tn) ** weight);
   const mn = 0.2126 * mixed[0]! + 0.7152 * mixed[1]! + 0.0722 * mixed[2]! || 1;
   return mixed.map((v) => clamp(v / mn, 0.62, 1.55)) as [number, number, number];
+}
+
+/**
+ * A close-up can light the estimated white with the colour reflected by
+ * the lips. The shade ladder already has a warm red component. Roll off a
+ * strong red cast before both reading and drawing enamel so the two remain
+ * inverses. The knee and shoulder are in linear RGB, chosen on a synthetic
+ * pair. Pulling towards equal-energy grey keeps the measured luminance.
+ */
+export function temperReflectedRed(tint: PhotoLighting["tint"]): PhotoLighting["tint"] {
+  const [r, g, b] = tint;
+  const red = r - g;
+  const knee = 0.03;
+  if (red <= knee) return tint;
+  const excess = red - knee;
+  const keep = (knee + excess / (1 + excess / 0.065)) / red;
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return [y + (r - y) * keep, y + (g - y) * keep, y + (b - y) * keep];
 }
 
 /**
@@ -1149,7 +1217,7 @@ export function estimatePhotoLighting(
       : { l: NEUTRAL_LIGHTING.gumLightness, c: NEUTRAL_LIGHTING.gumChroma, h: NEUTRAL_LIGHTING.gumHue };
 
     const result: PhotoLighting = Object.freeze({
-      tint: [tintR, tintG, tintB] as const,
+      tint: temperReflectedRed([tintR, tintG, tintB]),
       neutralSource,
       exposure,
       highlightCeiling,
@@ -1172,6 +1240,7 @@ export function estimatePhotoLighting(
       ...(alone && underRead?.edgeLight != null ? { edgeLight: underRead.edgeLight } : {}),
       ...(underRead?.neckChroma != null ? { neckChroma: underRead.neckChroma } : {}),
       ...(underRead?.neckHue != null ? { neckHue: underRead.neckHue } : {}),
+      ...(underRead?.flashProfile ? { flashProfile: underRead.flashProfile } : {}),
       ...(underRead?.highlightShare != null ? { highlightShare: underRead.highlightShare } : {}),
       gumHue: tissue.h,
       gumLightness: tissue.l,

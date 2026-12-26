@@ -114,6 +114,7 @@ export function Overlay(props: OverlayProps) {
   // The outlines of the designed teeth follow their switch in every stage; the
   // handles of the chosen tooth are the Teeth stage's own and stay.
   const showTeeth = props.display.teeth;
+  const opening = plan.detailOpening;
   const showMouth = props.tool === "mouth";
   const { selectedTooth } = props;
   const editing = props.tool === "teeth";
@@ -168,7 +169,16 @@ export function Overlay(props: OverlayProps) {
         )}
         {(showTeeth || showWorkingScope) && (
           // On a photograph of the teeth alone a crown is drawn where the photograph has room for it, and up to its edge.
-          <g className="sd-scene-teeth" clipPath={plan.exposed ? `url(#${photoClip})` : undefined}>
+          <g className="sd-scene-teeth" clipPath={plan.exposed ? `url(#${photoClip})` : undefined}
+            mask={opening ? `url(#${photoClip}-lips)` : undefined}>
+            {/* On a portrait detail the lip occludes the same area in the picture and its guide.
+                Keep a faint continuation for editing. Handles stay outside this mask. */}
+            {opening && (
+              <mask id={`${photoClip}-lips`} maskUnits="userSpaceOnUse" x={0} y={0} width={view.w} height={view.h}>
+                <rect width={view.w} height={view.h} fill={pointedFdi ? "#888" : "#333"} />
+                <path d={pathData(curveThrough(opening, true), true, S)} style={{fill: "white"}} />
+              </mask>
+            )}
             {/* A lower crown stands behind the upper teeth of a closed mouth (`upperCover`): its outline is drawn where it is seen, as its crown is painted. */}
             {plan.upperCover && plan.upperCover.length >= 2 && (
               <clipPath id={`${photoClip}-under`}>

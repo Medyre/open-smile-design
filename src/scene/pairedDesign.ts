@@ -12,6 +12,10 @@ export type PairedPhoto = {
   /** Accepted transforms from EXIF-upright retracted pixels to upright portrait pixels. */
   readonly upper: Matrix3 | null;
   readonly lower: Matrix3 | null;
+  /** Raw photo match, only when both photographs show the very same lips and skin. */
+  readonly portraitFromDetail?: Matrix3;
+  /** How far above the detected upper lip line the shadow's crease lies, portrait pixels. */
+  readonly crease?: number;
   /** How much more the upper row rises towards its ends in the portrait than `upper` alone carries (`pairBend.ts`). */
   readonly bend?: PairBend | null;
   readonly observations: NonNullable<ViewPlan["landmarks"]>;
@@ -102,8 +106,15 @@ export function projectPairedDesign(portrait: ViewPlan, pair: PairedPhoto): View
   const line = portrait.lines.find(l => l.key === "midline");
   const lines = orientation && line ? [{ ...line, points: line.points.map(p => transformPoint2(orientation, p)) }] : [];
   const scale = pair.upper ?? pair.lower;
+  const crop = pair.portraitFromDetail && !pair.alone && portrait.mouthOpening.length >= 3
+    ? invertMatrix3(pair.portraitFromDetail) : null;
+  const opening = portrait.mouthOpening;
+  const ys = opening.map(p => p.y), low = Math.min(...ys), high = Math.max(...ys);
+  const crease = portrait.mouthOpeningOrigin === "detected" ? pair.crease ?? 0 : 0;
+  const edge = crease ? opening.map(p => p.y < low + 0.45 * (high - low) ? { ...p, y: p.y - crease } : p) : opening;
   return {
-    ...portrait, photo: pair.photo, teeth, lines, landmarks: [...pair.observations, ...pair.manual],
+    ...portrait, detailOpening: crop ? edge.map(p => transformPoint2(crop, p)) : undefined,
+    photo: pair.photo, teeth, lines, landmarks: [...pair.observations, ...pair.manual],
     mouthOpening: [], mouthOpeningOrigin: undefined, gumLine: pair.gumLine, ...(pair.lowerRow?.cover.length ? { upperCover: pair.lowerRow.cover } : {}),
     ...(pair.lowerRow && pair.lowerRow.margin.length >= 2 && !pair.gumLayerOff ? { lowerGum: pair.lowerRow.margin, lowerEdge: pair.lowerRow.edge } : {}), exposed: true, ...(pair.alone ? { exposedAlone: true } : {}),
     mmPerPx: portrait.mmPerPx !== null && scale ? portrait.mmPerPx * Math.hypot(scale[0], scale[3]) : null,

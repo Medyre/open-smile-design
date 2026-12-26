@@ -307,7 +307,15 @@ export function readUpperRow(rgba: Uint8ClampedArray, width: number, height: num
   const unit = 0.02 * W;
   const valleyAt = (x: number, y0: number, y1: number) => {
     const vs: number[] = [];
-    for (let y = Math.round(y0); y <= y1 && y < H; y++) vs.push(((lum(x - f, y) + lum(x + f, y)) / 2 - lum(x, y)) / enamelL);
+    for (let y = Math.round(y0); y <= y1 && y < H; y++) {
+      // A bright reflection beside sound enamel is not a dark contact.
+      // Only where a shoulder carries a glint, compare against the row's
+      // diffuse brightness. A genuinely dark groove still gives evidence.
+      const left = lum(x - f, y), right = lum(x + f, y);
+      const shoulders = (left + right) / 2;
+      const reference = Math.max(left, right) > glintL ? Math.min(enamelL, shoulders) : shoulders;
+      vs.push((reference - lum(x, y)) / enamelL);
+    }
     return vs.length >= 3 ? Math.max(0, quantile(vs, 0.6)) : 0;
   };
   const gaps: { a: number; b: number }[] = [];

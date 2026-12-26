@@ -4,6 +4,8 @@
  * 2D teeth and the shading use. Called by `paintLayers` (`paint.ts`).
  */
 import { inTreatmentScope } from "../core/view";
+import { contiguousCrownRows } from "./archRows";
+import { gumPlanned } from "./seatNecks";
 import { quantiseLikePhoto, type JpegQuantisation } from "./jpegTables";
 import type { ToothDesign, ViewPlan } from "../core/view";
 import type { Camera } from "./camera";
@@ -185,11 +187,23 @@ export function applyFeatheredMouthMask(
     for (let x = 0; x < rw; x++) grid[rowOff + x] = outBuf[x]!;
   }
 
+  // Track the continuous boundary of each opening, not its first and last
+  // opaque row. Reusing the integer bounds for the lip matte quantised a
+  // shallow slope into a row of dark ticks along a smiling lower lip.
+  const lipTop = new Float32Array(rw), lipBottom = new Float32Array(rw);
+  for (let x = 0; x < rw; x++) {
+    const t = origColTop[x]!, b = origColBot[x]!;
+    if (t < 0) continue;
+    const i = t * rw + x, j = b * rw + x;
+    lipTop[x] = t + 1 - maskCov[i]! - (t ? maskCov[i - rw]! : 0) + (plan.detailOpening ? 0 : lipRefined.trimTopSmooth[x]!);
+    lipBottom[x] = b + maskCov[j]! + (b + 1 < rh ? maskCov[j + rw]! : 0) - lipRefined.trimBottomSmooth[x]!;
+  }
+
   // Keep the core of each crown opaque while guaranteeing a soft optical lip edge.
   // ACCEPTANCE C.3: within 2 px of the mouth's edge no step of more than 40 % of the local contrast,
   // so the ramp is at least 5 px (2 / 0.4) at the photo's own size: 6–8 px, from half a pixel in, as to 27 November.
   // A ramp of 1.9–4.5 px (28 November, for small portraits) stepped 0.90 of the contrast (panel median).
-  const featherPx = Math.min(8.0, Math.max(6.0, mh * 0.10));
+  const featherPx = Math.min(8.0 * Math.max(1, scale), Math.max(6.0, mh * 0.08));
   const dist0 = 0.5;
   const layerImg = g.getImageData(rx0, ry0, rw, rh);
   const pixels = layerImg.data;
@@ -296,19 +310,25 @@ export function applyFeatheredMouthMask(
   const corridorRgb = corridor ? corridorColour(original, inside, origColTop, origColBot, rw, lighting.toothRgb, corridor,
     (deep) => shadeWarmth(lighting, 1 - deep)) : null;
   // Its reach is a part of a crown's length (about a millimetre and a half), whatever the mouth's opening.
-  const designedLengths = plan.teeth.filter((tooth) => tooth.state !== "kept" && inTreatmentScope(plan, tooth.fdi))
-    .map((tooth) => toothFrame(tooth.outline).length).sort((a, b) => a - b);
-  const lipReach = Math.max(2, (designedLengths[designedLengths.length >> 1] ?? mh / scale) * scale * 0.14);
-  if (lighting.hasToothSample) {
-    // A neck set by hand is a decision; one that was proposed or carried over is right to a pixel or two.
-    const placedByHand = new Uint8Array(rw);
-    for (const tooth of plan.teeth) {
-      if (tooth.origin !== "hand" || tooth.state === "kept" || !inTreatmentScope(plan, tooth.fdi)) continue;
-      const xs = tooth.outline.map((q) => q.x * scale + tx - rx0);
-      placedByHand.fill(1, Math.max(0, Math.floor(Math.min(...xs))), Math.min(rw, Math.ceil(Math.max(...xs)) + 1));
+  const designed = plan.teeth.filter((tooth) => tooth.state !== "kept" && inTreatmentScope(plan, tooth.fdi));
+  const designedLengths = designed.map((tooth) => toothFrame(tooth.outline).length).sort((a, b) => a - b);
+  const length = (designedLengths[designedLengths.length >> 1] ?? mh / scale) * scale;
+  const lipReach = Math.max(2, length * 0.14);
+  // Measure the same fine reflections on an enlarged view as in the export.
+  // A constant two screen pixels samples the inside of a highlight at zoom.
+  const spot = Math.max(1, Math.round(length * 0.055));
+  const toothG = lighting.toothRgb[1] * 255;
+  const subdued = designed.filter(t => (t.form?.params?.highlightStrength ?? 1) < 1);
+  let dim: Uint8ClampedArray | undefined;
+  if (subdued.length) {
+    m.resetTransform();
+    m.clearRect(0, 0, rw, rh);
+    m.setTransform(scale, 0, 0, scale, tx - rx0, ty - ry0);
+    for (const t of subdued) {
+      m.fillStyle = `rgba(0,0,0,${1 - (t.form?.params?.highlightStrength ?? 1)})`;
+      m.fill(toothOutlinePath(t));
     }
-    coverEnamelAboveNecks(original, pixels, rw, rh, origColTop, origColBot, lighting.toothRgb,
-      (designedLengths[designedLengths.length - 1] ?? mh / scale) * scale, placedByHand, 2.5 * Math.max(1, lighting.blurPx) * scale);
+    dim = m.getImageData(0, 0, rw, rh).data;
   }
   for (let y = 0; y < rh; y++) {
     const rowOff = y * rw;
@@ -316,7 +336,6 @@ export function applyFeatheredMouthMask(
       const idx = rowOff + x;
       const aIdx = idx * 4 + 3;
       const a0 = pixels[aIdx]!;
-      if (a0 === 0) continue;
       const cov = maskCov[idx]!;
       if (cov <= 0) {
         pixels[aIdx] = 0;
@@ -327,23 +346,31 @@ export function applyFeatheredMouthMask(
       // and upper/lower lip borders never show 1-pixel binary stair-steps.
       let dist = inside[idx] ? Math.max(0, Math.sqrt(grid[idx]!) - 0.5 + cov * 0.5) : cov * 0.5;
       if (origColTop[x]! >= 0) {
-        const smoothTop = origColTop[x]! + lipRefined.trimTopSmooth[x]!;
-        const smoothBot = origColBot[x]! - lipRefined.trimBottomSmooth[x]!;
+        const smoothTop = lipTop[x]!;
+        const smoothBot = lipBottom[x]!;
         const dTop = y - smoothTop + 0.5;
-        const dBot = smoothBot - y + 0.5;
+        const dBot = smoothBot - y - 0.5;
         if (dTop <= 0 || dBot <= 0) {
           pixels[aIdx] = 0;
+          maskCov[idx] = 0;
           continue;
         }
-        dist = Math.min(dist, dTop, dBot);
+        dist = Math.min(dist + 0.5, dTop, dBot);
       }
-      let alpha = Math.min(1, Math.max(0, (dist - dist0) / featherPx)) * (cov < 1 ? cov : 1);
+      // On a measured detail the crease was already located at the dark
+      // line above the neck. Reducing the aperture again colours the neck
+      // with the lip. Keep the full fade at the lower lip over the cusps.
+      const ramp = plan.detailOpening && y < (lipBottom[x]! + lipTop[x]!) / 2 ? 6 : featherPx;
+      let alpha = Math.min(1, Math.max(0, (dist - dist0) / ramp)) * cov;
       // Taper narrow commissure tips smoothly so wet mouth corners stay untouched
       const ch = colHeight[x]!;
       if (ch < 10) {
         const t = Math.max(0, (ch - 2) / 8);
         alpha *= t * t;
       }
+      // Reuse the lip matte for the tissue behind a translucent edge.
+      maskCov[idx] = alpha;
+      if (a0 === 0) continue;
       pixels[aIdx] = Math.round(a0 * alpha);
       if (corridor && corridorRgb && corridor[x]! < 0.995) {
         // Less light, and what there is has come off the cheek and the lip: dark and coloured, not grey.
@@ -352,14 +379,15 @@ export function applyFeatheredMouthMask(
       // Cast from the refined upper lip only. Use the continuous sub-pixel top
       // boundary and soften occlusion on semi-transparent feather pixels to avoid
       // a dark brown stair-stepped rim along the upper lip.
-      const smoothTopY = origColTop[x]! >= 0 ? origColTop[x]! + lipRefined.trimTopSmooth[x]! : colTop[x]!;
+      const smoothTopY = origColTop[x]! >= 0 ? lipTop[x]! : colTop[x]!;
       const relativeDepth = Math.max(0, (y - smoothTopY) / Math.max(1, ch));
       const underLip = Math.max(0, y - smoothTopY) / lipReach;
       if (relativeDepth < 0.40 || underLip < 4) {
         const strength = (photoShadow.applied ? 0.085 : 0.22) * (0.25 + 0.75 * alpha);
         const occlusion = relativeDepth < 0.40 ? strength *
           (0.58 * Math.exp(-relativeDepth / 0.11) + 0.42 * Math.exp(-relativeDepth / 0.033)) : 0;
-        const warm = 0.45 * (0.25 + 0.75 * alpha) * Math.exp(-underLip);
+        // A detail's measured neck already carries the reflected colour.
+        const warm = plan.detailOpening ? 0 : 0.45 * (0.25 + 0.75 * alpha) * Math.exp(-underLip);
         for (let c = 0; c < 3; c++) {
           const at = aIdx - 3 + c;
           pixels[at] = pixels[at]! * (1 - warm + warm * lipShade[c]!) * (1 - occlusion) + lighting.mouthDark[c]! * 255 * occlusion;
@@ -367,22 +395,19 @@ export function applyFeatheredMouthMask(
       }
       // Carry small wet-enamel highlights from the portrait onto the designed
       // surface. Reject lip, oral cavity and existing interproximal outlines.
-      if (alpha >= 0.92 && lighting.hasToothSample && x > 2 && x < rw - 3 && y > 2 && y < rh - 3) {
-        const pix = aIdx - 3;
-        const green = original[pix + 1]!;
-        const toothG = lighting.toothRgb[1] * 255;
-        const neutral = green > toothG * 0.80 && original[pix]! - green < 48 && pixels[pix]! - pixels[pix + 1]! < 48;
-        if (neutral && pixels[pix + 1]! > toothG * 0.70) {
-          const surround = (original[pix - 8 + 1]! + original[pix + 8 + 1]! +
-            original[pix - 8 * rw + 1]! + original[pix + 8 * rw + 1]!) / 4;
-          const glint = Math.max(0, Math.min(18, green - Math.max(surround, toothG))) * 0.6;
-          for (let c = 0; c < 3; c++) pixels[pix + c]! += glint;
+      if (pixels[aIdx]! >= 245 && lighting.hasToothSample && x >= spot && x + spot < rw && y >= spot && y + spot < rh) {
+        const p = aIdx - 3, green = original[p + 1]!;
+        if (green > 0.85 * toothG && original[p]! - green < 43 && pixels[p + 1]! > 0.72 * toothG) {
+          const glint = reflectedLight(original, p, rw, spot, toothG) * (1 - (dim?.[aIdx] ?? 0) / 255);
+          for (let c = 0; c < 3; c++) pixels[p + c]! += glint;
         }
       }
     }
   }
-  outerInOwnLight(pixels, original, rw, rh, plan.teeth.filter((tooth) => tooth.state !== "kept" && inTreatmentScope(plan, tooth.fdi)),
-    scale, tx - rx0, ty - ry0);
+  outerInOwnLight(pixels, original, rw, rh, designed, scale, tx - rx0, ty - ry0);
+  if (lighting.hasToothSample) {
+    seatPortraitNecks(original, pixels, rw, origColTop, origColBot, designed, scale, tx - rx0, ty - ry0, lighting, maskCov);
+  }
   addPhotoGrain(pixels, rw, rh, lighting.noiseSigma, scale, tx - rx0, ty - ry0);
   // A crown in a JPEG goes through the file's own quantisation, on its own blocks.
   if (jpeg) quantiseLikePhoto(pixels, original, rw, rh, jpeg, scale, tx - rx0, ty - ry0);
@@ -454,162 +479,129 @@ export function outerInOwnLight(pixels: Uint8ClampedArray, original: Uint8Clampe
   }
 }
 
+/** A specular peak falls away on *both* sides. A tooth beside a dark
+ * contact falls away on one side only and must not draw the old outline.
+ * The green channel separates enamel from pink tissue. Preserve the light
+ * alone, so the photograph cannot overwrite the colour a hand set. */
+export function reflectedLight(source: Uint8ClampedArray, p: number, width: number, radius: number, toothG: number): number {
+  const dx = radius * 4, dy = dx * width;
+  const g = source[p + 1]!;
+  const x = Math.max(source[p + 1 - dx]!, source[p + 1 + dx]!);
+  const y = Math.max(source[p + 1 - dy]!, source[p + 1 + dy]!);
+  const peak = g - Math.max(toothG * 0.88, Math.min(x, y));
+  const white = g - source[p + 2]!;
+  return Math.max(0, Math.min(22, peak - 1)) * (1 - ease(20, 35, white));
+}
+
+/** Ease a transfer over an interval, with no step at either end. */
+function ease(from: number, to: number, value: number): number {
+  const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
- * Painted gingiva never covers the patient's own enamel. The neck of a designed crown is carried over
- * from another photograph or proposed, to within a pixel or two; where it comes to lie a little below
- * the lip, the strip between the lip and the neck is the patient's tooth, and a collar of gingiva drawn
- * there is a pink band across a smile that shows no gingiva at all. In such a strip (up to 0.4 of the
- * longest crown; a taller one is a gingival margin that was designed, as is any over a tooth placed by
- * hand, `skip`) the crown goes on up over what is enamel in the photograph, and what is lip or gingiva
- * in the photograph is left as photographed. Between two crowns, below the level of their necks, the
- * painted gingiva is the papilla: it stays over the dark of an embrasure or a stained neck, and gives way
- * to enamel seen above it and to the lip or gingiva photographed in its place.
- * `pixels` is the drawn layer and `original` the photograph, both `rw` × `rh`, sRGB.
+ * Seat an upper row seen through the lips. At this point the layer contains
+ * crowns with their actual optical coverage. Lay the papillae *behind* that
+ * coverage. Recovering the outline from the redness of a flattened image
+ * instead cut through a warm neck and left steps at the contact.
+ *
+ * Each contiguous row has its own footprint. Read the soft light over its
+ * necks from the photograph's gum. Where the lip hides it, use the two
+ * proximal faces instead. Their colour comes only from the original rendered
+ * layer, never from a neighbour already filled in this pass.
  */
-export function coverEnamelAboveNecks(
-  original: Uint8ClampedArray,
-  pixels: Uint8ClampedArray,
-  rw: number,
-  rh: number,
-  colTop: Int32Array,
-  colBottom: Int32Array,
-  toothRgb: readonly [number, number, number],
-  crownLengthPx: number,
-  skip: Uint8Array,
-  /** The photograph's own blur at this scale, in pixels: the papilla's top is no sharper. */
-  soft = 1,
+export function seatPortraitNecks(
+  original: Uint8ClampedArray, pixels: Uint8ClampedArray, width: number,
+  top: Int32Array, bottom: Int32Array, teeth: readonly ToothDesign[],
+  scale: number, ox: number, oy: number, lighting: PhotoLighting, matte: Float32Array,
 ): void {
-  const most = Math.max(2, Math.round(0.4 * crownLengthPx));
-  /** The soft edge between the collar and the crown under it, in pixels: it takes the crown's colour too. */
-  const edge = Math.max(2, Math.round(0.04 * crownLengthPx));
-  const toothLuma = 255 * (0.3 * toothRgb[0] + 0.6 * toothRgb[1] + 0.1 * toothRgb[2]);
-  /** The layer's own gingiva: pink, where an enamel shade is neutral or yellow. */
-  const gingiva = (p: number) => {
-    const r = pixels[p]!, g = pixels[p + 1]!, b = pixels[p + 2]!;
-    return r - g > 0.2 * r && b > 0.8 * g;
-  };
-  const enamel = (p: number) => {
+  const upper = teeth.filter(t => t.fdi < 30 && t.outline.length >= 3);
+  if (!upper.length) return;
+  const gum = oklchToRgb({ l: lighting.gumLightness, c: lighting.gumChroma, h: lighting.gumHue, a: 1 });
+  const drawn = pixels.slice();
+  const pink = (p: number) => {
     const r = original[p]!, g = original[p + 1]!, b = original[p + 2]!;
-    return r - g < 0.16 * r && 0.3 * r + 0.6 * g + 0.1 * b > 0.55 * toothLuma;
+    return ease(26, 46, r - g - 0.75 * Math.max(0, g - b)) * ease(65, 130, r);
   };
-  // Where the painted collar begins and where the crown under it begins, column by column.
-  const first = new Int32Array(rw).fill(-1), neck = new Int32Array(rw).fill(-1), gap = new Uint8Array(rw);
-  for (let x = 0; x < rw; x++) {
-    const top = colTop[x]!;
-    if (top < 0 || skip[x]) continue;
-    let y = top;
-    while (y <= colBottom[x]! && pixels[(y * rw + x) * 4 + 3] === 0) y++;
-    const from = y;
-    while (y <= colBottom[x]! && pixels[(y * rw + x) * 4 + 3]! > 0 && gingiva((y * rw + x) * 4)) y++;
-    if (y - from < 1 || y + 2 * edge >= rh) continue;
-    // Longer than a collar: a column between two crowns, the painted gum running down to the papilla's tip.
-    // Left whole it stood as a flat pink bar with straight sides over the photograph's own gum (pairs 03, 06, 07).
-    if (y - from > most) gap[x] = 1;
-    first[x] = from;
-    neck[x] = y;
-  }
-  // The level of the necks about a column: a tent over the zeniths. Above it the collar lies over the
-  // crowns' cervical ends; below it, between two crowns, it is the papilla.
-  const shoulder = new Float32Array(rw).fill(Infinity);
-  const SLOPE = 0.35;
-  const atNeck = (x: number) => (neck[x]! >= 0 && !gap[x] ? neck[x]! : Infinity);
-  for (let x = 0, run = Infinity; x < rw; x++) { run = Math.min(run + SLOPE, atNeck(x)); shoulder[x] = run; }
-  for (let x = rw - 1, run = Infinity; x >= 0; x--) { run = Math.min(run + SLOPE, atNeck(x)); shoulder[x] = Math.min(shoulder[x]!, run); }
-  /** Lip or gingiva in the photograph: pink and lit. A brown stain or the dark between two teeth is neither. */
-  const pink = (p: number) => original[p]! - original[p + 1]! > 0.2 * original[p]! && original[p + 2]! > 0.85 * original[p + 1]! && original[p]! > 110;
-  // Where the photograph shows enamel above the necks, the patient's teeth go on under the lip: the
-  // necks, and with them the papillae, are higher than drawn, and the crowns stand there instead.
-  const votes = new Float32Array(rw);
-  for (let x = 0; x < rw; x++) {
-    if (first[x]! < 0 || gap[x]) continue;
-    const end = Math.min(neck[x]!, Math.round(shoulder[x]!));
-    let seen = 0;
-    for (let y = first[x]!; y < end; y++) if (enamel((y * rw + x) * 4)) seen++;
-    votes[x] = end - first[x]! > 0 ? (seen >= Math.max(1, 0.1 * (end - first[x]!)) ? 1 : -1) : 0;
-  }
-  // Between two crowns the papilla stands below the level of the necks about it, as the collar does over the
-  // crowns beside it: above that level the photograph shows, and the gum or the lip it shows lower down stays
-  // too (down to where it stops being pink, a pixel's slip forgiven). (Cleared to the papilla's tip where the old
-  // teeth go on above the necks, the old tooth showed in the gap, dark spots and all: pairs 03 and 06.) One edge
-  // per column, smoothed across the gap, so the papilla's top is a line and not a spatter of pink islands.
-  const gumDown = (x: number) => {
-    let yy = first[x]!, miss = 0;
-    for (; yy < neck[x]! && miss <= 1; yy++) miss = pink((yy * rw + x) * 4) ? 0 : miss + 1;
-    return Math.min(neck[x]!, yy - miss);
-  };
-  const cut = new Float32Array(rw).fill(-1);
-  const span = 2 * edge;
-  for (let x = 0; x < rw; x++) {
-    if (first[x]! < 0) continue;
-    let vote = 0;
-    for (let k = Math.max(0, x - span); k <= Math.min(rw - 1, x + span); k++) vote += votes[k]!;
-    const hidden = vote > 0;
-    const y = neck[x]!, level = Math.round(shoulder[x]!);
-    if (gap[x]) { cut[x] = Math.max(level, gumDown(x)); continue; }
-    // The crown under the strip, clear of the soft edge: its colour goes on upwards.
-    const crown = [0, 0, 0];
-    let n = 0;
-    for (let d = edge; d <= 2 * edge; d++) {
-      const p = ((y + d) * rw + x) * 4;
-      if (pixels[p + 3]! < 200 || gingiva(p)) continue;
-      for (let c = 0; c < 3; c++) crown[c]! += pixels[p + c]!;
-      n++;
+  for (const row of contiguousCrownRows(upper)) {
+    const forms = row.map(t => {
+      const f = toothFrame(t.outline);
+      return { x: f.zenith.x * scale + ox, y: f.zenith.y * scale + oy, w: f.width * scale, h: f.length * scale,
+        planned: t.origin === "hand" || gumPlanned(t) };
+    }).filter(f => f.w >= 2 && f.h >= 3).sort((a, b) => a.x - b.x);
+    if (!forms.length) continue;
+    const first = forms[0]!, last = forms[forms.length - 1]!;
+    // Do not extend a collar over the next tooth or bridge a space a hand opened.
+    const left = Math.max(0, Math.floor(first.x - 0.46 * first.w));
+    const right = Math.min(width - 1, Math.ceil(last.x + 0.46 * last.w));
+    const columns = [];
+    for (let x = left, k = 0; x <= right; x++) {
+      while (k < forms.length && forms[k]!.x < x + 0.5) k++;
+      const a = forms[k - 1] ?? first, b = forms[k] ?? last;
+      const t = a === b ? 0 : (x + 0.5 - a.x) / (b.x - a.x);
+      const z = a.y + (b.y - a.y) * t, length = a.h + (b.h - a.h) * t;
+      const w = Math.min(a.w, b.w), space = b.x - a.x - (a.w + b.w) / 2;
+      const reach = Math.min(Math.abs(x + 0.5 - a.x) / a.w, Math.abs(x + 0.5 - b.x) / b.w);
+      const side = 1 - ease(0.31, 0.46, reach);
+      const cover = a === b ? side : Math.max(side, 1 - ease(0.10, 0.27, space / w));
+      const hi = Math.max(top[x]!, Math.ceil(z - 0.48 * length));
+      const lo = Math.min(bottom[x]!, Math.floor(z + 0.53 * length));
+      // The part seen over a local neck is more useful than pink lip
+      // several teeth away. A shine on the gum contributes little.
+      let r = 0, g = 0, blue = 0, n = 0;
+      if (top[x]! >= 0) for (let y = hi; y <= Math.min(lo, z + 0.20 * length); y++) {
+        const p = (y * width + x) * 4;
+        const weight = pink(p) * (1 - ease(0.20, 0.75, drawn[p + 3]! / 255));
+        r += original[p]! * weight; g += original[p + 1]! * weight; blue += original[p + 2]! * weight; n += weight;
+      }
+      columns.push({ z, length, w, cover, hi, lo, r, g, blue, n,
+        planned: (1 - t) * Number(a.planned) + t * Number(b.planned) });
     }
-    for (let yy = first[x]!; yy < (hidden && n ? y + edge : y); yy++) {
-      const p = (yy * rw + x) * 4;
-      if (hidden && n && (yy >= Math.min(y, level) || enamel(p))) for (let c = 0; c < 3; c++) pixels[p + c] = crown[c]! / n;
-      // Above the necks the collar is drawn only over what must be hidden; between the crowns the papilla
-      // gives way only to the lip or the gingiva already photographed there.
-      else if (hidden || yy < level || pink(p)) pixels[p + 3] = 0;
+    for (let x = left; x <= right; x++) {
+      const { z, length, w, cover, hi, lo, planned } = columns[x - left]!;
+      if (top[x]! < 0 || !cover || hi > lo) continue;
+      const radius = Math.max(2, Math.ceil(w * 0.56));
+      let r = 0, g = 0, blue = 0, n = 0;
+      for (let j = Math.max(left, x - radius); j <= Math.min(right, x + radius); j++) {
+        const s = columns[j - left]!, weight = 1 - Math.abs(j - x) / (radius + 1);
+        r += s.r * weight; g += s.g * weight; blue += s.blue * weight; n += s.n * weight;
+      }
+      // A small prior prevents an isolated red sample colouring a whole strip.
+      const prior = Math.max(1, 0.009 * radius * length);
+      const colour = [(r + prior * gum.r) / (n + prior), (g + prior * gum.g) / (n + prior),
+        (blue + prior * gum.b) / (n + prior)];
+      const visible = Math.max(planned, ease(0.001, 0.012, n / (radius * length)));
+      const inset = Math.max(1, Math.round(0.08 * w));
+      for (let y = hi; y <= lo; y++) {
+        const p = (y * width + x) * 4;
+        const a = drawn[p + 3]! / 255;
+        if (a >= 1) continue;
+        const depth = (y + 0.5 - z) / length;
+        // A photographed margin is a transition, not a pure gum colour.
+        // Where several neighbouring columns support a gum sample, reduce
+        // the old enamel's influence in that transitional band.
+        const tissueEvidence = pink(p);
+        const local = visible * (1 - ease(0.08, 0.26, depth));
+        const keepOriginal = tissueEvidence * (1 - 0.85 * local * (1 - tissueEvidence));
+        const weight = cover * ease(-0.47, -0.23, depth) * (1 - ease(0.32, 0.53, depth))
+          * (1 - keepOriginal) * ease(0.21, 0.48, original[p + 1]! / (255 * lighting.toothRgb[1]));
+        if (weight <= 0.005) continue;
+        // A small papilla narrows into the natural shaded meeting of two
+        // faces, rather than ending on a horizontal stripe across the slit.
+        const tissue = visible * (1 - ease(0.16, 0.38, depth));
+        const l = 4 * (y * width + Math.max(left, x - inset));
+        const h = 4 * (y * width + Math.min(right, x + inset));
+        const wl = drawn[l + 3]! / 255, wh = drawn[h + 3]! / 255;
+        const under = (matte[p >> 2]! - a) * weight;
+        if (under <= 0) continue;
+        for (let c = 0; c < 3; c++) {
+          const proximal = (drawn[l + c]! * wl + drawn[h + c]! * wh + 0.5 * 255 * lighting.toothRgb[c]!) / (wl + wh + 0.5);
+          const back = colour[c]! * tissue + (1 - tissue) * proximal * (0.91 - 0.09 * ease(0, 0.30, depth));
+          pixels[p + c] = (drawn[p + c]! * a + back * under) / (a + under);
+        }
+        pixels[p + 3] = 255 * (a + under);
+      }
     }
-  }
-  // On a smiling portrait the person's own papilla between two crowns reads as a few pixels of soft, slightly
-  // darker pink under the lip line: on the pairs' own teeth it reached 0.03–0.20 of a crown's length below the
-  // necks where the lip covers the gum (0.4 where a high smile shows it), its edge rising over 4.7–5.9 photo
-  // pixels. The collar's papilla reached 0.22–0.37 there, flat and lit, with edges of 2–3 px: pink pointed
-  // triangles. It now reaches a few pixels (a twenty-fifth of a crown) below the necks' level, or as far as the
-  // photograph's own gum goes there; it is in the lip's shade (darker, a little greyer); its top is soft over the photograph's
-  // own blur. Below that, where the two crowns' necks leave a slit, the crowns' own proximal colour closes it (as
-  // `closeContacts` does on a retracted photograph: their edges carried, never the mouth's background).
-  const reach = Math.max(2, Math.round(0.04 * crownLengthPx));
-  const ramp = Math.max(1, soft);
-  const slit: number[] = [];
-  for (let x = 0; x < rw; x++) {
-    if (cut[x]! < 0) continue;
-    const near: number[] = [];
-    for (let k = Math.max(0, x - 2); k <= Math.min(rw - 1, x + 2); k++) if (cut[k]! >= 0) near.push(cut[k]!);
-    near.sort((a, b) => a - b);
-    const at = near[near.length >> 1]!;
-    for (let yy = first[x]!; yy < neck[x]!; yy++) {
-      const p = (yy * rw + x) * 4;
-      if (yy < at) { pixels[p + 3] = 0; continue; }
-      if (pixels[p + 3] === 0) continue;
-      const depth = yy - at;
-      if (depth < reach || pink(p)) {
-        const lum = 0.3 * pixels[p]! + 0.6 * pixels[p + 1]! + 0.1 * pixels[p + 2]!;
-        for (let c = 0; c < 3; c++) pixels[p + c] = 0.92 * (0.85 * pixels[p + c]! + 0.15 * lum);
-        pixels[p + 3] = Math.round(pixels[p + 3]! * Math.min(1, (depth + 0.5) / ramp));
-      } else slit.push(yy * rw + x);
-    }
-  }
-  const across = Math.max(3, Math.round(0.3 * crownLengthPx)), inset = Math.max(2, Math.round(0.05 * crownLengthPx));
-  const crownAt = (i: number) => pixels[4 * i + 3]! >= 200 && !gingiva(4 * i);
-  for (const i of slit) {
-    const x = i % rw, row = i - x;
-    let l = x - 1, r = x + 1;
-    while (l >= 0 && x - l <= across && !crownAt(row + l)) l--;
-    while (r < rw && r - x <= across && !crownAt(row + r)) r++;
-    if (l < 0 || r >= rw || x - l > across || r - x > across) continue;
-    // The colour a little inside each crown, past its own darkened rim (taken at the rim, the slit came out as
-    // a dark line, pair 03).
-    const t = (x - l) / (r - l), p = 4 * i;
-    let il = l, ir = r;
-    for (let k = 0; k < inset && il > 0 && crownAt(row + il - 1); k++) il--;
-    for (let k = 0; k < inset && ir < rw - 1 && crownAt(row + ir + 1); k++) ir++;
-    const pl = 4 * (row + il), pr = 4 * (row + ir);
-    // A hair darker than the crowns: the proximal faces turn away from the light.
-    for (let c = 0; c < 3; c++) pixels[p + c] = 0.95 * ((1 - t) * pixels[pl + c]! + t * pixels[pr + c]!);
-    pixels[p + 3] = 255;
   }
 }
 

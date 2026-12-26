@@ -197,6 +197,24 @@ describe("necks on a photograph that shows the gum", () => {
     expect(Math.abs(topOf(shown.find((t) => t.fdi === 11)!) - (ZENITH_Y + drop))).toBeLessThan(2);
   });
 
+  it("rounds the exposed box tip on a proposed canine without moving a contact or a hand-made neck", () => {
+    const teeth = row(), original = teeth.find(t => t.fdi === 23)!;
+    // The margin reading stops after the centrals. The lateral and canine
+    // on the right have no gum to seat them on.
+    const c = teeth.find(t => t.fdi === 21)!;
+    const gum = gumOf(teeth).filter(p => p.x < c.outline[LAYOUT.distalContact]!.x + 2);
+    const shown = (tooth: ToothDesign) => {
+      const seated = seatNecks(teeth.map(t => t === original ? tooth : t), gum);
+      return seated.shown.find(t => t.fdi === 23)!;
+    };
+    const tip = shown(original);
+    expect(tip.outline[0]!.y).toBeGreaterThan(original.outline[0]!.y + 3);
+    expect(tip.outline.slice(4, -3)).toEqual(original.outline.slice(4, -3));
+    for (const held of [{ ...original, locked: true }, { ...original, origin: "hand" as const }, withGumPlanned(original, true)]) {
+      expect(shown(held)).toBe(held);
+    }
+  });
+
   it("draws a row that stands nowhere near the gum exactly as it is planned", () => {
     // The whole row further from the gum read than a reading is trusted for: nothing is seated, nothing is redrawn.
     const teeth = row(), gum = gumOf(teeth, ZENITH_Y - (FOLLOW_GUM.coronal + 0.1) * Math.max(...Object.values(LENGTH)));

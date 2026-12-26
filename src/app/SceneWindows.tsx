@@ -12,6 +12,7 @@ import { applyUserCrownLibrary, crownCollectionOf, isNaturalLibraryPlan, natural
 import { Button, Segmented, Window } from "../ui/controls";
 import { DesignPicker } from "./DesignPicker";
 import { DisplayWindows } from "./DisplayControls";
+import { SmilePreview } from "./SmilePreview";
 import { ExportWindow } from "./ExportWindow";
 import { SCANS } from "./features";
 import { current } from "./history";
@@ -72,6 +73,7 @@ export function SceneWindows(props: {
   const hasPhoto = plan.photo !== null;
   // A video moves the face: not on a retracted photograph alone, and only where the browser records one.
   const videoOffered = hasPhoto && !scanInView && !activePair?.alone && (!showWaxup || !!projection.layer) && exports.recordsVideo;
+  const [preview, setPreview] = useState(false);
   // Colour: the shade set on the chosen tooth alone rather than on the row.
   const [shadeOnlyTooth, setShadeOnlyTooth] = useState(false);
   // Form: the same choice for the form.
@@ -115,8 +117,12 @@ export function SceneWindows(props: {
         </Window>
       )}
 
+      {preview && <SmilePreview plan={plan} pair={shown.viewPair} onClose={() => setPreview(false)} />}
       {!originalInView && (
-        <DisplayWindows windows={displayWindows} display={display} shown={shown.shownDisplay} setDisplay={setDisplay}
+        <DisplayWindows onPreview={hasPhoto && !scanInView && !showWaxup && !shown.displayOff && tools.tool === "none" ? () => {
+          displayWindows.close();
+          setPreview(true);
+        } : undefined} windows={displayWindows} display={display} shown={shown.shownDisplay} setDisplay={setDisplay}
           displayOff={shown.displayOff} mirrorOff={shown.mirrorOff} gumLayerOff={shown.gumLayerOff} gingivaStage={stage === "gingiva"} />
       )}
 
@@ -157,7 +163,7 @@ export function SceneWindows(props: {
       )}
       <PhotoPickBars hasPhoto={hasPhoto} tools={tools} scans={scans} pending={scope.pending} picks={picks} />
       {panel === "proportions" && (
-        <ParametersWindow title={STAGES.find((item) => item.stage === stage)?.label} group={paramGroup} onGroup={setParamGroup}
+        <ParametersWindow portraitShown={view.portraitShown} title={STAGES.find((item) => item.stage === stage)?.label} group={paramGroup} onGroup={setParamGroup}
           strip={teethStrip} tooth={activeTooth} teeth={teeth}
           shadeOnlyTooth={shadeOnlyTooth} onShadeOnlyTooth={setShadeOnlyTooth}
           formOnlyTooth={formOnlyTooth} onFormOnlyTooth={setFormOnlyTooth}

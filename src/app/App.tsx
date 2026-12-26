@@ -135,6 +135,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
   // (`TeethToDesignPage`). The page's room stands from the first frame, before the chart opens, so the editor is
   // never seen bare under it; once the teeth are chosen the page leaves and the photograph is there, placed.
   // (A photograph chosen inside the editor, with no project, keeps the chart as a window: `SceneWindows`.)
+  const [photoDock, setPhotoDock] = useState<HTMLDivElement | null>(null);
   const [introPage, setIntroPage] = useState(!!caseDesign?.first);
   const introOpen = introPage && panel === "scope" && tools.introScope;
   const [introLeaving, setIntroLeaving] = useState(false);
@@ -158,6 +159,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
     <div
       ref={root}
       className="sd-app"
+      data-stage={stage ?? undefined}
       // Under the page that asks the teeth the editor is neither seen nor reached, until the page leaves.
       data-intro={introPage && !introLeaving ? "" : undefined}
       onPointerDownCapture={() => error && setError(null)}
@@ -178,7 +180,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
         onUndo={!placing && canUndo(history) ? doc.undo : undefined}
         onRedo={!placing && canRedo(history) ? doc.redo : undefined} />
 
-      <ObjectsRail plan={plan} inCase={!!caseDesign} alone={!!activePair?.alone} tools={tools} scope={scope} scans={scans}
+      <ObjectsRail dock={setPhotoDock} portraitShown={view.portraitShown} plan={plan} inCase={!!caseDesign} alone={!!activePair?.alone} tools={tools} scope={scope} scans={scans}
         selection={selection} framing={framing} setFraming={view.setFraming} setDisplay={setDisplay} choosePhoto={intake.choosePhoto}
         backToRecords={backToRecords} />
 
@@ -191,7 +193,7 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
         {hasPhoto ? (
           <div className="sd-scene-layer" data-inactive={scanInView ? "" : undefined} inert={scanInView}>
             {/* Without a stage the teeth are still the work: the retracted photograph keeps the room, the chart included. */}
-            <DesignPhotoViews pair={shown.viewPair} pickJaw={tools.archReference?.jaw} placingRow={!!placing} stage={shadePick ? "colour" : stage ?? tools.restStage} onPortraitShown={view.setPortraitShown} suspended={(showWaxup && !shadePick) || !!registration.draft}
+            <DesignPhotoViews dock={photoDock} pair={shown.viewPair} pickJaw={tools.archReference?.jaw} placingRow={!!placing} stage={shadePick ? "colour" : stage ?? tools.restStage} onPortraitShown={view.setPortraitShown} suspended={(showWaxup && !shadePick) || !!registration.draft}
               onAlign={jaw => void backToRecords(true, jaw)}
               contourPreview={!!gumPreview || (morphPreview?.base === committedPlan && morphPreview.contourOnly)}
               gingivaPreview={gumPreview?.marks}
@@ -209,7 +211,8 @@ export function App({ onChange, persist = false, caseDesign, onRecords, startInD
               changeFlash={changeFlash}
               registration={picks.photoMarks}
               waxupLayer={showWaxup ? projection.layer : undefined}
-              selectedTooth={selection.selectedTooth}
+              // Keep the active colour target in the controls, without putting shape grips over its enamel.
+              selectedTooth={stage === "colour" ? null : selection.selectedTooth}
               editScope={selection.shapeScope}
               shapeScope={selection.shapeScope}
               toothWay={selection.toothWay}

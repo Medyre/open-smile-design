@@ -107,6 +107,25 @@ describe("the lower teeth of a first design on a retracted photograph alone", ()
     }
   });
 
+  it("allows room for a rounded upper edge only above an observed opening, and by at most a quarter of the room", () => {
+    const open = lowerReading();
+    const two = [11, 21] as const;
+    const original = design(two, pair(undefined));
+    const withSpace = design(two, pair(open));
+    const closed = design(two, pair(lowerReading(false)));
+    const oneSide = design(two, pair({ ...open, edge: open.edge.map(p => ({ ...p, free: p.x < 800 })) }));
+    const touching = design(two, pair({ ...open, edge: open.edge.map(p => ({ ...p, y: 500 })) }));
+    for (const fdi of two) {
+      const base = box(original, fdi), extended = box(withSpace, fdi);
+      expect(extended.bottom - base.bottom).toBeGreaterThan(1);
+      expect(extended.bottom - base.bottom).toBeLessThanOrEqual(5.1);
+      expect(extended.top).toBeCloseTo(base.top, 0);
+      for (const other of [closed, oneSide, touching]) {
+        expect(box(other, fdi)).toEqual(base);
+      }
+    }
+  });
+
   it("stand with the upper row in one design, the upper row as it is without them", () => {
     const upper = [13, 12, 11, 21, 22, 23];
     const both = design([...upper, ...FRONT], pair(lowerReading(false)));

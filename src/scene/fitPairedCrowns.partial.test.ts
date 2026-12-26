@@ -78,3 +78,24 @@ it("a row measured only in part is completed in the photograph's own scale, not 
   expect(box(13).right).toBeGreaterThan(box(12).left - 4);
   expect(box(23).left).toBeLessThan(box(22).right + 4);
 });
+
+it("uses a confirmed detail's outside canine edge only where its contacts were missing", () => {
+  const canine = (x: number) => {
+    const outline = Array.from({ length: 40 }, (_, i) => {
+      const t = (2 * Math.PI * i) / 40;
+      return { x: x + 24 * Math.sin(t), y: 115 - 43 * Math.cos(t) };
+    });
+    return { fdi: 23, outline, zenith: outline[0]!, mesialContact: outline[30]!, distalContact: outline[10]!,
+      tip: outline[20]!, verdict: { usable: true, reason: "form" as const } };
+  };
+  const shown = (p: PairedPhoto) => projectPairedDesign(fitPairedCrowns(plan, p), p).teeth;
+  const base = shown(pair);
+  const edge = (row: readonly ToothDesign[]) => Math.max(...row.find(t => t.fdi === 23)!.outline.map(p => p.x));
+  const ownCanines = [canine(edge(base) - 18)];
+  const adjusted = shown({ ...pair, portraitFromDetail: upper, ownCanines });
+  expect(edge(adjusted)).toBeGreaterThan(edge(base) + 1);
+  expect(edge(adjusted)).toBeLessThan(edge(base) + 11);
+  expect(adjusted.filter(t => t.fdi !== 23)).toEqual(base.filter(t => t.fdi !== 23));
+  expect(shown({ ...pair, ownCanines })).toEqual(base);
+  expect(shown({ ...pair, portraitFromDetail: upper, ownCanines: [canine(edge(base) + 50)] })).toEqual(base);
+});

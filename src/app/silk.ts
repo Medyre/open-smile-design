@@ -136,7 +136,9 @@ export type Silk = { redraw(): void; rest(still: boolean): void; stop(): void };
 export function runSilk(canvas: HTMLCanvasElement, offMain: boolean, onFrame: () => void, onFail: () => void): Silk | null {
   const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   let painter: SilkPainter | null = null, worker: Worker | null = null;
-  if (offMain) {
+  // For one still frame, keep drawing and presentation on the same clock. An offscreen canvas
+  // can acknowledge its first frame before the compositor has received it on a reduced-motion page.
+  if (offMain && !calm) {
     if (typeof Worker === "undefined" || typeof canvas.transferControlToOffscreen !== "function") return null;
     try {
       worker = new Worker(new URL("./silk.worker.ts", import.meta.url), { type: "module" });

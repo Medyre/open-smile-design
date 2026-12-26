@@ -169,6 +169,7 @@ uniform float uEdgeLight;
 uniform float uNeckChroma;
 uniform float uShadeChosen;
 uniform float uNeckHue;        // the hue of the person's own incisors' neck band on the photograph, degrees (< 0 unknown)    // 1 where the tooth's shade was chosen (picked or from the ladder), 0 for the default     // how much more saturated the person's own incisors are at the neck than in the middle (C*; < -50 unknown)      // the light the person's own incisors have at their incisal band against their middle (1 = none less)
+uniform vec4 uFlashProfile; // height, spread, area and offset of the flash on the front teeth
 uniform float uHighlightShare; // share of the person's enamel that is highlight (-1 = unknown)
 
 out vec4 fragColor;
@@ -185,6 +186,10 @@ vec3 labToLin(vec3 lab) {
   vec3 xyz = mix((f - 16.0 / 116.0) / 7.787, f * f * f, step(vec3(0.206893), f)) * vec3(0.95047, 1.0, 1.08883);
   return max(mat3(3.2406, -0.9689, 0.0557, -1.5372, 1.8758, -0.2040, -0.4986, 0.0415, 1.0570) * xyz, vec3(0.0));
 }
+
+// Gaussian profile for both sides of a ridge. A negative distance is
+// valid here, unlike the base of pow in GLSL.
+float bell(float d) { return exp(-d * d); }
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -262,7 +267,9 @@ float mamelonsEnd(float x, float v, float seed) {
   const float LONG = 1.25; // a central's length over its width: the lobes' tips round on the photograph, not in uv
   float phase = x * 3.0 + 0.11 * sin(x * 7.0 + seed);
   float dx = (phase - floor(phase + 0.5)) / 3.0;
-  float y = v * LONG, top = 0.75 * LONG, tip = 0.93 * LONG - 0.075;
+  // The incisal tips end at slightly different depths across a tooth.
+  float y = v * LONG, top = (0.75 + 0.02 * sin(11.0 * x + seed)) * LONG;
+  float tip = (0.93 + 0.015 * sin(8.5 * x - seed)) * LONG - 0.075;
   float lobes = smoothMin(dentinFinger(dx, y, top, tip), dentinFinger(dx - sign(dx) / 3.0, y, top, tip), 0.03);
   return smoothMin(lobes, y - top, 0.06);
 }
@@ -292,6 +299,48 @@ float softboxLight(vec3 R, vec2 center, vec2 halfSize, float softness) {
   return (1.0 - smoothstep(-softness, softness, dist)) * smoothstep(0.05, 0.35, R.z);
 }
 
+// A small, intense source leaves broken glints on a wet crown.
+// Estimate the area carrying specular peaks from the photograph.
+// Keep the broad lobe at portrait size, resolving its bright facets
+// only when the projected face is large enough to sample them.
+float wetFlash(float light, float um, float alongRidge, vec2 seedOffset,
+               float fold, float toward, float flashShare, float textureStrength, ClassLook look) {
+  float v = vUv.y;
+  vec2 uv = vec2(um + 0.04 * sin(v * 5.0 + uToothSeed), 1.2 * alongRidge);
+  float density = 95.0;
+  float footprint = max(fwidth(uv.x), fwidth(uv.y)) * density;
+  float visible = 1.0 - smoothstep(0.7, 1.7, footprint);
+  float facet = vnoise(uv * density + seedOffset * 2.3);
+  float clusterN = vnoise(uv * vec2(21.0, 15.0) - seedOffset);
+  // A glint breaks into streaks along the face's fine striations.
+  float streak = vnoise((uv + vec2(0.032 * fold, 0.0)) * vec2(31.0, 7.0) + seedOffset);
+  float spark = 0.58 * facet + 0.20 * clusterN + 0.22 * streak;
+  // The lower crowns stand upright. The flash still comes from above.
+  float convexity = clamp(2.0 * (1.0 - look.lobeGrooves), 0.0, 1.0);
+  float centreV = clamp(uHang > 0.0 ? uFlashProfile.x : 1.0 - uFlashProfile.x, 0.18, 0.80);
+  centreV += 0.1 * convexity * uHang;
+  float peakU = toward * (1.0 + 0.8 * convexity + 0.95 * look.roof);
+  peakU += (0.17 * (v - centreV) + 0.027 * fold) * convexity;
+  float directional = bell((um - peakU) / mix(0.28, 0.085, convexity));
+  float measured = smoothstep(0.03, 0.15, abs(toward));
+  light *= mix(1.0, 0.31 + 0.69 * directional, measured);
+  float radius = clamp(1.7 * uFlashProfile.y, 0.17, 0.40);
+  float pool = bell((v - centreV - 0.04 * sin(uToothSeed * 5.73)) / radius);
+  light += directional * pool * (0.055 + 0.31 * clusterN) * measured;
+  // A soft secondary return where the broadest face meets the flash.
+  light += (1.0 - convexity) * directional * pool * 0.13 * measured;
+  light += pool * directional * convexity * 0.23 * measured;
+  float band = smoothstep(0.08, 0.4, light) * (0.20 + 0.80 * pool);
+  float high = mix(0.72, 0.51, smoothstep(0.08, 0.91, light * pool));
+  float shade = 0.092 + 0.079 * footprint;
+  float spot = smoothstep(high - shade, high + shade, spark) * band;
+  float edgeFilm = smoothstep(0.58, 0.86, v) * (1.0 - smoothstep(0.91, 0.96, v));
+  float caught = smoothstep(0.61, 0.89, streak) * smoothstep(0.45, 0.80, facet);
+  float wet = light * 0.31 + mix(1.02, 0.71, convexity) * spot
+    + 0.235 * caught * edgeFilm * look.incisor;
+  return mix(light, wet, flashShare * visible * mix(0.55, 1.0, smoothstep(0.04, 0.30, textureStrength)));
+}
+
 void main() {
   vec3 N = normalize(vNormal);
   if (N.z < 0.0) N = -N;
@@ -308,8 +357,11 @@ void main() {
   float lobeScale = uLobeRelief * mix(1.0, 0.32, uIsUserMesh) * look.lobes;
   float lobeBandV = smoothstep(0.14, 0.34, v) * (1.0 - smoothstep(0.84, 0.98, v));
   float lobeBandU = 1.0 - smoothstep(0.32, 0.48, abs(u));
-  float dLeft = (u + 0.165 + lobeShift) / 0.082;
-  float dRight = (u - 0.165 + lobeShift) / 0.082;
+  // The two depressions diverge slightly as they run towards the edge.
+  // The grooves stay on the crown when it turns or moves.
+  float spread = mix(0.13, 0.17, smoothstep(0.18, 0.86, v));
+  float dLeft = (u + spread + lobeShift * sin(4.1 * v + uToothSeed)) / 0.082;
+  float dRight = (u - spread + lobeShift * cos(5.3 * v - uToothSeed)) / 0.082;
   float grooveDeriv =
     (-2.0 * dLeft * exp(-dLeft * dLeft) - 2.0 * dRight * exp(-dRight * dRight)) * 0.14;
   float lineAngle = sin(u * 6.2831853) * 0.045;
@@ -328,6 +380,21 @@ void main() {
   ));
 
   float incisorMask = look.incisor;
+  float flashShare = uExposedDentition * smoothstep(0.003, 0.025, uFlashProfile.z);
+  // Fine relief interrupts the reflected light on a wet face. The long
+  // ridges arch over the neck and have a different pitch on each tooth.
+  // Remove detail smaller than a pixel before perturbing the reflection.
+  float alongRidge = v + 0.10 * u * u + 0.012 * sin(7.0 * u + uToothSeed);
+  float rowPitch = 64.0 + 7.0 * seedVar;
+  float ridgeVisible = 1.0 - smoothstep(0.44, 1.1, rowPitch * fwidth(alongRidge));
+  float textureStrength = clamp(uMicroTexture, 0.0, 1.0) * look.texture;
+  vec2 seedOffset = vec2(uToothSeed * 14.18, uToothSeed * 9.01);
+  vec2 reliefCoord = vec2(u, alongRidge);
+  float fold = vnoise(reliefCoord * vec2(4.0, 11.0) + seedOffset) - 0.5;
+  float ridges = (vnoise(reliefCoord * vec2(8.0, rowPitch) + seedOffset) - 0.5) * ridgeVisible;
+  float slope = vnoise(reliefCoord * vec2(7.0, 2.8) - seedOffset) - 0.5;
+  vec2 wetSlope = vec2(0.07 * slope + 0.025 * fold, 0.09 * fold + 0.12 * ridges)
+    * microBandV * (0.12 + 2.15 * textureStrength);
 
   // 3. The colour of the tooth: enamel of its thickness over a dentin core, over what is behind.
   // The thickness along the line of sight comes from the whole crown (packMesh); the labial
@@ -378,7 +445,7 @@ void main() {
   float upTheSides = step(1.5, uTranslucencyZone) * smoothstep(0.30, 0.48, abs(u)) * smoothstep(0.25, 0.70, v);
   // A worn incisor's enamel is seen alone along its proximal sides (the worn type), up to its middle third; as the
   // type is a form of the opalescent zone, it comes with the opalescence (none at none, in full from the default up).
-  upTheSides = max(upTheSides, step(4.5, opalType) * incisorMask * smoothstep(0.33, 0.48, abs(u)) * smoothstep(0.35, 0.75, v)
+  upTheSides = max(upTheSides, step(4.5, opalType) * incisorMask * smoothstep(0.30, 0.46, abs(u)) * smoothstep(0.35, 0.75, v)
     * smoothstep(0.0, 0.3, uOpal.y));
   float sharp = mix(thick, thickView, smoothstep(0.80, 0.95, v)) - eLab - eLing - notch;
   float labial = min(eLab, thick);
@@ -496,10 +563,12 @@ void main() {
   // in its incisal zone (between the lobes most), or only along its proximal sides (the worn type); on a canine or a
   // premolar only at the tip of its cusp, never as a band.
   {
+    // A lateral rounds in toward the tip. Carry the opalescent sides
+    // far enough in to survive the roll-off and the photograph's blur.
     float incisalZone = opalType > 4.5
-      ? smoothstep(0.3, 0.46, abs(u)) * smoothstep(0.35, 0.8, v) + 0.25 * smoothstep(0.95, 0.99, v)
+      ? smoothstep(0.255, 0.42, abs(u)) * smoothstep(0.35, 0.8, v) + 0.25 * smoothstep(0.95, 0.99, v)
       : belowLobes * mix(0.65, 1.0, smoothstep(0.74, 0.97, v)); // the deeper the enamel alone, the more it shows
-    float cuspTip = exp(-pow((uMes - look.ridgeU) / 0.15, 2.0)) * smoothstep(0.8, 0.96, v) * 0.8;
+    float cuspTip = bell((uMes - look.ridgeU) / 0.15) * smoothstep(0.8, 0.96, v) * 0.8;
     float zone = mix(cuspTip, incisalZone, incisorMask);
     // Faint at the default (less is more), in full only towards the top of the control; at the default a faint blue
     // more than a grey (at 1.7 and −7 L* the zone's form was seen only from about 70 %, and as grey-blue triangles).
@@ -556,20 +625,21 @@ void main() {
 
   if (uPhotoMatched < 0.5) {
     // Studio thumbnails: key and fill over the layered colour, a softbox mirrored in the wet surface.
-    vec3 Lkey = normalize(vec3(vec2(uKeyX, 0.28) * uHang, 0.92));
+    vec3 Lkey = normalize(vec3(vec2(uKeyX, 0.46) * uHang, 0.82));
     vec3 Lfill = normalize(vec3(vec2(-uKeyX * 0.82 - 0.14, 0.10) * uHang, 0.86));
     float wrapKey = clamp((dot(N, Lkey) + 0.20) / 1.20, 0.0, 1.0);
     float wrapFill = clamp((dot(N, Lfill) + 0.28) / 1.28, 0.0, 1.0);
     vec3 albedo = refl * uWhite;
-    vec3 diffuse = albedo * (0.20 * ao + 0.68 * wrapKey * ao + 0.19 * wrapFill * ao);
-    vec3 R = reflect(-V, N);
+    float keyLight = 0.15 + 0.70 * wrapKey + 0.22 * wrapFill;
+    vec3 diffuse = albedo * ao * mix(keyLight, 0.85, look.roof * 0.25);
+    vec3 R = reflect(-V, normalize(N + vec3(wetSlope, 0.0)));
     float fres = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(N, V)), 5.0);
     float gloss = clamp(uGloss, 0.0, 1.0);
-    float soft = mix(0.28, 0.13, gloss);
-    float keyBox = softboxLight(R, vec2(uKeyX * 0.72, 0.22) * uHang, vec2(0.15, 0.30), soft);
-    float fillBox = softboxLight(R, vec2(-uKeyX * 0.65 - 0.18, 0.16) * uHang, vec2(0.13, 0.26), soft * 1.35);
+    float soft = mix(0.25, 0.075, gloss);
+    float keyBox = softboxLight(R, vec2(uKeyX * 0.72, 0.22) * uHang, vec2(0.12, 0.28), soft);
+    float fillBox = softboxLight(R, vec2(-uKeyX * 0.65 - 0.18, 0.16) * uHang, vec2(0.09, 0.19), soft * 1.35);
     float specMask = smoothstep(0.06, 0.22, v) * (1.0 - edgeProx * 0.58);
-    vec3 specular = vec3(1.0, 0.992, 0.975) * (keyBox * 0.26 + fillBox * 0.08) * (0.45 + 0.65 * gloss) * min(4.0, fres / 0.03) * 0.5 * specMask;
+    vec3 specular = vec3(1.0, 0.992, 0.975) * (keyBox * 0.43 + fillBox * 0.15) * (0.45 + 0.65 * gloss) * min(4.0, fres / 0.03) * 0.5 * specMask;
     color = (diffuse) * uLightTint * uExposure + specular * uExposure * uHighlightStrength;
   } else {
     // The face as its line angles shape it, in the crown's own frame (um across its own width, mesial positive):
@@ -717,8 +787,14 @@ void main() {
     float contactLine = mix(1.0, mix(0.90, 0.80, uExposedDentition), smoothstep(mix(0.465, 0.485, uExposedDentition), 0.50, absU) * smoothstep(0.02, 0.15, v));
     float contactShade = mix(1.0, mix(0.94, 0.98, uExposedDentition), prox * prox) * contactLine;
     float papillaPocket = mix(1.0, 0.92, prox * (1.0 - smoothstep(0.02, 0.22, v)));
-    float sulcusShade = mix(0.89, 1.0, smoothstep(0.0, 0.10, v));
-    float grooveShade = 1.0 - (exp(-dLeft * dLeft) + exp(-dRight * dRight)) * 0.040 * mix(1.0, 0.35, uIsUserMesh) * lobeBandV * lobeBandU * incisorMask;
+    // The margin curves down at the papilla. Its soft falloff at the
+    // shoulders is visible beyond the narrow contact shadow itself.
+    float fromMargin = v - 0.23 * smoothstep(0.16, 0.50, absU);
+    float sulcusShade = mix(0.84, 1.0, smoothstep(-0.03, 0.17, fromMargin));
+    // A textured crown has a narrower, darker cleft between its lobes
+    // even where a head-on reflection would otherwise flatten the face.
+    float reliefDepth = 0.008 + 0.19 * uLobeRelief * uLobeRelief;
+    float grooveShade = 1.0 - grooveDepth * reliefDepth * lobeBandV * lobeBandU * look.lobeGrooves;
 
     // What is turned away from the light, or tucked between two crowns, is
     // lit by the mouth itself: lips, gingiva and tongue send back their own
@@ -739,14 +815,34 @@ void main() {
     // the proximal outline over the cervical half; the distal one deeper (its lobe is the smaller).
     float cvAt = mix(0.43, 0.27, clamp((v - 0.15) / 0.6, 0.0, 1.0));
     float cvBand = smoothstep(0.1, 0.24, v) * (1.0 - smoothstep(0.6, 0.8, v));
-    float cvM = exp(-pow((um - look.ridgeU - cvAt) / 0.05, 2.0));
-    float cvD = exp(-pow((um - look.ridgeU + cvAt) / 0.05, 2.0));
+    float cvM = bell((um - look.ridgeU - cvAt) / 0.05);
+    float cvD = bell((um - look.ridgeU + cvAt) / 0.05);
     float concaveShade = 1.0 - look.concave * cvBand * (0.07 * cvM + 0.11 * cvD);
     float hidden = contactShade * papillaPocket * sulcusShade * grooveShade * concaveShade;
+    // The translucent apron between the dentin tips picks up fine
+    // ridges most clearly in a sharp flash. Their drift follows the lobes
+    // and shortens at the more opaque rim.
+    vec2 apron = reliefCoord + vec2(0.023 * sin(5.0 * v + uToothSeed) + 0.015 * fold, 0.0);
+    float rods = vnoise(apron * vec2(23.0, 6.0) + seedOffset) - 0.5;
+    float strands = vnoise(apron * vec2(58.0, 17.0) - seedOffset) - 0.5;
+    float incisalRelief = smoothstep(0.45, 0.84, v) * ridgeVisible * incisorMask;
+    hidden *= 1.0 + (0.11 * slope + 0.055 * fold) * textureStrength * microBandV;
+    float reliefSeen = incisalRelief * (0.45 + textureStrength) * (1.0 - 0.8 * haloSeen);
+    float clearApron = flashShare * smoothstep(0.0, 0.48, uTranslucency);
+    hidden *= 1.0 + (0.08 * rods + 0.055 * strands) * reliefSeen * (1.0 + 1.65 * clearApron);
+    hidden *= 1.0 + 0.18 * haloSeen * smoothstep(0.94, 0.99, v) * flashShare;
+    hidden *= 1.0 - 0.09 * smoothstep(0.29, 0.5, absU) * look.incisor;
+    // Flash on the canine falls away from the rounded labial ridge,
+    // diminishing toward the buccal corridor and the worn cusp.
+    float ridgeLoss = 0.12 * smoothstep(0.05, 0.42, abs(um - look.ridgeU))
+      + 0.09 * smoothstep(0.63, 0.94, v);
+    hidden *= 1.0 - ridgeLoss * flashShare * look.roof;
+    // A canine has no incisor apron, but its ridge still carries vertical
+    // relief. Restrict the extra breakup to resolved, flash-lit surfaces.
+    float canineFlash = look.roof * flashShare * ridgeVisible;
+    hidden *= 1.0 + canineFlash * textureStrength * (0.15 * rods + 0.12 * strands) * microBandV;
+    hidden *= 1.0 - 0.075 * smoothstep(0.65, 0.94, v) * look.incisor * (1.0 - haloSeen);
     float lit = (direct + ambient) / litRef;
-    float shadeShare = clamp(lit * hidden, 0.05, 1.0);
-    vec3 warmth = pow(vec3(shadeShare), uShadeColour * look.slopeWarm);
-    warmth /= max(dot(body * warmth, LUMA) / max(dot(body, LUMA), 1e-4), 1e-3);
     // Towards the neck the person's own teeth take less light (the lip and the gingiva above, the crown
     // turning in): read from their teeth under the crowns (PhotoLighting.neckLight), over the cervical third.
     // (Discounting the sulcus shade, as before, left the drawn neck at half the person's drop: 2.4 L* against 4.8.)
@@ -755,10 +851,10 @@ void main() {
     // twice on a retracted photograph, as was once meant for a canine (ten real photographs: −1.8 L* neck against
     // middle drawn, their own −4.7), its neck read as a grey collar once it was drawn as a canine at all.
     float neckLight = max(0.5, 1.0 - neckShare * max(0.0, 1.0 - uNeckLight));
-    float shadeShare2 = clamp(lit * hidden * neckLight, 0.05, 1.0);
-    vec3 warmth2 = pow(vec3(shadeShare2), uShadeColour * look.slopeWarm);
-    warmth2 /= max(dot(body * warmth2, LUMA) / max(dot(body, LUMA), 1e-4), 1e-3);
-    vec3 lightRgb = lit * hidden * neckLight * warmth2;
+    float shadeShare = clamp(lit * hidden * neckLight, 0.05, 1.0);
+    vec3 warmth = pow(vec3(shadeShare), uShadeColour * look.slopeWarm);
+    warmth /= max(dot(body * warmth, LUMA) / max(dot(body, LUMA), 1e-4), 1e-3);
+    vec3 lightRgb = lit * hidden * neckLight * warmth;
     // The incisal third of an incisor before the dark of an open mouth: darker than the middle by as much as
     // the person's own incisors are there (uEdgeLight; real centrals −4.5 L*, the chosen reference −3.2;
     // ours were +1.7), along the long axis with a soft boundary waved like mamelons, so it reads as enamel
@@ -779,7 +875,10 @@ void main() {
     // out there too, the default crowns stood 5 L* darker than the accepted front colour).
     // On a portrait the sheen is laid as on a retracted photograph (below), as strong as the portrait's own teeth
     // show it, so that share comes out of the body there always: the crowns' mean stays where their shade puts it.
-    color = body * lightRgb * (1.0 - SHEEN_SHARE * mix(uHighlightShare >= 0.0 ? clamp(uHighlightShare / 0.08, 0.15, 1.0) : 1.0, uShadeChosen, uExposedDentition));
+    // Where a flash is measured its broken core is on top of the
+    // automatic shade too. Preserve some room for it in the diffuse body.
+    float reserve = max(uShadeChosen, (0.4 + 0.22 * look.roof) * flashShare);
+    color = body * lightRgb * (1.0 - SHEEN_SHARE * mix(uHighlightShare >= 0.0 ? clamp(uHighlightShare / 0.08, 0.15, 1.0) : 1.0, reserve, uExposedDentition));
     // The neck holds the hue the person's own necks have on this photograph: the gum's light and the neck's
     // saturation together turned it toward red where their gum is red (photo 03: neck h 57° against their 68°,
     // a* 3 over theirs — read as peach-orange). Its lightness and chroma kept, its hue turned toward theirs over
@@ -833,14 +932,9 @@ void main() {
     // of the face (more than 4 L* over its middle), centred at 0.4–0.66 of its length and the middle of its
     // width (the man, pairs 01, 02, 06); ours showed 0–1 %.
     vec3 Ls = normalize(vec3(vec2(uKeyX * 0.2, 0.08) * uHang, 1.0));
-    // As strong as the portrait's own teeth show it: where they show next to none (the light's image under 1 %
-    // of their face on the girl and on pairs 03, 04, 07), next to none on ours.
-    float portraitSheen = uHighlightShare >= 0.0 ? clamp(uHighlightShare / 0.08, 0.15, 1.0) : 1.0;
-    // The enamel's surface is not polished glass: a little unevenness breaks the film's mirror image, so the
-    // light's image on a tooth is a broad soft sheen with a fine grain, not a clean spark. As a perturbation of
-    // the normal for the mirror only (the colour is untouched), on a retracted photograph. (Its fine ridges
-    // across the face are the texture's, below: as an even wave on this normal they ruled the highlights.)
-    float grain = hash21(vPhotoPos * 0.73) - 0.5;
+    // The lens can blur a soft portrait reflection below the sampling
+    // threshold. Retain some sheen on a crown facing the light.
+    float portraitSheen = uHighlightShare >= 0.0 ? clamp(uHighlightShare / 0.08, 0.42, 1.0) : 1.0;
     // The face's curvature runs across it (its ridges and line angles); along it the face is nearly flat, so the
     // light's image is a long soft band on each ridge of a central and a broad patch on the cervical-middle of a
     // lateral or canine (the reference and real teeth): the tilt along the tooth counts for half in the mirror.
@@ -848,7 +942,6 @@ void main() {
     // averaged away (p98 of a central's face over its median 1.2–2.5 L* drawn, 1.8–7.4 on the pairs' own teeth;
     // with the broad lobe 1.6–2.6), and the crowns read flat and soft beside the photograph's own detail.
     vec3 Nalong = normalize(vec3(Nphoto.x, 0.5 * Nphoto.y, Nphoto.z));
-    // (The grain only on a retracted photograph: on a portrait, at its blur, it came out as marble.)
     // On a portrait the mirror sees mostly the face's broad form, a dome over the crown (the mesh's relief only
     // a third): its own teeth show the light as one soft patch near the middle of the face (0.42–0.66 of its
     // length), and the mesh's ripples alone drew it as blotches.
@@ -860,7 +953,6 @@ void main() {
     // model across (modelXZ), the lobes' grooves, and a fine serration along the long axis. Along the tooth the mesh's
     // profile is kept, mostly: it is smooth there.
     vec3 Hp = normalize(Ls + V);
-    float texSeen = clamp(uMicroTexture, 0.0, 1.0) * look.texture;
     float lobeSpec = look.lobeGrooves * (0.45 + 0.9 * clamp(uLobeRelief, 0.0, 1.0)) * lobeBandV * lobeBandU;
     // Its line angles turn softly for the mirror: at their crisp turn the face's light drew a thin ruled stroke along each.
     float twS = max(2.5 * tw, 0.09);
@@ -882,6 +974,9 @@ void main() {
     float sideTurn = uExposedDentition * look.mirrorBack;
     float barrelWide = mix(1.0, mix(0.5, 1.0, smoothstep(0.15, 0.85, v)), look.barrel * uExposedDentition);
     Nspec = normalize(vec3(Nspec.x * (1.0 - sideTurn) * barrelWide, Nspec.y, Nspec.z));
+    // Keep the broad shape of the flashed reflection, but let the face
+    // disturb its edge. Its fine relief moves with the tooth.
+    Nspec = normalize(Nspec + vec3(wetSlope * mix(0.6, 1.0, uExposedDentition), 0.0));
     float nh = max(dot(Nspec, Hp), 0.0);
     float gloss = clamp(uGloss, 0.0, 1.0);
     const float F0 = 0.030;
@@ -932,9 +1027,11 @@ void main() {
     // light of the photograph's flashes on the face where it turns. Narrower on crisper lines, a little stronger on a
     // polished crown, and only as strong as the person's own teeth show their highlights.
     // (On an incisor of a retracted photograph a soft band a tenth of its width: narrower, a ruled stroke of light.)
-    float gW = mix(mix(0.05, 0.022, sharpEff), mix(0.06, 0.045, sharpEff), uExposedDentition * look.incisor);
-    float gM = exp(-pow((um - (lineM - 0.35 * tw)) / gW, 2.0));
-    float gD = exp(-pow((um - (lineD + 0.35 * tw)) / gW, 2.0)) * (1.0 - smoothstep(0.12, 0.45, uFaceTurn));
+    float gW = mix(mix(0.05, 0.022, sharpEff), mix(0.048, 0.031, sharpEff), uExposedDentition * look.incisor);
+    float toward = clamp(uFlashProfile.w, -0.2, 0.2) * flashShare;
+    float crest = um + 0.33 * wetSlope.x;
+    float gM = bell((crest - (lineM - 0.35 * tw - 0.42 * toward)) / gW);
+    float gD = bell((crest - (lineD + 0.35 * tw)) / gW) * (1.0 - smoothstep(0.12, 0.45, uFaceTurn));
     // On an incisor of a retracted photograph each band is lit in a stretch or two of its length, not ruled whole from
     // the neck to the edge.
     float segW = uExposedDentition * look.incisor;
@@ -943,19 +1040,19 @@ void main() {
     float rW = mix(0.04, mix(0.16, 0.045, smoothstep(0.15, 0.85, v)), look.barrel);
     // A canine's ridge takes the light as a soft band over its middle, a little off straight: a thin line from
     // neck to cusp was a ruled stroke of light no canine of the photographs has.
-    rW = mix(rW, 0.07, look.roof);
-    float gR = exp(-pow((um - look.ridgeU - (1.0 - look.barrel) * 0.6 * look.ridgeSoft - look.roof * 0.02 * sin(v * 5.0 + uToothSeed)) / rW, 2.0))
+    rW = mix(rW, 0.061, look.roof);
+    float gR = bell((crest - look.roof * 0.85 * toward - look.ridgeU - (1.0 - look.barrel) * 0.6 * look.ridgeSoft - look.roof * 0.02 * sin(v * 5.0 + uToothSeed)) / rW)
       * mix(1.0, 0.8 * smoothstep(0.14, 0.42, v) * (1.0 - smoothstep(0.6, 0.9, v)), look.roof);
-    float gC = look.columns * (exp(-pow((um - 0.27) / 0.06, 2.0)) + 0.6 * exp(-pow((um + 0.2) / 0.06, 2.0)));
-    float glintBand = smoothstep(0.1, 0.32, v) * (1.0 - smoothstep(0.78, 0.94, v));
+    float gC = look.columns * (bell((um - 0.27) / 0.06) + 0.6 * bell((um + 0.2) / 0.06));
+    float glintBand = smoothstep(0.08, 0.28, v) * (1.0 - smoothstep(0.66, 0.9, v));
     float sheenSeen = uHighlightShare >= 0.0 ? clamp(uHighlightShare / 0.06, mix(0.25, 0.5, uExposedDentition * look.incisor), 1.0) : 0.6;
     // An incisor's middle lobe: a band down its crest, a little mesial, wavering (on a retracted photograph).
-    float gL = exp(-pow((um - 0.03 - 0.02 * sin(v * 6.0 + uToothSeed)) / mix(0.045, 0.07, smoothstep(0.3, 0.8, v)), 2.0))
+    float gL = bell((crest - 0.03 - 0.02 * sin(v * 6.0 + uToothSeed)) / mix(0.045, 0.07, smoothstep(0.3, 0.8, v)))
       * look.incisor * look.lobeGrooves * uExposedDentition * 0.5
       * (0.2 + 0.8 * smoothstep(0.3, 0.62, vnoise(vec2(v * 3.2, 37.0 + uToothSeed * 3.0))));
     float glint = (look.glintLines * (gM + gD) * mix(1.0, 0.9, uExposedDentition * look.incisor) + look.glintRidge * gR + gC + gL) * glintBand
-      * 0.55 * sheenSeen * mix(0.7, 1.2, gloss) * mix(0.4, 1.0, uExposedDentition);
-    // Texture shows only in the light's image: perikymata across the middle (30–75 % of the length from the neck) and
+      * 0.76 * sheenSeen * mix(0.7, 1.2, gloss) * mix(0.66, 1.0, uExposedDentition);
+    // Texture shows most in the light's image: perikymata across the middle (30–75 % of the length from the neck) and
     // the vertical lobes break a young crown's highlight; an older crown's is smooth and whole.
     float periBand = smoothstep(0.26, 0.36, v) * (1.0 - smoothstep(0.7, 0.8, v));
     // Short uneven streaks across the face, here and there: forty even bands, each broken in blocks, ruled every
@@ -969,8 +1066,8 @@ void main() {
     // A canine's or a premolar's one band keeps the old, finer grain (in these dashes its band read as a ladder).
     float periWaveSide = smoothstep(0.42, 0.75, 0.6 * vnoise(vec2(um * 5.0 + uToothSeed, v * 76.0)) + 0.4 * vnoise(vec2(um * 11.0 - uToothSeed, v * 140.0 + 3.7)));
     float periBand2 = smoothstep(0.2, 0.32, v) * (1.0 - smoothstep(0.8, 0.92, v));
-    float lobeBreak = (exp(-dLeft * dLeft) + exp(-dRight * dRight)) * look.lobes * lobeBandV;
-    float relief = 1.0 - clamp(mix(uMicroTexture * 0.7 * look.texture * periBand * periWaveSide, (0.1 + 0.6 * texSeen) * periBand2 * periWave, uExposedDentition * look.incisor)
+    float lobeBreak = grooveDepth * look.lobes * lobeBandV;
+    float relief = 1.0 - clamp(mix(uMicroTexture * 0.7 * look.texture * periBand * periWaveSide, (0.1 + 0.6 * textureStrength) * periBand2 * periWave, uExposedDentition * look.incisor)
       + 0.55 * uLobeRelief * lobeBreak * (1.0 - 0.6 * uExposedDentition * look.incisor), 0.0, 0.85);
     float mirrorImage = clamp(lobe * filmShare * mix(portraitSheen, 1.1, uExposedDentition), 0.0, 1.1) * step(1e-9, mirrored);
     relief *= 1.0 + crackSheen; // a crack breaks the light's image: dark over it, a light fringe beside it
@@ -980,10 +1077,30 @@ void main() {
     // the light is a few pixels wide: there it drew a ruled hairline, which no tooth of a photograph shows.
     float bandPx = 0.08 / max(fwidth(Nface.x), 1e-4);
     mirrorImage *= mix(1.0, smoothstep(3.0, 9.0, bandPx), uExposedDentition * look.incisor);
-    float light = mirrorImage + glint;
+    // Keep a centre and a narrower shoulder in the reflected light. A
+    // measured, nearly matte surface takes a smaller flash in close-up.
+    float flash = uHighlightShare >= 0.0 ? mix(0.64, 1.0, smoothstep(0.0, 0.04, uHighlightShare)) : 1.0;
+    // Where the light has a visible shape its bright core is narrower
+    // than the soft sheen around it. In reflection space both lights are
+    // fixed in the room, while the ridge, tilt and fine relief move with
+    // the crown. The second, dimmer source lights the opposite slope.
+    vec3 localNormal = normalize(vec3(Nphoto.x, 0.6 * Nphoto.y, Nphoto.z) + vec3(wetSlope, 0.0));
+    vec3 reflected = reflect(-V, normalize(mix(Nspec, localNormal, 0.38)));
+    float softness = mix(0.125, 0.05, gloss);
+    vec2 key = vec2(0.54 * uKeyX - 0.19, 0.11) * uHang;
+    vec2 fill = vec2(0.54 * uKeyX + 0.25, 0.08) * uHang;
+    float mainImage = softboxLight(reflected, key, vec2(0.049, 0.113), softness);
+    float fillImage = softboxLight(reflected, fill, vec2(0.042, 0.086), softness);
+    float centre = (mainImage * 0.58 + fillImage * 0.36) * flash * glintBand * gloss;
+    float light = mirrorImage * mix(1.0, flash, uExposedDentition) + glint + centre;
+    if (flashShare > 0.0) light = wetFlash(light, um, alongRidge, seedOffset, fold, toward, flashShare, textureStrength, look);
+    // Reduce the gold cast of the wide reflected strip without changing
+    // the measured cervical class step or an explicitly chosen shade.
+    float diffuseCanine = look.roof * flashShare * (1.0 - uShadeChosen) * smoothstep(0.24, 0.5, v);
+    color = mix(color, vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), 0.045 * diffuseCanine);
     float rowN = vnoise(vec2(um * 9.0 + uToothSeed * 1.7, v * 44.0));
     float edgeOf = clamp(fwidth(light) * 6.0, 0.0, 1.0) * (1.0 - smoothstep(0.5, 1.0, light));
-    float serrate = mix(1.0, 0.55 + 0.9 * rowN, (0.15 + 0.85 * texSeen) * rowsSeen * edgeOf * uExposedDentition * look.incisor);
+    float serrate = mix(1.0, 0.55 + 0.9 * rowN, (0.15 + 0.85 * textureStrength) * rowsSeen * edgeOf * uExposedDentition * look.incisor);
     vec3 specRgb = specLight * uSpecularHeadroom * uHighlightStrength * light * serrate * relief * specMask * hidden;
     color += specRgb;
     specShare = dot(specRgb, LUMA) / max(dot(color, LUMA), 1e-4);

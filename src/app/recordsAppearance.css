@@ -131,6 +131,7 @@ label.sd-photo-frame:hover { background: color-mix(in srgb, var(--sd-slot, #fff)
 .sd-photo-slot[data-filled] .sd-photo-frame img {
   position: static;
   display: block;
+  object-position: left center;
   block-size: auto;
   max-block-size: max(9rem, calc(100svh - 24.5rem));
 }

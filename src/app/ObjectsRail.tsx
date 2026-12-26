@@ -4,6 +4,7 @@
  * wax-up, and over the 3D view the chart and the list of teeth. Apart from the editor because it is one rail of the
  * page with its own few rules.
  */
+import { CornersIn, CornersOut } from "@phosphor-icons/react";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import type { Display, ViewPlan } from "../core/view";
 import { IconButton, Rail, Tooltip } from "../ui/controls";
@@ -15,8 +16,10 @@ import type { ScopeChart } from "./useScopeChart";
 import type { Stages } from "./useStages";
 import type { ToothSelection } from "./useToothSelection";
 
-export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selection, framing, setFraming, setDisplay, choosePhoto, backToRecords }: {
+export function ObjectsRail({ dock, portraitShown, plan, inCase, alone, tools, scope, scans, selection, framing, setFraming, setDisplay, choosePhoto, backToRecords }: {
   readonly plan: ViewPlan;
+  readonly dock: (node: HTMLDivElement | null) => void;
+  readonly portraitShown: boolean;
   /** A design of a project: its records are changed among the project files. */
   readonly inCase: boolean;
   /** The design stands on a retracted photograph alone. */
@@ -34,6 +37,9 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
   const { panel, setPanel, tool, finishTool, setArchReference, setIntroScope, placing } = tools;
   const { scan, waxup, scanInView, showWaxup, setShowWaxup, setShowScan, sourceFromWaxup, linkedCamera, registration, waxupReview } = scans;
   const hasPhoto = plan.photo !== null;
+  // If the swap already shows the portrait, distinguish framing from switching photos.
+  const useSymbol = !alone && !portraitShown;
+  const Zoom = framing === "face" ? CornersIn : CornersOut;
   // Where the near framing lies on the photo, for the mark on its thumbnail.
   const nearFrame = useMemo(() => {
     const photo = plan.photo;
@@ -70,8 +76,8 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
           hint={framing === "face" ? "Go back to the close view of the mouth" : alone ? "Show the whole photograph" : "Show the whole face"}>
           <button type="button" className="sd-thumb" aria-label={alone ? "Whole photo" : "Whole face"} aria-pressed={framing === "face" || !!placing}
             disabled={scanInView || !!placing} onClick={() => setFraming(framing === "face" ? "mouth" : "face")}>
-            <img src={plan.photo.url} alt="" draggable={false} />
-            {framing === "mouth" && !placing && nearFrame && <span className="sd-thumb-frame" style={nearFrame} />}
+            {useSymbol ? <Zoom aria-hidden="true" /> : <img src={plan.photo.url} alt="" draggable={false} />}
+            {!useSymbol && framing === "mouth" && !placing && nearFrame && <span className="sd-thumb-frame" style={nearFrame} />}
           </button>
         </Tooltip>
       ) : (
@@ -81,6 +87,7 @@ export function ObjectsRail({ plan, inCase, alone, tools, scope, scans, selectio
           </button>
         </Tooltip>
       ))}
+      <div className="sd-photo-dock" ref={dock} />
       {(SCANS || scan) && (
         <IconButton
           label={scan ? "Choose another scan" : "Add scan"} caption="Scan"

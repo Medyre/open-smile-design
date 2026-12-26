@@ -8,7 +8,7 @@ import type { CaseAsset, CaseWorkspaceRepository, LocalCase } from "../project/c
 import { resolveCaseMeshTransform, resolveCasePhotoEvidence, resolveCaseScanRegistration, scanInReferenceFrame } from "../project/recordAlignment";
 import { exportSourceStl } from "../scan";
 import { proposeDemoPlan, proposeFromLandmarks } from "../scene";
-import { placeCrownsOnScan, projectPlacedCrowns } from "../scene/designCrowns";
+import { firstCanines, placeCrownsOnScan, projectPlacedCrowns } from "../scene/designCrowns";
 import { fitFromPatientPhoto, clearPatientPhotoFit } from "../scene/patientPhotoFit";
 import { current } from "./history";
 import { readPhoto, type ImportedPhoto } from "./photo";
@@ -19,6 +19,7 @@ import { setTreatmentScope } from "./treatmentScope";
 import { DEFAULT_TREATMENT_SCOPE } from "./TreatmentScopePicker";
 import { fitPairedCrowns, clearPairedCrownFit } from "../scene/fitPairedCrowns";
 import type { PairedPhoto } from "../scene/pairedDesign";
+import { measurePortraitDetail } from "../scene/portraitDetail";
 import { measurePortraitToothStretch, stretchedMatch } from "../scene/pairedStretch";
 import { fitBentMatch } from "../scene/pairBend";
 import type { ResumedDesign } from "./useDesigns";
@@ -59,7 +60,7 @@ async function freshDesign(file: File, name: string, signal: AbortSignal, alone 
   try {
     const { plan } = alone ? await retractedProposal(photo, signal) : await portraitProposal(photo, file, signal);
     const projectPhoto = await prepareProjectPhoto(file, photo);
-    return { designName: name, photo, projectPhoto, history: { entries: [setTreatmentScope(plan, DEFAULT_TREATMENT_SCOPE, true)], index: 0 },
+    return { designName: name, photo, projectPhoto, history: { entries: [setTreatmentScope(firstCanines(plan), DEFAULT_TREATMENT_SCOPE, true)], index: 0 },
       scan: null, opposingScan: null, waxup: null, waxupRegistration: null, registration: null };
   } catch (error) {
     URL.revokeObjectURL(photo.url);
@@ -107,6 +108,12 @@ export async function loadCaseDesign(record: LocalCase, portrait: CaseAsset, sto
       const native = await detectRetractedObservations(secondaryFile, signal);
       retractedRead = native.landmarks;
       pairedPhoto = { ...pairedPhoto, observations: native.landmarks, gumLine: native.gumLine, ...(native.sideOcclusal ? { sideOcclusal: native.sideOcclusal } : {}), ...(native.ownCanines ? { ownCanines: native.ownCanines } : {}), ...(native.lowerRow ? { lowerRow: native.lowerRow } : {}), ...(alone ? { alone: true } : {}) };
+      // A detail cut from this same portrait has its lips. Only a close
+      // pixel match, before any tooth-specific bend or stretch, counts.
+      if (!alone && secondary.upper) {
+        const crease = await measurePortraitDetail(photo, pairedPhoto.photo, secondary.upper, current(design.history).mouthOpening, signal);
+        if (crease !== null) pairedPhoto = { ...pairedPhoto, portraitFromDetail: secondary.upper, crease };
+      }
       // The marked places also say how much more the row rises towards its ends in the portrait.
       const marked = record.registrations.find(r => r.kind === "photo" && (r.jaw ?? "upper") === "upper"
         && r.movingId === secondary.asset.id && r.referenceId === portrait.id);

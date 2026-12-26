@@ -63,11 +63,11 @@
 .sd-studio > :is(.sd-studio-bar, .sd-case-records) { position:relative; z-index:1; }
 .sd-home-stage .sd-case-home-content {
   position:relative; z-index:1; display:flex; flex-direction:column; align-items:flex-start;
-  align-self:center; width:36%; max-width:none; margin:0 0 0 11%; padding:clamp(2rem,7vh,5rem) 0;
+  align-self:center; width:fit-content; max-width:92%; margin:0 0 0 clamp(1rem,4vw,4rem); padding:clamp(2rem,7vh,5rem) 0;
 }
 .sd-home-stage .sd-case-heading {display:grid;justify-items:start;justify-content:start;gap:1.9rem;margin:0;}
 .sd-home-stage .sd-case-heading h1 {
-  max-width:11.2ch;font-size:clamp(3.1rem,5.8vw,5.8rem);line-height:.92;letter-spacing:-.055em;font-weight:460;margin-left:-.04em;
+  max-width:100%;font-size:clamp(3.1rem,7.6vw,7.6rem);line-height:1;letter-spacing:-.054em;font-weight:460;margin-left:-.04em;
 }
 .sd-home-actions {display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;}
 .sd-home-stage .sd-case-primary {
@@ -85,9 +85,9 @@
   .sd-home-haze {transition:opacity .9s ease-out;}
 }
 @media(max-width:38rem) {
-  .sd-home-stage .sd-case-home-content {width:100%;margin:0;padding:1.4rem clamp(1.5rem,9vw,3rem) 2rem;}
+  .sd-home-stage .sd-case-home-content {width:100%;max-width:none;margin:0;padding:1.4rem clamp(1rem,4vw,4rem) 2rem;}
   .sd-home-stage .sd-case-heading {gap:1.35rem;}
-  .sd-home-stage .sd-case-heading h1 {font-size:clamp(2.8rem,12vw,4rem);}
+  .sd-home-stage .sd-case-heading h1 {max-width:11ch;font-size:clamp(2.8rem,14vw,4.6rem);}
 }
 
 /* The foot of the home screen holds still and says one thing: what the page is for; then the
@@ -102,15 +102,15 @@
 .sd-home-legal a:hover {color:var(--sd-text);}
 .sd-home-legal svg {width:1.1rem;height:1.1rem;}
 /* The source, as GitHub's own sign: its mark with the repository's name, and a star to give there. One link, in
-   two parts under one outline. */
+   two parts on the same surface. */
 .sd-home-legal a.sd-home-repo {gap:0;border-radius:999px;color:var(--sd-text);
-  box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--sd-text) 24%,transparent);transition:background .2s;}
+  background:rgb(255 255 255 / 8%);transition:background var(--sd-quick);}
 .sd-home-repo > span {display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .75rem .4rem .7rem;}
 .sd-home-repo > span + span {padding-inline:.65rem .8rem;color:var(--sd-muted);
   box-shadow:inset 1px 0 0 color-mix(in oklab,var(--sd-text) 24%,transparent);}
 .sd-home-repo > span + span svg {width:1rem;height:1rem;}
 .sd-home-repo b {font-weight:inherit;color:var(--sd-text);font-variant-numeric:tabular-nums;}
-.sd-home-legal a.sd-home-repo:hover {background:color-mix(in oklab,var(--sd-text) 9%,transparent);}
+.sd-home-legal a.sd-home-repo:hover {background:color-mix(in oklab,var(--sd-text) 15%,transparent);}
 .sd-home-repo:hover > span + span {color:var(--sd-text);}
 @media(max-width:38rem) {
   .sd-home-footer {grid-row:3;}
@@ -124,3 +124,25 @@
 
 /* Photographs dragged over the home screen: the whole room takes them, and its frame lights to say so. */
 .sd-case-home[data-drop] .sd-home-stage { box-shadow: inset 0 0 0 2px var(--sd-focus-ring); }
+
+@media (min-width: 38.01rem) {
+  .sd-home-stage .sd-case-heading h1 { white-space: nowrap; }
+}
+
+/* A stage is a companion to the picture. The larger file/dialog sheet
+   otherwise leaves only a few pixels for the row on a short phone. */
+@media (max-width: 35rem) {
+  .sd-app > main.sd-scene > .sd-window:is(.sd-aesthetic-window, .sd-library-window, .sd-scope-stage-window, .sd-photo-analysis-window):not(.sd-photo-tooth-window) {
+    inset-block-end: max(var(--sd-rail-bottom), env(safe-area-inset-bottom));
+    max-block-size: min(45dvh, calc(100dvh - var(--sd-bar-top) - var(--sd-rail-bottom) - 12rem));
+  }
+  .sd-app .sd-window .sd-mobile-panel-bar { margin-block-end: .6rem; padding-block: .32rem; }
+  .sd-app .sd-mobile-panel-bar button { background: none; }
+  .sd-app .sd-window .sd-mobile-panel-bar button { border-radius: var(--sd-radius-pill); }
+  .sd-app > .sd-tools, .sd-app > .sd-objects { max-block-size: calc(52dvh - var(--sd-bar-top) - var(--sd-rail-bottom)); }
+}
+@media (max-width: 23rem) {
+  .sd-app .sd-bar .sd-records-return { padding: 0; gap: .22rem; font-size: var(--sd-text-xs); }
+  .sd-app .sd-bar .sd-bar-export { padding-inline: .64rem; margin-inline-start: .1rem; }
+  .sd-app .sd-display .sd-choice-word { font-size: var(--sd-text-xs); padding-inline: .25rem; }
+}

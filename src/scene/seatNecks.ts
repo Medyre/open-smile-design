@@ -475,6 +475,26 @@ export function seatNecks(given: readonly ToothDesign[], gumLine: readonly Point
 }
 const SEATED: { given: readonly ToothDesign[]; gumLine: readonly Point[] | undefined; seated: SeatedTeeth }[] = [];
 
+/**
+ * On the unseated side of a photograph a generated canine's box marker
+ * may be left standing over the cervical arch as a thin pin. Only the
+ * displayed outline changes. The proposed anchors and hand edits stay.
+ */
+function roundExposedTip(tooth: ToothDesign, arch: number, length: number): ToothDesign {
+  const o = tooth.outline, n = o.length, span = ZENITH_TIP + 1;
+  if (tooth.origin !== "proposed" || hasPull(tooth) || arch - o[0]!.y <= 0.025 * length) return tooth;
+  const a = o[n - span]!, b = o[span]!, dx = b.x - a.x, dy = b.y - a.y;
+  // A spike is taller than half its base. Leave a normal dome alone.
+  const width = Math.hypot(dx, dy);
+  if (arch - o[0]!.y <= 0.5 * width) return tooth;
+  const outline = [...o];
+  for (let k = -span + 1; k < span; k++) {
+    const t = (k + span) / (2 * span);
+    outline[(n + k) % n] = { x: a.x + t * dx, y: a.y + t * dy - 0.20 * t * (1 - t) * width };
+  }
+  return { ...tooth, outline };
+}
+
 function seatNecksAnew(given: readonly ToothDesign[], gumLine: readonly Point[] | undefined): SeatedTeeth {
   const shown = [...given], body = [...given];
   // A tooth the hand has pulled is seated as the tooth it was before the pull, and the pull is laid on again after
@@ -500,7 +520,15 @@ function seatNecksAnew(given: readonly ToothDesign[], gumLine: readonly Point[] 
     const seated = seatedFdis.has(tooth.fdi);
     // A planned neck is redrawn only beside a seated neighbour (so the two leave their contact the same
     // way); a row that stands nowhere near the gum is drawn exactly as planned.
-    if (!seated && !beside(tooth.fdi).some((fdi) => seatedFdis.has(fdi) || photoSupport.has(fdi))) return;
+    if (!seated && !beside(tooth.fdi).some((fdi) => seatedFdis.has(fdi) || photoSupport.has(fdi))) {
+      // At the end of a partly seated row the last unseated canine can
+      // expose the box's tip. Preserve the plan and every hand-made neck.
+      if (seatedFdis.size && (tooth.fdi === 13 || tooth.fdi === 23) && !tooth.locked && !gumPlanned(tooth)) {
+        const corrected = roundExposedTip(given[index]!, archTop(tooth.outline), toothFrame(tooth.outline).length);
+        shown[index] = body[index] = corrected;
+      }
+      return;
+    }
     const frame = toothFrame(tooth.outline);
     const gum = gumOverTooth(tooth, gumLine);
     // The crown's box: v across (photo's right), u down the long axis, from the planned zenith.

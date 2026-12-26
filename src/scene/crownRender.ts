@@ -166,7 +166,7 @@ export function getRenderer(): GlRenderer | null {
       "uWhite", "uVeneer", "uSubstrate", "uSpecularHeadroom", "uVeneerReference",
       "uEnamelS", "uEnamelK", "uDentinInf", "uDentinS", "uEnamelProfile", "uCrownLengthMm", "uLingualScale", "uMamelonMm",
       "uTranslucencyZone", "uCervicalChroma", "uCervical", "uIncisal", "uOpal", "uHalo", "uCharacter", "uCrackTint", "uCharacterSeed", "uCrackA", "uCrackB",
-      "uBackdrop", "uHasBackdrop", "uShadeColour", "uNeckLight", "uEdgeLight", "uNeckChroma", "uShadeChosen", "uNeckHue", "uHighlightShare",
+      "uBackdrop", "uHasBackdrop", "uShadeColour", "uNeckLight", "uEdgeLight", "uNeckChroma", "uShadeChosen", "uNeckHue", "uHighlightShare", "uFlashProfile",
     ];
     const uniforms: Record<string, WebGLUniformLocation | null> = {};
     for (const name of names) uniforms[name] = gl.getUniformLocation(program, name);
@@ -518,6 +518,8 @@ export function renderCrowns3d(
   gl.uniform1f(uniforms.uNeckChroma!, lighting.neckChroma ?? -100);
   gl.uniform1f(uniforms.uNeckHue!, lighting.neckHue ?? -1);
   gl.uniform1f(uniforms.uHighlightShare!, lighting.highlightShare ?? -1);
+  const flash = lighting.flashProfile;
+  gl.uniform4f(uniforms.uFlashProfile!, flash?.level ?? 0.4, flash?.spread ?? 0.2, flash?.area ?? 0, flash?.mesial ?? 0);
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform3f(uniforms.uEnamelS!, ENAMEL_S[0], ENAMEL_S[1], ENAMEL_S[2]);
   gl.uniform3f(uniforms.uEnamelK!, ENAMEL_K[0], ENAMEL_K[1], ENAMEL_K[2]);

@@ -90,28 +90,37 @@
 .sd-param-source[data-source="found"] { color: var(--sd-muted); }
 .sd-param-source[data-source="hand"] { color: var(--sd-accent-text); }
 .sd-param-control { grid-column: 1 / -1; }
-.sd-shade-ladder { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+/* A sweep from light to dark, with enough space for each whole name and a fingertip. */
+.sd-shade-ladder { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .25rem; }
 .sd-shade-step {
+  grid-column: span 2;
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 0.2rem;
-  padding: 0.3rem 0.1rem;
+  gap: .26rem;
+  padding: .38rem 0;
+  min-inline-size: 0;
   border: 0;
-  border-radius: var(--sd-radius-sm);
+  border-radius: var(--sd-radius-md);
   background: var(--sd-frame-well);
   color: var(--sd-muted);
   font: inherit;
   font-size: var(--sd-text-xs);
+  font-weight: 510;
   cursor: pointer;
 }
-.sd-shade-step:hover { background: var(--sd-frame-hover); }
-.sd-shade-step[aria-checked="true"] {
-  background: color-mix(in oklch, var(--sd-frame-well), var(--sd-accent) 28%);
+.sd-shade-ladder > :nth-child(5) .sd-shade-step { grid-column-start: 2; grid-column-end: span 2; }
+@media (hover: hover) {
+  .sd-shade-step:hover { background: var(--sd-frame-hover); color: var(--sd-text); }
+}
+.sd-shade-step:is([aria-checked="true"], [data-near]) {
   box-shadow: inset 0 0 0 1.5px var(--sd-accent-edge);
   color: var(--sd-text);
 }
+.sd-shade-step[aria-checked="true"] { background: var(--sd-accent); }
+.sd-shade-step > svg:last-child { position: absolute; inset: .22rem .22rem auto auto; width: .7rem; height: .7rem; }
 .sd-shade-step:focus-visible { outline: 2px solid var(--sd-focus-ring); outline-offset: 1px; }
-.sd-shade-swatch { width: 1.4rem; height: 2rem; border-radius: 0.55rem 0.55rem 0.4rem 0.4rem; }
+.sd-shade-swatch { width: 1.7rem; height: 2rem; }
 .sd-param-lch { display: grid; gap: 0.3rem; }
 .sd-param-slider {
   display: grid;
@@ -132,10 +141,6 @@
 .sd-shade-step[data-near] > span:last-child::before { content: "≈ "; }
 /* A colour slider's end: the tooth colour it leads to. */
 .sd-tooth-dot { display: block; width: 0.75rem; height: 0.95rem; border-radius: 0.45rem 0.45rem 0.35rem 0.35rem; box-shadow: inset 0 0 0 1px oklch(0% 0 0 / 25%); }
-/* In the narrow stage window the seven steps share its width: their names a little smaller, never running into each other. */
-.sd-window .sd-shade-ladder { gap: 0.15rem; }
-.sd-window .sd-shade-step { padding-inline: 0; min-inline-size: 0; }
-.sd-window .sd-shade-step > span:last-child { font-size: 0.56rem; letter-spacing: -0.01em; max-inline-size: 100%; overflow: hidden; text-align: center; }
 /* Teeth › Form: the age's ends are its words; the finer numbers stand in parts parted by a hairline. */
 .sd-form-age .sd-slider-end { width: auto; padding-inline: 0.2rem; }
 .sd-form-end-word { color: var(--sd-muted); font-size: var(--sd-text-xs); }

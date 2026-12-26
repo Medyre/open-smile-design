@@ -5,7 +5,7 @@
  */
 import { inTreatmentScope } from "../core/view";
 import { contiguousCrownRows } from "./archRows";
-import { isShade, lchToSrgb, shadeLch, srgbToLch, stepNearestLightness, type Lch } from "../core/shade";
+import { isShade, lchToSrgb, shadeLch, srgbToLch, type Lch } from "../core/shade";
 import { resolveFacialHorizon } from "../proportions";
 import type { CrownFamily, Point, ToothDesign, ToothShade, ViewPlan } from "../core/view";
 import { css, mixOklch, oklchToRgb, srgbToOklch, type Oklch } from "./colors";
@@ -18,7 +18,8 @@ import { NEUTRAL_LIGHTING, neutralizePhotoShade, type PhotoLighting } from "./ph
 import { papillaTipBetween } from "./papilla";
 
 import { inDrawingOrder } from "./targets";
-import { lighterThanOwn } from "./shadeStep";
+import { rememberDefault } from "./drawnShade";
+import { initialCrownShade } from "./shadeStep";
 import { toothClassOf, toothFrame, type ToothClass } from "./teeth2d";
 import { RAMP, ramp } from "./ramps";
 import { type Drawable, type Palette } from "./paint";
@@ -118,6 +119,10 @@ export function paintUpperOralBacking(
   }
   g.restore();
 
+  // With measured light the backing goes behind the soft crown silhouette
+  // in the photograph's own colours, at the same time as its papillae.
+  if (lighting.hasToothSample && items[0]!.tooth.fdi < 30) return;
+
   // Recessed palatal contact fill strictly in the middle third above the incisal
   // V-embrasure, tinted to the designed crown shade (never the patient's old tooth).
   const white = Math.max(0.3, lighting.highlightCeiling) / 0.96;
@@ -204,7 +209,7 @@ export function paintAfter(
   if (!exposedExtent) {
     for (const row of contiguousCrownRows(designed)) {
       paintUpperOralBacking(g, row, palette, mh, lighting, pxPerPhotoPx);
-      paintGum(g, row, mw, mh, lighting, pxPerPhotoPx);
+      if (!lighting.hasToothSample || row[0]!.fdi > 30) paintGum(g, row, mw, mh, lighting, pxPerPhotoPx);
     }
   }
 
@@ -230,16 +235,16 @@ export function paintAfter(
     minX: Math.max(roiWanted.minX, seen.minX), minY: Math.max(roiWanted.minY, seen.minY),
     maxX: Math.min(roiWanted.maxX, seen.maxX), maxY: Math.min(roiWanted.maxY, seen.maxY),
   } : roiWanted;
+  const own = ownTeethOf(lighting);
+  const initial = own && designed.some((tooth) => !tooth.shade)
+    ? rememberDefault(plan.photo, initialCrownShade(own, lighting.ownTeeth, lighting.ownLowers))
+    : undefined;
   const rendered3d = renderCrowns3d(
     designed.map((tooth) => {
       return {
         tooth,
         enamel: shadeEnamel(palette.enamel, tooth.shade),
-        // With no shade chosen and the person's own teeth read, the design starts on the ladder's step whose lightness
-        // is nearest their teeth made a little lighter (`lighterThanOwn`): the Colour window lights it, and the
-        // lighter steps stay above it (the ladder is a ladder of lightness; their teeth's chroma, read with the light
-        // divided out, is lower than any warm step's and would pull the choice to the bleached end).
-        lch: tooth.shade || !ownTeethOf(lighting) ? shadeLch(tooth.shade) : rememberDefault(plan, stepNearestLightness(lighterThanOwn(ownTeethOf(lighting)!, lighting.ownTeeth, lighting.ownLowers).l).lch),
+        lch: !tooth.shade && initial ? initial : shadeLch(tooth.shade),
         surface: resolveToothSurface(tooth, fallbackFamily),
       };
     }),
@@ -248,7 +253,7 @@ export function paintAfter(
     fallbackFamily,
     lighting,
     plan.headYawRad ?? 0,
-    !!exposedExtent,
+    !!exposedExtent || !!plan.detailOpening,
     !exposedExtent && plan.photo ? resolveFacialHorizon(plan.lines,
       plan.aestheticTargets?.horizonReference, plan.aestheticTargets?.cantOffsetDeg) : undefined,
     photo,
@@ -274,7 +279,9 @@ export function paintAfter(
       // of its own pixel where it was drawn coarser than the layer and enlarged onto it.
       const renderPerPhotoPx = rendered3d.canvas.width / Math.max(1e-6, roi.maxX - roi.minX);
       const own = 0.5 * Math.max(1, pxPerPhotoPx / Math.max(1e-6, renderPerPhotoPx));
-      const lens = lighting.blurPx * pxPerPhotoPx;
+      // Portraits receive an additional blurred scope mask at the end.
+      // Sharing the variance avoids paying the full optical loss twice.
+      const lens = lighting.blurPx * pxPerPhotoPx * (exposedExtent ? 1 : Math.SQRT1_2);
       const colour = Math.sqrt(Math.max(0, lighting.chromaBlurPx ** 2 - lighting.blurPx ** 2)) * pxPerPhotoPx;
       degradeLikePhoto(img.data, dw, dh, {
         lumaSigma: Math.sqrt(Math.max(0, lens * lens - own * own)),
@@ -434,15 +441,6 @@ export function paintGum(
 }
 
 /**
- * The design's colour on a retracted photograph alone, until a shade is chosen: two steps of the shade ladder
- * lighter than the person's own enamel read under the crowns (each step L* +3.3, C* −2.4 and the hue towards
- * the lighter steps, `core/shade.ts`), not an absolute white: a design that is lighter than the person's teeth
- * on this photograph's own scale. Within the ladder's range (never lighter than Bleach 2, never more chromatic
- * than the person's own enamel).
- */
-export let lastAloneDefault: { readonly url: string | undefined; readonly lch: Lch } | null = null;
-
-/**
  * The person's own teeth as this photograph shows them, the light divided out: the enamel read under the crowns
  * (a retracted photograph laid with the design), else the teeth the light estimate sampled (a photograph designed
  * on directly). Null where neither was read: the design then starts on the ladder's default.
@@ -450,24 +448,6 @@ export let lastAloneDefault: { readonly url: string | undefined; readonly lch: L
 export function ownTeethOf(lighting: PhotoLighting): Lch | null {
   if (lighting.ownEnamel) return lighting.ownEnamel;
   return lighting.hasToothSample ? srgbToLch(neutralizePhotoShade(lighting.toothRgb, lighting)) : null;
-}
-
-export function rememberDefault(plan: ViewPlan, lch: Lch): Lch {
-  lastAloneDefault = { url: plan.photo?.url, lch };
-  return lch;
-}
-
-/**
- * The colour a design on this photograph is drawn in while no shade is chosen, when it is not the ladder's
- * default (on a retracted photograph alone: two steps lighter than the person's own teeth, `lighterThanOwn`),
- * so that the Colour window shows that colour and no preset as chosen.
- */
-export function drawnDefaultShade(alone: boolean, photoUrl: string | undefined): Lch | undefined {
-  // A project on a retracted photograph alone has that one photograph: the last design drawn on one is this one
-  // (the window's plan may carry the photograph under another address than the drawn one).
-  void photoUrl;
-  void alone;
-  return lastAloneDefault ? lastAloneDefault.lch : undefined;
 }
 
 /** The designed enamel in the chosen shade (CIELAB LCh, `core/shade.ts`), as OKLCH for the canvas. */
